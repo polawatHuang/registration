@@ -28,5 +28,19 @@ npm test
 npm run test:load
 ```
 
+## ทำงานร่วมกับ AI (Claude Code)
+กฎของโปรเจกต์อยู่ใน [AGENTS.md](AGENTS.md) ทุกงานใหม่เดินลำดับเดียวกัน
+
+| ขั้น | คำสั่ง | ได้อะไร |
+|---|---|---|
+| คุยให้ชัด | `/grilling` | ข้อตกลงใน [requirements](docs/requirements.md) และ [GLOSSARY](docs/GLOSSARY.md) |
+| เขียน spec | `/to-spec` | `docs/changes/<เรื่อง>/spec.md` |
+| แตกงาน | `/to-tickets` | ticket ใบละไฟล์ + [FLOW.md](docs/changes/FLOW.md) |
+| ลงมือ | `/implement <ticket>` | ทดสอบ → โค้ด → ตรวจ → commit ทีละใบ |
+| ลองใช้ | `npm run dev:local` | |
+
+งานเล็ก (≤ 3 ไฟล์ ไม่เปลี่ยน DB/API) ใช้ `/tdd` · ระบบพังใช้ `/diagnosing-bugs` · เรื่องโครงสร้างโค้ดใช้ `/codebase-design`
+ดูว่างานไหนเริ่มได้: `npm run tickets:flow` · รับช่วงงานต่อ: [handover](docs/handover.md)
+
 ## เอกสาร
-[สถาปัตยกรรม](docs/architecture.md) · [ฐานข้อมูล](docs/database.md) · [API](docs/api-documentation.md) · [User journey](docs/user-journey.md) · [ติดตั้งบน Plesk](docs/deployment.md) · [ตั้งค่า LINE](docs/line-setup.md) · [แจ้งเตือน](docs/notifications.md) · [รวมแชต](docs/chat.md) · [AI และคลังความรู้](docs/ai-setup.md) · [การลบข้อมูล](docs/data-retention.md) · [คู่มือผู้ใช้](docs/user-manual.md) · [รายการตรวจเครื่องจริง](docs/device-checklist.md) · [SEO](docs/seo.md) · [รายงานทดสอบ](docs/test-report.md)
+[สถาปัตยกรรม](docs/architecture.md) · [ฐานข้อมูล](docs/database.md) · [API](docs/api-documentation.md) · [User journey](docs/user-journey.md) · [ติดตั้งบน Plesk](docs/deployment.md) · [ตั้งค่า LINE](docs/line-setup.md) · [แจ้งเตือน](docs/notifications.md) · [รวมแชต](docs/chat.md) · [AI และคลังความรู้](docs/ai-setup.md) · [การลบข้อมูล](docs/data-retention.md) · [คู่มือผู้ใช้](docs/user-manual.md) · [รายการตรวจเครื่องจริง](docs/device-checklist.md) · [SEO](docs/seo.md) · [รายงานทดสอบ](docs/test-report.md) · [Requirements](docs/requirements.md) · [GLOSSARY](docs/GLOSSARY.md) · [Handover](docs/handover.md)
