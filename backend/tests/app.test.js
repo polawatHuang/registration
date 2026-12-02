@@ -1037,7 +1037,8 @@ describe('แจ้งเตือน LINE', () => {
   const uid = () => `U${crypto.randomUUID().replaceAll('-', '')}`;
   const pushed = (u) => s.line.chat.sent.filter((x) => x.kind === 'push' && x.to === u);
   const queue = (id, type) => s.query('SELECT * FROM notification_queue WHERE application_id = :id AND (:type IS NULL OR notification_type = :type) ORDER BY id', { id, type: type ?? null });
-  const run = async () => { await (await svc()).processEvents(); await (await svc()).processQueue(); };
+  // kick() เบื้องหลัง (จากตัวปลุกของ subtest ก่อนหน้า) อาจ claim คิวไปก่อน รอให้จบทั้งก่อนและหลังเพื่อให้ผลไม่ขึ้นกับจังหวะเวลา
+  const run = async () => { const { drain } = await import('../src/utils/background.js'); await drain(5000); await (await svc()).processEvents(); await (await svc()).processQueue(); await drain(5000); };
   const toggle = (enabled, over = {}) => admin.put(`${N}/settings`, { enabled, daysBefore: 3, hoursBefore: 2, evaluationUrl: '', ...over });
   const applyLine = async (over = {}) => { const u = uid(); const c = new Client(s.base); await s.lineLogin(c, u); const r = await s.apply({ sessionId: await s.newSession(), ...over }, c); assert.equal(r.status, 201, JSON.stringify(r.body)); return { u, c, id: r.body.data.id, ...r }; };
   const linkAdmin = async (a = admin) => {
