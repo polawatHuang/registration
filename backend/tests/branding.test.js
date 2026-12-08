@@ -33,7 +33,7 @@ describe('แบรนด์: ชื่อเว็บ', () => {
     forgetBrand();
     const pub = await (await fetch(`${s.base}/api/v1/catalog/brand`)).json();
     assert.equal(pub.data.name, 'ชื่อที่ตั้งเอง');
-    assert.deepEqual(Object.keys(pub.data).sort(), ['fullName', 'name', 'org', 'version'], 'คืนเฉพาะค่าสาธารณะ');
+    assert.deepEqual(Object.keys(pub.data).sort(), ['aiName', 'courseName', 'fullName', 'name', 'org', 'version'], 'คืนเฉพาะค่าสาธารณะ');
   });
 
   test('เฉพาะ Super Admin แก้แบรนด์ได้', async () => {
@@ -120,5 +120,61 @@ describe('แบรนด์: ชื่อเว็บ', () => {
     await sa.put('/api/v1/admin/brand', { name: 'E-Training' });
     const [{ n: m }] = await s.query("SELECT COUNT(*) n FROM admin_audit_logs WHERE action = 'brand.update'");
     assert.equal(Number(m), Number(n));
+  });
+});
+
+describe('แบรนด์: อีเมล LINE ใบประกาศ และ AI', () => {
+  const OLD = /E-Training|LINE SMART TRAINING|Training Assistant|วัตถุอันตรายทางการเกษตร/;
+  test('ทุกแบบข้อความใช้ชื่อเว็บจากแบรนด์ ไม่มีชื่อเจ้าเดิม', async () => {
+    const sa = await s.adminClient();
+    assert.equal((await sa.put('/api/v1/admin/brand', { name: 'Acme Training', courseName: 'หลักสูตรช่างทดสอบ', aiName: 'น้องทดสอบ' })).status, 200);
+    const { getBrand } = await import('../src/services/brandService.js');
+    const brand = await getBrand();
+    const mail = await import('../src/services/emailTemplates.js');
+    const chat = await import('../src/services/chatTemplates.js');
+    const flex = await import('../src/services/notificationTemplates.js');
+    const site = { contact_phone: '021234567' };
+    const row = { ...flex.SAMPLE, application_no: 'ET69-ABCDEFGH', starts_at: new Date(), ends_at: new Date(), full_name: 'ทดสอบ', mobile: '0812345678', shop_name: 'ร้าน', receipt_name: 'ชื่อ' };
+    const m = { tone: 'green', heading: 'อนุมัติแล้ว', body: 'ข้อความ', rows: [['เลขที่', 'ET69-ABCDEFGH']], step: 3 };
+    const out = {
+      alert: mail.alertEmail({ subject: 'แจ้งเตือน', lines: ['x'], url: 'https://example.test' }, brand),
+      erasure: mail.erasureEmail(true, { code: 'X1', reason: '' }, site, brand),
+      status: mail.statusEmail(m, row, brand),
+      registration: mail.registrationEmail(row, '1101700230708', site, brand),
+      welcome: chat.welcome('ทดสอบ', {}, brand),
+      ai: chat.aiMessage('สวัสดี', brand),
+      flex: flex.toFlex(m, brand),
+      adminFlex: flex.adminFlex({ title: 'มีใบสมัครใหม่', text: '{{count}} ใบ', path: '/admin/' }, 2, brand),
+    };
+    for (const [k, v] of Object.entries(out)) {
+      const text = JSON.stringify(v);
+      assert.ok(text.includes('Acme Training') || k === 'ai', `${k} ต้องมีชื่อเว็บ`);
+      assert.doesNotMatch(text, OLD, k);
+    }
+    for (const k of ['alert', 'erasure', 'status', 'registration']) assert.match(out[k].subject, /Acme Training/, k);
+    assert.equal(out.welcome.altText, 'ยินดีต้อนรับสู่ Acme Training');
+    assert.equal(out.ai.sender.name, 'น้องทดสอบ');
+
+    const { preview } = await import('../src/services/certificateService.js');
+    const { DEFAULT_LAYOUT } = await import('../src/utils/certificatePdf.js');
+    const pdf = (await preview(null, DEFAULT_LAYOUT, null)).toString('latin1');
+    // pdfkit เก็บ Author เป็น object แยก จึงหาข้อความในไฟล์ตรง ๆ
+    assert.match(pdf, /\(Acme Training\)/);
+    assert.doesNotMatch(pdf, /E-Training/);
+  });
+
+  test('prompt ที่ส่งไป AI ใช้ชื่อผู้ช่วย ชื่อเว็บ และชื่อหลักสูตรจากแบรนด์', async () => {
+    const sa = await s.adminClient();
+    await sa.put('/api/v1/admin/brand', { name: 'Acme Training', courseName: 'หลักสูตรช่างทดสอบ', aiName: 'น้องทดสอบ' });
+    await sa.put('/api/v1/admin/integrations', { password: sa.admin.password, values: { minimax_api_key: 'good-key-1234567890', minimax_model: 'MiniMax-Test' } });
+    await sa.post('/api/v1/ai/knowledge', { title: 'ค่าสมัคร', content: 'ค่าสมัคร 500 บาท', category: 'FAQ', keywords: 'ค่าสมัคร', status: 'published', priority: 0 });
+    s.line.aiReply = 'ค่าสมัคร 500 บาท [1]'; s.line.aiRequests.length = 0;
+    const { answer } = await import('../src/services/aiService.js');
+    await answer('ค่าสมัครเท่าไร');
+    s.line.aiReply = null;
+    assert.equal(s.line.aiRequests.length, 1);
+    const sys = JSON.parse(s.line.aiRequests[0]).messages[0].content;
+    assert.match(sys, /^คุณคือ น้องทดสอบ ผู้ช่วยการอบรมของ Acme Training หลักสูตร หลักสูตรช่างทดสอบ/);
+    assert.doesNotMatch(sys, /Training Assistant/);
   });
 });

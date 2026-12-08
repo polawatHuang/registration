@@ -9,6 +9,7 @@ import { insertAudit } from '../repositories/auditRepository.js';
 import { createTransport, explainMailError } from '../integrations/mailer.js';
 import { emailConfig } from './integrationService.js';
 import { alertEmail, erasureEmail, registrationEmail } from './emailTemplates.js';
+import { getBrand } from './brandService.js';
 import { decryptText, encryptText, sha256 } from '../utils/crypto.js';
 import { track } from '../utils/background.js';
 import { notFound, tooMany } from '../utils/errors.js';
@@ -28,16 +29,16 @@ let statusRenderer = async () => null;
 export const setStatusRenderer = (fn) => { statusRenderer = fn; };
 export const queueStatus = ({ applicationId, type, startsAt = null, key }, conn) => repo.enqueueStatus({ applicationId, key, payload: JSON.stringify({ type, startsAt }) }, conn);
 
-async function render(job, site) {
+async function render(job, site, brand) {
   if (job.template === 'status') {
     const app = await apps.findById(job.application_id);
     const mail = app && await statusRenderer(job, app);
     return mail ? { to: app.email, ...mail } : null;
   }
-  if (job.template === 'ai_alert') return { to: decryptText(job.recipient_enc, 'email_recipient'), ...alertEmail(JSON.parse(job.payload_json)) };
-  if (job.template.startsWith('erasure_')) return { to: decryptText(job.recipient_enc, 'email_recipient'), ...erasureEmail(job.template === 'erasure_approved', JSON.parse(job.payload_json), site) };
+  if (job.template === 'ai_alert') return { to: decryptText(job.recipient_enc, 'email_recipient'), ...alertEmail(JSON.parse(job.payload_json), brand) };
+  if (job.template.startsWith('erasure_')) return { to: decryptText(job.recipient_enc, 'email_recipient'), ...erasureEmail(job.template === 'erasure_approved', JSON.parse(job.payload_json), site, brand) };
   const row = await apps.findById(job.application_id);
-  return { to: row.email, ...registrationEmail(row, decryptText(row.national_id_enc, 'national_id'), site) };
+  return { to: row.email, ...registrationEmail(row, decryptText(row.national_id_enc, 'national_id'), site, brand) };
 }
 
 export async function processQueue(limit = 10) {
@@ -48,14 +49,15 @@ export async function processQueue(limit = 10) {
   const result = { sent: 0, retry: 0, failed: 0 };
   if (!jobs.length) return result;
   const site = await getSettings(['contact_phone', 'contact_email']);
+  const brand = await getBrand();
   const transport = await createTransport(config);
   try {
     for (const job of jobs) {
       try {
-        const mail = await render(job, site);
+        const mail = await render(job, site, brand);
         if (!mail) { await repo.markCancelled(job.id, token); continue; }
         await transport.sendMail({
-          from: { name: config.smtp_from_name || 'E-Training', address: config.smtp_from_email }, ...mail,
+          from: { name: config.smtp_from_name || brand.name, address: config.smtp_from_email }, ...mail,
           // Message-ID คงที่: ถ้าส่งซ้ำหลังโปรเซสล่ม โปรแกรมอีเมลส่วนใหญ่จะรวมเป็นฉบับเดียว
           messageId: `<${sha256(job.idempotency_key).slice(0, 32)}@${new URL(env.APP_URL).hostname}>`, headers: { 'Auto-Submitted': 'auto-generated' },
         });

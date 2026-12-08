@@ -9,6 +9,7 @@ import { readDocument, removeDocuments, storeDocument } from './storageService.j
 import { detectFileType } from '../utils/fileType.js';
 import { DEFAULT_LAYOUT, FIELD_LABELS, renderCertificate } from '../utils/certificatePdf.js';
 import { randomCode } from '../utils/crypto.js';
+import { getBrand } from './brandService.js';
 import { AppError, badRequest, conflict, notFound } from '../utils/errors.js';
 
 const PREFIX_KEY = 'certificate_prefix';
@@ -70,8 +71,8 @@ export async function preview(id, layout, file) {
   const mime = checkImage(file);
   const t = id ? await repo.findTemplate(id) : null;
   const background = mime ? file.buffer : t?.storage_name ? await readDocument(t.storage_name) : null;
-  const make = async (o) => { try { return await renderCertificate(o); } catch (err) { if (!mime) throw err; throw badRequest('INVALID_FILE', 'อ่านภาพพื้นหลังไม่ได้ กรุณาบันทึกเป็น JPG หรือ PNG ใหม่', [{ field: 'image', message: 'อ่านไฟล์ไม่ได้' }]); } };
-  return make({ layout, background, verifyUrl: verifyUrl('SAMPLE'), watermark: 'ตัวอย่าง', cert: { number: `${await prefix()}-${thaiYear()}-000000`, name: 'นายต้นข้าว ใจดี', course: 'หลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร', university: 'มหาวิทยาลัยตัวอย่าง', session: 'รุ่นตัวอย่าง', startsAt: new Date('2027-01-15T02:00:00Z'), endsAt: new Date('2027-01-16T09:00:00Z'), issuedAt: new Date() } });
+  const make = async (o) => { try { return await renderCertificate({ ...o, author: (await getBrand()).name }); } catch (err) { if (!mime) throw err; throw badRequest('INVALID_FILE', 'อ่านภาพพื้นหลังไม่ได้ กรุณาบันทึกเป็น JPG หรือ PNG ใหม่', [{ field: 'image', message: 'อ่านไฟล์ไม่ได้' }]); } };
+  return make({ layout, background, verifyUrl: verifyUrl('SAMPLE'), watermark: 'ตัวอย่าง', cert: { number: `${await prefix()}-${thaiYear()}-000000`, name: 'นายต้นข้าว ใจดี', course: (await getBrand()).courseName, university: 'มหาวิทยาลัยตัวอย่าง', session: 'รุ่นตัวอย่าง', startsAt: new Date('2027-01-15T02:00:00Z'), endsAt: new Date('2027-01-16T09:00:00Z'), issuedAt: new Date() } });
 }
 
 // ---------- ออกและเพิกถอน ----------
@@ -117,7 +118,7 @@ export async function list(f) { const p = { ...f, limit: f.pageSize, offset: (f.
 async function pdfOf(c) {
   if (!c.holder_name) throw new AppError(410, 'PURGED', 'ข้อมูลผู้รับถูกลบตามระยะเวลาเก็บรักษาแล้ว');
   const tpl = c.template_id ? await repo.findTemplate(c.template_id) : null;
-  return renderCertificate({ layout: tpl ? JSON.parse(tpl.layout_json) : DEFAULT_LAYOUT, background: tpl?.storage_name ? await readDocument(tpl.storage_name) : null, verifyUrl: verifyUrl(c.verify_code), watermark: c.status === 'revoked' ? 'เพิกถอนแล้ว' : null,
+  return renderCertificate({ author: (await getBrand()).name, layout: tpl ? JSON.parse(tpl.layout_json) : DEFAULT_LAYOUT, background: tpl?.storage_name ? await readDocument(tpl.storage_name) : null, verifyUrl: verifyUrl(c.verify_code), watermark: c.status === 'revoked' ? 'เพิกถอนแล้ว' : null,
     cert: { number: c.certificate_no, name: c.holder_name, course: c.course_name, university: c.university_name, session: c.session_name, startsAt: c.starts_at, endsAt: c.ends_at, issuedAt: c.issued_at } });
 }
 export async function adminPdf(id) {

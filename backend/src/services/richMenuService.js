@@ -6,6 +6,7 @@ import { getSettings, setSetting } from '../repositories/catalogRepository.js';
 import { query, queryOne } from '../config/db.js';
 import { insertAudit } from '../repositories/auditRepository.js';
 import { getConfig } from './integrationService.js';
+import { getBrand } from './brandService.js';
 import { AppError, badRequest, conflict } from '../utils/errors.js';
 
 const SIZE = { width: 2500, height: 1686 };
@@ -44,7 +45,7 @@ export async function publish(file, chatBarText, { adminId, ip }) {
   if (!file || !jpeg(file.buffer)) throw badRequest('INVALID_FILE', 'ภาพเมนูต้องเป็น JPG');
   if (file.size > 1024 * 1024) throw badRequest('INVALID_FILE', 'ภาพเมนูต้องไม่เกิน 1 MB');
   const old = await current();
-  const made = await line.createRichMenu({ size: SIZE, selected: true, name: `E-Training ${new Date().toISOString().slice(0, 16)}`, chatBarText, areas: await areas() });
+  const made = await line.createRichMenu({ size: SIZE, selected: true, name: `${(await getBrand()).name} ${new Date().toISOString().slice(0, 16)}`.slice(0, 300), chatBarText, areas: await areas() });
   if (made.status !== 200 || typeof made.body?.richMenuId !== 'string') throw explain(made, 'เมนู');
   const id = made.body.richMenuId;
   const step = async (r, name) => { if (r.status !== 200) { await line.deleteRichMenu(id); throw explain(r, name); } };

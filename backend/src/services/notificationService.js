@@ -12,6 +12,7 @@ import { adminFlex, compose, SAMPLE, toFlex, unknownVariables } from './notifica
 import { emailConfig } from './integrationService.js';
 import { kick as kickEmail, queueStatus, setStatusRenderer } from './emailService.js';
 import { statusEmail } from './emailTemplates.js';
+import { getBrand } from './brandService.js';
 import { track } from '../utils/background.js';
 import { randomCode, sha256 } from '../utils/crypto.js';
 import { AppError, badRequest, conflict, notFound } from '../utils/errors.js';
@@ -68,7 +69,7 @@ export async function sendTest(key, d, { adminId, ip }) {
   const q = await line.quota();
   if (q?.limited && q.remaining <= 0) throw conflict('QUOTA_EXCEEDED', 'โควตาข้อความ LINE ของเดือนนี้หมดแล้ว');
   const m = await preview(key, d);
-  const r = await line.push(me.line_user_id, [toFlex({ ...m, heading: `[ทดสอบ] ${m.heading}` })], crypto.randomUUID());
+  const r = await line.push(me.line_user_id, [toFlex({ ...m, heading: `[ทดสอบ] ${m.heading}` }, await getBrand())], crypto.randomUUID());
   line.forgetQuota();
   await insertAudit({ adminId, action: 'notification.test', entityType: 'notification_template', entityId: key ?? null, ip, metadata: { status: r.status } });
   if (r.status !== 200) throw new AppError(502, 'LINE_REJECTED', `LINE ไม่รับข้อความ (${r.status || 'หมดเวลา'})`);
@@ -185,7 +186,7 @@ setStatusRenderer(async (job, app) => {
   if (type.startsWith('reminder_') && (!['approved', 'awaiting_training'].includes(app.status) || new Date(app.starts_at).getTime() !== startsAt || new Date(app.starts_at) < new Date())) return null;
   // เชื่อม LINE ระหว่างรอคิว: สถานะยังส่งทางอีเมลได้ครั้งเดียว ไม่ซ้ำเพราะคีย์ต่อเหตุการณ์
   const t = await templateOf(type);
-  return t.active ? statusEmail(compose(t.content, app, { evaluationUrl: (await settings()).evaluationUrl }), app) : null;
+  return t.active ? statusEmail(compose(t.content, app, { evaluationUrl: (await settings()).evaluationUrl }), app, await getBrand()) : null;
 });
 async function buildAdmin(q) {
   const event = ADMIN_EVENTS[q.notification_type.slice(6)];
@@ -193,7 +194,7 @@ async function buildAdmin(q) {
   if (!event || !a || a.status !== 'active') return { cancel: 'ผู้รับถูกปิดใช้งาน' };
   if (!a.line_id) return { cancel: 'ผู้รับยกเลิกการเชื่อม LINE แล้ว' };
   if (!(await permissionsOf(a.role_id)).includes(event.permission)) return { cancel: 'ผู้รับไม่มีสิทธิ์แล้ว' };
-  return { flex: adminFlex(event, q.item_count), lineId: a.line_id };
+  return { flex: adminFlex(event, q.item_count, await getBrand()), lineId: a.line_id };
 }
 async function sendOne(q, token) {
   const end = (status, error = null, tried = 0) => repo.finish({ id: q.id, token, status, error, tried });
@@ -216,7 +217,7 @@ async function sendOne(q, token) {
   }
   const quota = await line.quota();
   if (quota?.limited && quota.remaining <= 0) { await repo.retryLater({ id: q.id, token, error: 'โควตา LINE ของเดือนนี้หมด', minutes: 60, tried: 0 }); return STOP; }
-  const r = await line.push(user.line_user_id, [built.flex ?? toFlex(built.message)], q.retry_key);
+  const r = await line.push(user.line_user_id, [built.flex ?? toFlex(built.message, await getBrand())], q.retry_key);
   line.countPush(r.status);
   await repo.insertLog({ queueId: q.id, request: JSON.stringify({ type: q.notification_type, retryKey: q.retry_key }), response: JSON.stringify(r.body ?? {}).slice(0, 1000), status: r.status === 200 || r.status === 409 ? 'sent' : 'error', code: String(r.status) });
   if (r.status === 200 || r.status === 409) return end('sent', null, 1);

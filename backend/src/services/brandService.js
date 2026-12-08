@@ -5,11 +5,11 @@ import { insertAudit } from '../repositories/auditRepository.js';
 import { logger } from '../config/logger.js';
 
 /** ช่องแบรนด์ → key ใน system_settings ใบถัดไปเพิ่มช่องที่นี่โดยไม่ต้องมี migration */
-const FIELDS = { name: 'brand_name', fullName: 'brand_full_name', org: 'brand_org' };
+const FIELDS = { name: 'brand_name', fullName: 'brand_full_name', org: 'brand_org', courseName: 'brand_course_name', aiName: 'brand_ai_name' };
 /** ลูกค้าเจ้าเดิมต้องเห็นเหมือนก่อนอัปเดต ส่วนชุดติดตั้งใหม่ใช้ค่าที่ไม่ผูกกับลูกค้ารายใด */
 const DEFAULTS = {
-  legacy: { name: 'E-Training', fullName: 'ระบบการอบรมออนไลน์', org: '' },
-  fresh: { name: 'ระบบรับสมัครอบรม', fullName: 'ระบบรับสมัครอบรมออนไลน์', org: '' },
+  legacy: { name: 'E-Training', fullName: 'ระบบการอบรมออนไลน์', org: '', courseName: 'หลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร', aiName: 'ผู้ช่วย AI' },
+  fresh: { name: 'ระบบรับสมัครอบรม', fullName: 'ระบบรับสมัครอบรมออนไลน์', org: '', courseName: 'หลักสูตรอบรม', aiName: 'ผู้ช่วย AI' },
 };
 // Passenger รันหลายโปรเซส การบันทึกล้างแคชได้แค่โปรเซสตัวเอง โปรเซสอื่นจึงต้องหมดอายุเองในเวลาสั้น ๆ
 const TTL_MS = 10_000;
@@ -46,8 +46,8 @@ export async function getBrand() {
 
 /** ค่าที่เปิดให้ทุกคนอ่านได้ (ไม่ต้องล็อกอิน) */
 export async function publicBrand() {
-  const { name, fullName, org, version } = await getBrand();
-  return { name, fullName, org, version };
+  const { name, fullName, org, courseName, aiName, version } = await getBrand();
+  return { name, fullName, org, courseName, aiName, version };
 }
 
 export async function adminView() {

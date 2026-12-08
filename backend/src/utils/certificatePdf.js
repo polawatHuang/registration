@@ -56,11 +56,11 @@ function drawQr(doc, QRCode, text, f) {
   doc.fill('#111111');
 }
 
-export async function renderCertificate({ layout, background, cert, verifyUrl, watermark = null }) {
+export async function renderCertificate({ layout, background, cert, verifyUrl, watermark = null, author = '' }) {
   // โหลดเมื่อใช้จริง ไม่ถ่วงเวลาเปิดแอป
   const [{ default: PDFDocument }, { default: QRCode }] = await Promise.all([import('pdfkit'), import('qrcode')]);
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 0, info: { Title: `${layout.texts.title || 'Certificate'} ${cert.number}`, Author: 'E-Training', Subject: cert.course } });
+    const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 0, info: { Title: `${layout.texts.title || 'Certificate'} ${cert.number}`, Author: author, Subject: cert.course } });
     const chunks = [];
     doc.on('data', (c) => chunks.push(c)); doc.on('end', () => resolve(Buffer.concat(chunks))); doc.on('error', reject);
     doc.registerFont('regular', FONT('Prompt_400Regular.ttf')); doc.registerFont('bold', FONT('Prompt_600SemiBold.ttf'));

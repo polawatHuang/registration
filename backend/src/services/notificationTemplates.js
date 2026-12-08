@@ -28,7 +28,7 @@ export function compose(content, app, { evaluationUrl = null, footer = null } = 
     step: TIMELINE_STEP[app.status] ?? null, button: url && (/^https:\/\//.test(url) || !https) ? { label: cut(content.button.label, 20), url } : null, footer,
   };
 }
-export function toFlex(m) {
+export function toFlex(m, brand) {
   const [start, end] = TONES[m.tone];
   const kv = ([k, v]) => ({ type: 'box', layout: 'baseline', spacing: 'sm', contents: [{ type: 'text', text: k, size: 'xs', color: '#716D86', flex: 3 }, { type: 'text', text: v || '-', size: 'sm', color: '#202124', flex: 7, wrap: true }] });
   const body = [{ type: 'text', text: m.body || '-', wrap: true, size: 'md' }];
@@ -36,8 +36,8 @@ export function toFlex(m) {
   if (m.rows?.length) body.push({ type: 'separator', margin: 'lg' }, { type: 'box', layout: 'vertical', spacing: 'sm', margin: 'lg', contents: m.rows.map(kv) });
   if (m.footer) body.push({ type: 'text', text: m.footer, size: 'xxs', color: '#8E86A8', wrap: true, margin: 'lg' });
   return { type: 'flex', altText: cut(`${m.heading} ${m.body}`.replace(/\s+/g, ' '), 380), contents: { type: 'bubble', size: 'mega',
-    header: { type: 'box', layout: 'vertical', paddingAll: '20px', background: { type: 'linearGradient', angle: '135deg', startColor: start, endColor: end }, contents: [{ type: 'text', text: 'E-Training', size: 'xs', color: '#FFFFFF', weight: 'bold' }, { type: 'text', text: m.heading || '-', size: 'lg', weight: 'bold', color: '#FFFFFF', wrap: true, margin: 'sm' }] },
+    header: { type: 'box', layout: 'vertical', paddingAll: '20px', background: { type: 'linearGradient', angle: '135deg', startColor: start, endColor: end }, contents: [{ type: 'text', text: brand.name, size: 'xs', color: '#FFFFFF', weight: 'bold' }, { type: 'text', text: m.heading || '-', size: 'lg', weight: 'bold', color: '#FFFFFF', wrap: true, margin: 'sm' }] },
     body: { type: 'box', layout: 'vertical', contents: body },
     ...(m.button && /^https:\/\//.test(m.button.url) ? { footer: { type: 'box', layout: 'vertical', contents: [{ type: 'button', style: 'primary', color: start, height: 'sm', action: { type: 'uri', label: m.button.label, uri: m.button.url } }] } } : {}) } };
 }
-export const adminFlex = (event, count) => toFlex({ tone: 'purple', heading: event.title, body: event.text.replace('{{count}}', String(count)), rows: [], step: null, button: { label: 'เปิดดู', url: `${env.APP_URL}${event.path}` }, footer: 'ข้อความถึงเจ้าหน้าที่' });
+export const adminFlex = (event, count, brand) => toFlex({ tone: 'purple', heading: event.title, body: event.text.replace('{{count}}', String(count)), rows: [], step: null, button: { label: 'เปิดดู', url: `${env.APP_URL}${event.path}` }, footer: 'ข้อความถึงเจ้าหน้าที่' }, brand);

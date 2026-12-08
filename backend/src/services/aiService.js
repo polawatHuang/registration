@@ -8,6 +8,7 @@ import { BLOCKING } from '../config/minimaxErrors.js';
 import { mayCall } from './aiHealthService.js';
 import { normalize } from './aiReportService.js';
 import { aiSettings, overBudget, record } from './aiReportService.js';
+import { getBrand } from './brandService.js';
 import { logger } from '../config/logger.js';
 
 const fmt = new Intl.DateTimeFormat('th-TH', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
@@ -38,7 +39,9 @@ async function liveChunks() {
 export const redact = (t) => t.replace(/[๐-๙]/g, (d) => String(d.charCodeAt(0) - 0x0e50)).replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[อีเมล]').replace(/ET\d{2}-[A-Z0-9]{8}/gi, '[เลขที่ใบสมัคร]').replace(/(?:\d[\s-]?){9,}/g, '[ตัวเลข] ');
 const PERSONAL = /(สถานะ|ผล|ตรวจ|เช็ค|เช็ก|อนุมัติ).{0,14}(ของ)?(ฉัน|ผม|หนู|ดิฉัน|เรา|ใบสมัคร|การสมัคร)|(ฉัน|ผม|หนู|ดิฉัน).{0,16}(ผ่าน|อนุมัติ|ได้รับ).{0,10}(ยัง|ไหม|มั้ย|หรือ)/;
 
-const SYSTEM = `คุณคือ Training Assistant ผู้ช่วยการอบรม ตอบภาษาไทย สุภาพ เป็นมิตร สั้นกระชับ
+// ชื่อมาจากหน้าแบรนด์ ตัดขึ้นบรรทัดใหม่ออกเพื่อไม่ให้ค่าที่ตั้งไว้แทรกกฎเพิ่มใน prompt ได้
+const oneLine = (v) => String(v).replace(/\s+/g, ' ').trim();
+const system = (b) => `คุณคือ ${oneLine(b.aiName)} ผู้ช่วยการอบรมของ ${oneLine(b.name)} หลักสูตร ${oneLine(b.courseName)} ตอบภาษาไทย สุภาพ เป็นมิตร สั้นกระชับ
 กฎที่ห้ามฝ่าฝืน:
 1. ใช้เฉพาะข้อมูลใน <sources> เท่านั้น ห้ามใช้ความรู้อื่น ห้ามเดาวัน ราคา ผลการสมัคร หรือข้อมูลหลักสูตร
 2. ถ้า <sources> ไม่มีคำตอบที่ตรงคำถาม ให้ตอบคำเดียวว่า NO_ANSWER
@@ -84,7 +87,7 @@ async function respond(rawQuestion, conversationId = null) {
   if (!(await mayCall())) return unavailable('offline', fallback, question, conversationId, { sources });
   const block = hits.map((h, i) => `[${i + 1}] ${h.title}\n${h.text}`.replace(/<\/?sources>/gi, '')).join('\n\n');
   let reply;
-  try { reply = await chat([{ role: 'system', content: SYSTEM }, { role: 'user', content: `<sources>\n${block}\n</sources>\n\nคำถาม: ${question.replace(/<\/?sources>/gi, '')}` }], { maxTokens: set.maxTokens, temperature: set.temperature, effort: set.effort }); } catch (err) {
+  try { reply = await chat([{ role: 'system', content: system(await getBrand()) }, { role: 'user', content: `<sources>\n${block}\n</sources>\n\nคำถาม: ${question.replace(/<\/?sources>/gi, '')}` }], { maxTokens: set.maxTokens, temperature: set.temperature, effort: set.effort }); } catch (err) {
     logger.warn({ code: err.code }, 'ai answer failed');
     if (BLOCKING.includes(err.kind)) return unavailable('offline', fallback, question, conversationId, { error: err.message, sources });
     return { ...fallback, mode: 'error', error: err.message, sources, ...err.usage };

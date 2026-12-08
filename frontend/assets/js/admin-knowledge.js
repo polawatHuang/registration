@@ -4,7 +4,7 @@ import { empty, failed, formDialog, initAdmin, markNav, skeleton } from './admin
 import { creditView, historyView, reportView, settingsView } from './ai-report.js';
 
 const main = await initAdmin('ai-knowledge');
-let data; let tab = ['test', 'credit', 'report', 'history', 'settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'list'; let category = '';
+let aiName = 'ผู้ช่วย AI'; let data; let tab = ['test', 'credit', 'report', 'history', 'settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'list'; let category = '';
 const thread = h('div', { class: 'thread', role: 'log', 'aria-live': 'polite' });
 
 async function edit(id, preset = {}) {
@@ -31,7 +31,7 @@ function listView() {
   for (const ev of ['dragover', 'dragleave', 'drop']) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.toggle('on', ev === 'dragover'); if (ev === 'drop') take([...e.dataTransfer.files]); });
   const items = data.items.filter((k) => !category || k.category === category);
   const pub = data.items.filter((k) => k.status === 'published').length;
-  return [h('section', { class: 'hero' }, h('h2', {}, 'คลังความรู้ของ Training Assistant'), h('p', {}, `เผยแพร่ ${num(pub)} รายการ · ฉบับร่างรอตรวจ ${num(data.items.length - pub)} รายการ`), h('img', { src: '/assets/images/leaf.svg', alt: '' })), input, drop,
+  return [h('section', { class: 'hero' }, h('h2', {}, `คลังความรู้ของ ${aiName}`), h('p', {}, `เผยแพร่ ${num(pub)} รายการ · ฉบับร่างรอตรวจ ${num(data.items.length - pub)} รายการ`), h('img', { src: '/assets/images/leaf.svg', alt: '' })), input, drop,
     h('section', { class: 'box' }, h('div', { class: 'filters' }, h('select', { class: 'input', 'aria-label': 'หมวด', onchange: (e) => { category = e.target.value; render(); } }, h('option', { value: '' }, 'ทุกหมวด'), data.categories.map((c) => h('option', { value: c, selected: c === category }, c))), h('button', { class: 'btn btn-green', type: 'button', onclick: () => edit() }, icon('plus-lg'), 'เพิ่มคำถาม-คำตอบ')),
       h('div', { class: 'list' }, items.length ? items.map((k) => h('div', { class: 'krow' }, h('button', { class: 'lrow cols', type: 'button', onclick: () => edit(k.id) }, h('span', { class: 'n' }, icon(k.source_type === 'file' ? 'file-earmark-text' : 'chat-square-text'), ' ', k.title), h('span', { class: 'm' }, `${k.category} · ${num(k.chars)} ตัวอักษร · ${fmtDateTime(k.updated_at)}${k.updated_by_name ? ` โดย ${k.updated_by_name}` : ''}`), h('span', { class: `badge ${k.status === 'published' ? 'ok' : 'warn'}` }, k.status === 'published' ? 'เผยแพร่' : 'ฉบับร่าง')),
         h('button', { class: 'icon-btn', type: 'button', 'aria-label': `ลบ ${k.title}`, onclick: async () => { if (!(await confirmDialog({ title: 'ลบความรู้นี้?', text: `"${k.title}" AI จะไม่ใช้ตอบอีก และไฟล์ต้นฉบับจะถูกลบ`, confirm: 'ลบ', danger: true }))) return; try { await send('DELETE', `/ai/knowledge/${k.id}`); toast('ลบแล้ว'); load(); } catch (e) { toast(e.message, 'error'); } } }, icon('trash3')))) : empty('journal-x', 'ยังไม่มีความรู้ในหมวดนี้')))];
@@ -63,7 +63,7 @@ function render() {
 }
 async function load() {
   if (!data) main.replaceChildren(...skeleton());
-  try { data = await get('/ai/knowledge'); render(); } catch (e) { main.replaceChildren(failed(e, load)); }
+  try { [data] = await Promise.all([get('/ai/knowledge'), get('/catalog/brand').then((b) => { aiName = b.aiName; }, () => {})]); render(); } catch (e) { main.replaceChildren(failed(e, load)); }
 }
 load();
 addEventListener('hashchange', () => { const t = location.hash.slice(1) || 'list'; if (t !== tab && data) { tab = t; render(); } });

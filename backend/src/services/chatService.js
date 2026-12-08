@@ -14,6 +14,7 @@ import { command, kick as notify } from './notificationService.js';
 import { insertEvent } from '../repositories/notificationRepository.js';
 import { CONTACT_DATA, viewUrl, WELCOME_KEYS } from './richMenuService.js';
 import { adminMessage, aiMessage, contactMessage, HANDOFF, HUMAN_TEXT, welcome } from './chatTemplates.js';
+import { getBrand } from './brandService.js';
 import { track } from '../utils/background.js';
 import { credit } from './aiCreditService.js';
 
@@ -186,7 +187,7 @@ const lockFull = (id, conn) => repo.lockConversation(id, conn);
 
 async function sendWelcome(conversationId, user) {
   const w = await getSettings(WELCOME_KEYS);
-  const msg = welcome(user.display_name, { title: w.line_welcome_title, text: w.line_welcome_text, home: await viewUrl('home') });
+  const msg = welcome(user.display_name, { title: w.line_welcome_title, text: w.line_welcome_text, home: await viewUrl('home') }, await getBrand());
   const retryKey = crypto.randomUUID();
   const { conv, id } = await withTransaction(async (conn) => {
     const c = await lockFull(conversationId, conn);
@@ -232,7 +233,7 @@ async function sendAi(conversationId, inboundId, text, meta, { attention = null,
     if (stop) await repo.setAiMode(conversationId, 'off', conn);
     return { conv: c, id };
   });
-  if (job && !(await deliver(job.conv, job.id, retryKey, [aiMessage(text)]))) await callStaff(conversationId, 'AI ส่งข้อความไม่สำเร็จ');
+  if (job && !(await deliver(job.conv, job.id, retryKey, [aiMessage(text, await getBrand())]))) await callStaff(conversationId, 'AI ส่งข้อความไม่สำเร็จ');
   if (job && attention) notify();
 }
 
@@ -302,7 +303,7 @@ export async function retry(id, messageId, { adminId, ip }) {
   if (!(await repo.beginRetry(messageId, key))) throw conflict('NOT_RETRYABLE', 'ข้อความนี้ส่งซ้ำไม่ได้');
   await insertAudit({ adminId, action: 'chat.retry', entityType: 'chat', entityId: id, ip });
   const text = dec(m.content_enc);
-  await deliver({ ...c, reply_token: null }, messageId, key, [m.sender === 'ai' ? aiMessage(text) : adminMessage(text)]);
+  await deliver({ ...c, reply_token: null }, messageId, key, [m.sender === 'ai' ? aiMessage(text, await getBrand()) : adminMessage(text)]);
   return repo.findMessage(messageId, id).then((x) => ({ id: x.id, status: x.status, error: x.error_message }));
 }
 export async function update(id, { aiMode, status, assign, readUpTo, attention }, { adminId, ip }) {
