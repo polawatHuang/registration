@@ -5,16 +5,12 @@ import * as assets from '../repositories/brandRepository.js';
 import { insertAudit } from '../repositories/auditRepository.js';
 import { logger } from '../config/logger.js';
 import { imageInfo } from '../utils/imageInfo.js';
-import { colorProblems, LEGACY as LEGACY_COLORS, themeCss, themeShades } from '../utils/color.js';
+import { colorProblems, themeCss, themeShades } from '../utils/color.js';
+import { DEFAULTS } from '../config/brandDefaults.js';
 import { badRequest, notFound } from '../utils/errors.js';
 
 /** ช่องแบรนด์ → key ใน system_settings ใบถัดไปเพิ่มช่องที่นี่โดยไม่ต้องมี migration */
-const FIELDS = { name: 'brand_name', fullName: 'brand_full_name', org: 'brand_org', courseName: 'brand_course_name', aiName: 'brand_ai_name', logoBuiltin: 'brand_logo_builtin', colorPrimary: 'brand_color_primary', colorSecondary: 'brand_color_secondary', agriArt: 'brand_agri_art' };
-/** ลูกค้าเจ้าเดิมต้องเห็นเหมือนก่อนอัปเดต ส่วนชุดติดตั้งใหม่ใช้ค่าที่ไม่ผูกกับลูกค้ารายใด */
-const DEFAULTS = {
-  legacy: { name: 'E-Training', fullName: 'ระบบการอบรมออนไลน์', org: '', courseName: 'หลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร', aiName: 'ผู้ช่วย AI', logoBuiltin: 'leaf', colorPrimary: LEGACY_COLORS.primary, colorSecondary: LEGACY_COLORS.secondary, agriArt: '1' },
-  fresh: { name: 'ระบบรับสมัครอบรม', fullName: 'ระบบรับสมัครอบรมออนไลน์', org: '', courseName: 'หลักสูตรอบรม', aiName: 'ผู้ช่วย AI', logoBuiltin: '', colorPrimary: LEGACY_COLORS.primary, colorSecondary: LEGACY_COLORS.secondary, agriArt: '' },
-};
+const FIELDS = { name: 'brand_name', fullName: 'brand_full_name', org: 'brand_org', courseName: 'brand_course_name', aiName: 'brand_ai_name', logoBuiltin: 'brand_logo_builtin', colorPrimary: 'brand_color_primary', colorSecondary: 'brand_color_secondary', agriArt: 'brand_agri_art', heroTitle: 'brand_hero_title', heroText: 'brand_hero_text', seoDescription: 'brand_seo_description', faq: 'brand_faq_json' };
 // Passenger รันหลายโปรเซส การบันทึกล้างแคชได้แค่โปรเซสตัวเอง โปรเซสอื่นจึงต้องหมดอายุเองในเวลาสั้น ๆ
 const TTL_MS = 10_000;
 
@@ -44,6 +40,12 @@ function images(list, values) {
     themeVersion: crypto.createHash('sha256').update(`${values.colorPrimary}${values.colorSecondary}`).digest('hex').slice(0, 8),
   };
 }
+// ค่าเสียหายต้องไม่ทำให้หน้าแรกล่ม จึงกลับไปใช้ค่าตั้งต้น
+function faqOf(raw, fallback) {
+  if (raw == null) return fallback;
+  try { const v = JSON.parse(raw); return Array.isArray(v) ? v.filter((x) => typeof x?.q === 'string' && typeof x?.a === 'string') : fallback; } catch { return fallback; }
+}
+const stored = (k, v) => (k === 'faq' ? JSON.stringify(v) : v);
 let cache = null;
 let last = null;
 
@@ -53,6 +55,7 @@ async function load() {
   const [s, list] = await Promise.all([repo.getSettings(['brand_legacy', ...Object.values(FIELDS)]), assets.listAssets()]);
   const defaults = s.brand_legacy === '1' ? DEFAULTS.legacy : DEFAULTS.fresh;
   const values = Object.fromEntries(Object.entries(FIELDS).map(([k, key]) => [k, s[key] ?? defaults[k]]));
+  values.faq = faqOf(s.brand_faq_json, defaults.faq);
   const img = images(list, { ...values, legacy: s.brand_legacy === '1' ? '1' : '' });
   const version = crypto.createHash('sha256').update(JSON.stringify([values, img])).digest('hex').slice(0, 10);
   return { values, defaults, img, version, assets: list.map((a) => ({ kind: a.kind, mime: a.mime, bytes: a.bytes, width: a.width, height: a.height, url: assetUrl(a) })) };
@@ -92,10 +95,10 @@ export async function saveBrand(input, { adminId, ip }) {
   const colors = [input.colorPrimary ?? before.colorPrimary, input.colorSecondary ?? before.colorSecondary];
   const bad = colorProblems(...colors);
   if (bad.length) throw badRequest('VALIDATION_ERROR', 'สีที่เลือกทำให้ตัวอักษรอ่านยาก กรุณาเลือกสีที่เข้มกว่านี้', bad);
-  const changed = Object.keys(FIELDS).filter((k) => k in input && input[k] !== before[k]);
+  const changed = Object.keys(FIELDS).filter((k) => k in input && stored(k, input[k]) !== stored(k, before[k]));
   if (changed.length) {
     await withTransaction(async (conn) => {
-      for (const k of changed) await repo.setSetting(FIELDS[k], input[k], conn);
+      for (const k of changed) await repo.setSetting(FIELDS[k], stored(k, input[k]), conn);
       await insertAudit({ adminId, action: 'brand.update', entityType: 'brand', ip, metadata: { fields: changed } }, conn);
     });
   }

@@ -396,3 +396,68 @@ describe('แบรนด์: ภาพประกอบธีมเกษต�
     }
   });
 });
+
+describe('แบรนด์: หน้าแรก', () => {
+  const metas = (html, n) => html.match(new RegExp(`<meta (?:name|property)="${n}" content="([^"]*)"`))?.[1];
+  test('ระบบเดิมได้ข้อความและคำถามที่พบบ่อยเหมือนก่อนอัปเดต', async () => {
+    const html = (await page('/')).text;
+    assert.match(html, /<title>สมัครอบรมผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร ออนไลน์ \| /);
+    assert.match(html, /<p class="course">หลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร<\/p>/);
+    assert.match(metas(html, 'description'), /^ลงทะเบียนอบรมหลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตรออนไลน์/);
+    const faq = ld(html).find((x) => x['@type'] === 'FAQPage');
+    assert.equal(faq.mainEntity.length, 5);
+    assert.equal(faq.mainEntity[0].name, 'สมัครอบรมต้องใช้เอกสารอะไรบ้าง');
+    assert.match(html, /<details class="faq"><summary>สมัครอบรมต้องใช้เอกสารอะไรบ้าง<\/summary>/);
+  });
+
+  test('แก้ข้อความหน้าแรกและคำถามที่พบบ่อยแล้ว meta, JSON-LD และหน้าแรกเปลี่ยนตาม ข้อความเป็นตัวอักษรธรรมดา', async () => {
+    const sa = await s.adminClient();
+    const faq = [{ q: 'ต้องเตรียมอะไร <b>', a: 'บัตรประชาชน\nและปากกา </script><script>alert(1)</script>' }, { q: 'เรียนกี่วัน', a: '2 วัน & 1 คืน "ครบ"' }];
+    const r = await sa.put('/api/v1/admin/brand', { heroTitle: 'อบรมความปลอดภัยในโรงงาน', heroText: 'สองวัน\nได้ใบประกาศ', seoDescription: 'สมัครอบรมความปลอดภัยในโรงงานออนไลน์ เลือกรุ่น แนบเอกสาร และรับใบประกาศ', courseName: 'หลักสูตรความปลอดภัย', faq });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.data.values.faq, faq);
+    const html = (await page('/')).text;
+    assert.match(html, /<title>อบรมความปลอดภัยในโรงงาน \| /);
+    for (const n of ['description', 'og:description', 'twitter:description']) assert.equal(metas(html, n), 'สมัครอบรมความปลอดภัยในโรงงานออนไลน์ เลือกรุ่น แนบเอกสาร และรับใบประกาศ', n);
+    assert.equal(metas(html, 'og:title'), 'อบรมความปลอดภัยในโรงงาน');
+    assert.match(html, /<p class="course">สองวัน\nได้ใบประกาศ<\/p>/);
+    assert.doesNotMatch(html, /ต้องเตรียมอะไร <b>|<script>alert/, 'ข้อความต้องไม่กลายเป็น HTML');
+    assert.match(html, /<summary>ต้องเตรียมอะไร &#60;b&#62;<\/summary>/);
+    const graph = ld(html);
+    for (const t of ['Organization', 'WebSite', 'WebPage', 'Course', 'FAQPage']) assert.ok(graph.some((x) => x['@type'] === t), t);
+    assert.equal(graph.find((x) => x['@type'] === 'Course').name, 'หลักสูตรความปลอดภัย');
+    assert.equal(graph.find((x) => x['@type'] === 'WebPage').description, 'สมัครอบรมความปลอดภัยในโรงงานออนไลน์ เลือกรุ่น แนบเอกสาร และรับใบประกาศ');
+    assert.deepEqual(graph.find((x) => x['@type'] === 'FAQPage').mainEntity.map((q) => [q.name, q.acceptedAnswer.text]), faq.map((f) => [f.q, f.a]));
+    // ลำดับที่หน้าแรกตรงกับที่ตั้ง
+    assert.ok(html.indexOf('เรียนกี่วัน') > html.indexOf('ต้องเตรียมอะไร'));
+
+    // ไม่มีคำถาม: ซ่อนทั้งส่วนและไม่ใส่ FAQPage ส่วนคำอธิบายใต้หัวข้อว่างได้
+    assert.equal((await sa.put('/api/v1/admin/brand', { faq: [], heroText: '' })).status, 200);
+    const empty = (await page('/')).text;
+    assert.doesNotMatch(empty, /faqTitle|class="course"/);
+    assert.ok(!ld(empty).some((x) => x['@type'] === 'FAQPage'));
+    await sa.put('/api/v1/admin/brand', { heroTitle: 'สมัครอบรมผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร ออนไลน์', heroText: 'หลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร', seoDescription: 'ลงทะเบียนอบรมหลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตรออนไลน์ เลือกมหาวิทยาลัยและรุ่น แนบเอกสาร ติดตามสถานะ และรับใบประกาศนียบัตรดิจิทัล', courseName: 'หลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร' });
+    const view = (await sa.get('/api/v1/admin/brand')).body.data;
+    assert.equal(view.defaults.faq.length, 5, 'คืนค่าเดิมได้จากค่าตั้งต้น');
+    await sa.put('/api/v1/admin/brand', { faq: view.defaults.faq });
+  });
+
+  test('ตรวจความยาวและจำนวนคำถาม พร้อมบอกช่องที่ผิด', async () => {
+    const sa = await s.adminClient();
+    const cases = [
+      [{ heroTitle: 'ก'.repeat(121) }, 'heroTitle'], [{ heroText: 'ก'.repeat(301) }, 'heroText'], [{ seoDescription: 'ก'.repeat(161) }, 'seoDescription'],
+      [{ faq: Array.from({ length: 21 }, () => ({ q: 'ก', a: 'ข' })) }, 'faq'], [{ faq: [{ q: 'ก'.repeat(201), a: 'ข' }] }, 'faq.0.q'], [{ faq: [{ q: 'ก', a: 'ข'.repeat(1001) }] }, 'faq.0.a'], [{ faq: [{ q: '', a: 'ข' }] }, 'faq.0.q'],
+    ];
+    for (const [body, field] of cases) {
+      const r = await sa.put('/api/v1/admin/brand', body);
+      assert.equal(r.status, 400, field);
+      assert.equal(r.body.meta.errors[0].field, field);
+    }
+    // 20 ข้อยาวสุดเป็นภาษาไทยต้องบันทึกได้ (เกิน 64 KB ของ TEXT)
+    const big = Array.from({ length: 20 }, (_, i) => ({ q: `${i}`.padEnd(200, 'ก'), a: 'ข'.repeat(1000) }));
+    assert.equal((await sa.put('/api/v1/admin/brand', { faq: big })).status, 200);
+    assert.equal(ld((await page('/')).text).find((x) => x['@type'] === 'FAQPage').mainEntity.length, 20);
+    const { DEFAULTS } = await import('../src/config/brandDefaults.js');
+    await sa.put('/api/v1/admin/brand', { faq: DEFAULTS.legacy.faq });
+  });
+});

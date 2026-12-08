@@ -10,6 +10,40 @@ const FIELDS = [
   ['courseName', 'ชื่อหลักสูตร', 150, 'ใช้ในตัวอย่างใบประกาศ และให้ผู้ช่วย AI รู้ว่าตอบเรื่องหลักสูตรอะไร'],
   ['aiName', 'ชื่อผู้ช่วย AI', 20, 'ชื่อผู้ส่งข้อความ AI ใน LINE (ไม่เกิน 20 ตัวตามข้อจำกัดของ LINE)'],
 ];
+// ช่องหน้าแรก: area = กล่องหลายบรรทัด, count = แสดงตัวนับ (Google ตัดคำอธิบายที่ยาวเกินราว 160 ตัว)
+const HOME = [
+  ['heroTitle', 'หัวข้อใหญ่ของหน้าแรก', 120, 'ใช้เป็นชื่อหน้าในแท็บเบราว์เซอร์ ผลค้นหา Google และตอนแชร์ลิงก์'],
+  ['heroText', 'คำอธิบายใต้หัวข้อ', 300, 'แสดงใต้ชื่อเว็บในหน้าแรก เว้นว่างได้ ขึ้นบรรทัดใหม่ได้', { area: true }],
+  ['seoDescription', 'คำอธิบายสำหรับ Google', 160, 'ข้อความใต้ชื่อเว็บในผลค้นหาและตอนแชร์ลิงก์', { count: true }],
+];
+const FAQ_MAX = 20;
+
+// ---------- คำถามที่พบบ่อย ----------
+function faqView(d, errs) {
+  let items = (d.values.faq ?? []).map((f) => ({ ...f }));
+  const list = h('div', { style: { display: 'grid', gap: '12px' } });
+  const add = h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { items.push({ q: '', a: '' }); paint(); list.lastElementChild?.querySelector('input')?.focus(); } }, icon('plus-lg'), 'เพิ่มคำถาม');
+  const move = (i, to) => { [items[i], items[to]] = [items[to], items[i]]; paint(); };
+  function paint() {
+    for (const k of Object.keys(errs)) if (k.startsWith('faq.')) delete errs[k];
+    list.replaceChildren(...items.map((f, i) => {
+      errs[`faq.${i}.q`] = h('span', { class: 'e', role: 'alert' }); errs[`faq.${i}.a`] = h('span', { class: 'e', role: 'alert' });
+      const q = h('input', { class: 'input', value: f.q, maxlength: 200, 'aria-label': `คำถามข้อ ${i + 1}`, oninput: (e) => { f.q = e.target.value; } });
+      const a = h('textarea', { class: 'input', rows: 3, maxlength: 1000, 'aria-label': `คำตอบข้อ ${i + 1}`, oninput: (e) => { f.a = e.target.value; } });
+      a.value = f.a;
+      const btn = (ic, label, fn, off) => h('button', { class: 'btn btn-sm', type: 'button', title: label, 'aria-label': `${label} ข้อ ${i + 1}`, disabled: off, onclick: fn }, icon(ic));
+      return h('div', { class: 'fld wide', style: { padding: '12px', border: '1px solid var(--lilac-4)', 'border-radius': '14px' } },
+        h('span', {}, `ข้อ ${i + 1}`), q, errs[`faq.${i}.q`], a, errs[`faq.${i}.a`],
+        h('div', { class: 'bar-actions' }, btn('arrow-up', 'เลื่อนขึ้น', () => move(i, i - 1), i === 0), btn('arrow-down', 'เลื่อนลง', () => move(i, i + 1), i === items.length - 1), btn('trash3', 'ลบ', () => { items.splice(i, 1); paint(); })));
+    }));
+    if (!items.length) list.append(h('p', { class: 'muted' }, 'ยังไม่มีคำถาม หน้าแรกจะซ่อนส่วนคำถามที่พบบ่อย'));
+    add.disabled = items.length >= FAQ_MAX;
+  }
+  paint();
+  errs.faq = h('span', { class: 'e', role: 'alert' });
+  return { value: () => items.map((f) => ({ q: f.q.trim(), a: f.a.trim() })),
+    el: [h('h2', { style: { 'margin-top': '20px' } }, 'คำถามที่พบบ่อย'), h('p', { class: 'muted', style: { 'margin-bottom': '12px' } }, `แสดงในหน้าแรกตามลำดับนี้ และส่งให้ Google เป็นข้อมูล FAQ ได้ไม่เกิน ${FAQ_MAX} ข้อ`), list, errs.faq, h('div', { class: 'bar-actions', style: { 'margin-top': '10px' } }, add)] };
+}
 
 // ---------- สี ----------
 // สูตรเดียวกับเซิร์ฟเวอร์ (utils/color.js) เพื่อเตือนทันทีก่อนกดบันทึก เซิร์ฟเวอร์ตรวจซ้ำอีกครั้ง
@@ -38,13 +72,20 @@ function colorsView(d, inputs, errs) {
 
 function view(d) {
   const inputs = {}; const errs = {};
-  const rows = FIELDS.map(([k, label, max, hint]) => {
-    inputs[k] = h('input', { class: 'input', name: k, value: d.values[k] ?? '', maxlength: max, autocomplete: 'off' });
+  const field = ([k, label, max, hint, opt = {}]) => {
+    inputs[k] = h(opt.area ? 'textarea' : 'input', { class: 'input', name: k, maxlength: max, autocomplete: 'off', ...(opt.area ? { rows: 3 } : {}) });
+    inputs[k].value = d.values[k] ?? '';
+    const count = opt.count && h('span', {});
+    const recount = () => { if (count) count.textContent = ` · ${inputs[k].value.length}/${max} ตัว`; };
+    inputs[k].addEventListener('input', recount); recount();
     errs[k] = h('span', { class: 'e', role: 'alert' });
     // คืนค่าเดิมแค่ใส่ค่าตั้งต้นลงช่อง ให้ผู้ดูแลเห็นก่อนกดบันทึก
-    const reset = h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { inputs[k].value = d.defaults[k]; inputs[k].focus(); } }, icon('arrow-counterclockwise'), 'คืนค่าเดิม');
-    return h('label', { class: 'fld wide' }, h('span', {}, label), inputs[k], h('small', { class: 'muted' }, hint, d.defaults[k] ? ` · ค่าเดิม: ${d.defaults[k]}` : ''), errs[k], h('div', {}, reset));
-  });
+    const reset = h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { inputs[k].value = d.defaults[k]; recount(); inputs[k].focus(); } }, icon('arrow-counterclockwise'), 'คืนค่าเดิม');
+    return h('label', { class: 'fld wide' }, h('span', {}, label), inputs[k], h('small', { class: 'muted' }, hint, count, d.defaults[k] ? ` · ค่าเดิม: ${d.defaults[k]}` : ''), errs[k], h('div', {}, reset));
+  };
+  const rows = FIELDS.map(field);
+  const homeRows = HOME.map(field);
+  const faq = faqView(d, errs);
   const leaf = h('input', { type: 'checkbox', checked: d.values.logoBuiltin === 'leaf' });
   rows.push(h('label', { class: 'chk wide' }, leaf, 'แสดงใบไม้ต่อท้ายชื่อเว็บเมื่อยังไม่มีโลโก้'));
   // แยกจากใบไม้ของโลโก้ ลูกค้าที่อบรมเรื่องอื่นปิดภาพทุ่งนาและคำว่าเมล็ด/ต้นกล้าได้โดยไม่กระทบโลโก้
@@ -56,19 +97,20 @@ function view(d) {
   const form = h('form', { class: 'box', novalidate: true, onsubmit: (e) => { e.preventDefault(); busy(save, async () => {
     for (const x of Object.values(errs)) x.textContent = '';
     try {
-      const next = await send('PUT', '/admin/brand', { ...Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value])), logoBuiltin: leaf.checked ? 'leaf' : '', agriArt: agriArt.checked ? '1' : '', colorPrimary: colorInputs.colorPrimary.value, colorSecondary: colorInputs.colorSecondary.value });
+      const next = await send('PUT', '/admin/brand', { ...Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value])), logoBuiltin: leaf.checked ? 'leaf' : '', agriArt: agriArt.checked ? '1' : '', faq: faq.value(), colorPrimary: colorInputs.colorPrimary.value, colorSecondary: colorInputs.colorSecondary.value });
       // สีมาจากไฟล์ theme.css และ class no-agri มาจากเซิร์ฟเวอร์ โหลดหน้าใหม่เพื่อให้หน้า Admin ใช้ค่าใหม่ด้วย
       if (next.values.colorPrimary !== d.values.colorPrimary || next.values.colorSecondary !== d.values.colorSecondary || next.values.agriArt !== d.values.agriArt) { location.reload(); return; }
       toast('บันทึกแล้ว หน้าเว็บใช้ชื่อใหม่ทันที');
       render(next);
     } catch (err) {
-      for (const x of err.errors ?? []) errs[x.field]?.replaceChildren(x.message);
+      for (const x of err.errors ?? []) (errs[x.field] ?? errs[x.field.split('.')[0]])?.replaceChildren(x.message);
       toast(err.errors?.length ? 'แก้ช่องที่มีข้อความสีแดง แล้วกดบันทึกอีกครั้ง' : err.message, 'error');
     }
   }); } },
   h('h2', {}, 'ชื่อที่แสดง'), h('p', { class: 'muted', style: { 'margin-bottom': '12px' } }, 'ใช้ทุกหน้าของเว็บ หน้า Admin อีเมล ข้อความ LINE ใบประกาศ และผู้ช่วย AI บันทึกแล้วเห็นผลทันที'),
   h('p', { class: 'legal-warn', style: { 'margin-bottom': '12px' } }, icon('info-circle-fill'), h('span', {}, 'เปลี่ยนชื่อเว็บแล้ว ให้ไปที่ LINE OA แล้วกดเผยแพร่ Rich Menu ใหม่ เพื่อให้ชื่อเมนูใน LINE ตรงกัน')),
-  h('div', { class: 'fgrid' }, rows), ...colors, h('div', { class: 'bar-actions', style: { margin: '16px 0 0' } }, save));
+  h('div', { class: 'fgrid' }, rows), ...colors,
+  h('h2', { style: { 'margin-top': '20px' } }, 'หน้าแรก'), h('div', { class: 'fgrid' }, homeRows), ...faq.el, h('div', { class: 'bar-actions', style: { margin: '16px 0 0' } }, save));
   return form;
 }
 // ---------- ภาพ ----------

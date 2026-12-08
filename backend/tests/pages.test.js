@@ -46,7 +46,8 @@ describe('SEO หน้าแรก', () => {
   test('meta, ภาพแชร์, ข้อมูลโครงสร้าง, sitemap และ robots สอดคล้องกัน', async () => {
     // หน้าเว็บมี token แบรนด์ ตรวจผลหลังเติมค่าแบบเดียวกับที่เซิร์ฟเวอร์ส่งจริง
     const { BRAND_TYPES, renderBrand } = await import('../src/utils/brandRender.js');
-    const brand = { name: 'E-Training', fullName: 'ระบบการอบรมออนไลน์', org: '', logoUrl: '', leaf: '1', legacy: '1', agriArt: '1', agriClass: '', favicon: '/assets/images/leaf.svg', faviconType: 'image/svg+xml',
+    const { DEFAULTS } = await import('../src/config/brandDefaults.js');
+    const brand = { ...DEFAULTS.legacy, name: 'E-Training', fullName: 'ระบบการอบรมออนไลน์', org: '', logoUrl: '', leaf: '1', legacy: '1', agriArt: '1', agriClass: '', favicon: '/assets/images/leaf.svg', faviconType: 'image/svg+xml',
       icon180: '/assets/images/icon-180.png', icon192: '/assets/images/icon-192.png', icon512: '/assets/images/icon-512.png', shareUrl: '/assets/images/og-cover.jpg', shareType: 'image/jpeg', themeVersion: 'x', colorPrimary: '#49378a', lilac: '#f4f0fc' };
     const f = async (p) => {
       const out = renderBrand(await fs.readFile(path.join(ROOT, 'frontend', p), 'utf8'), BRAND_TYPES[path.extname(p)], brand, 'https://example.test');
