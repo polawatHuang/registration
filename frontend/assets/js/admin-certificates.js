@@ -50,7 +50,9 @@ async function issuedTab(box) {
 }
 
 // ---------- แบบใบประกาศ ----------
-const SAMPLE = { name: 'นายต้นข้าว ใจดี', course: 'หลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร', place: 'มหาวิทยาลัยตัวอย่าง · รุ่นตัวอย่าง', dates: 'อบรมวันที่ 15 มกราคม 2570 – 16 มกราคม 2570', issued: 'ออกให้ ณ วันที่ 20 มกราคม 2570', number: 'เลขที่ ET-2570-000001' };
+const SAMPLE = { name: 'นายต้นข้าว ใจดี', course: 'หลักสูตรตัวอย่าง', place: 'มหาวิทยาลัยตัวอย่าง · รุ่นตัวอย่าง', dates: 'อบรมวันที่ 15 มกราคม 2570 – 16 มกราคม 2570', issued: 'ออกให้ ณ วันที่ 20 มกราคม 2570', number: 'เลขที่ ET-2570-000001' };
+// ตัวอย่างใช้ชื่อหลักสูตรจากหน้าแบรนด์ ให้ตรงกับใบที่ระบบออกจริงของแต่ละชุดติดตั้ง
+get('/catalog/brand').then((b) => { SAMPLE.course = b.courseName; }, () => {});
 const TEXT_KEYS = ['title', 'lead', 'after', 'signer', 'signerTitle'];
 async function editor(t, d) {
   const layout = structuredClone(t?.layout ?? d.defaults);

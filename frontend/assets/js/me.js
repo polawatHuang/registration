@@ -56,7 +56,7 @@ async function savePdf(btn, a) {
 function ics(a) {
   const t = (d) => new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, ''); const esc = (s) => String(s ?? '').replace(/[\;,]/g, '\\$&').replace(/\n/g, '\\n');
   const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${esc(brandName())}//TH`, 'BEGIN:VEVENT', `UID:${a.applicationNo}@${location.hostname}`, `DTSTAMP:${t(Date.now())}`, `DTSTART:${t(a.startsAt)}`, `DTEND:${t(a.endsAt)}`, `SUMMARY:${esc(a.courseName)}`, `LOCATION:${esc(a.location ?? a.universityName)}`, 'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', `DESCRIPTION:${esc(brandName())}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const url = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); h('a', { href: url, download: 'e-training.ics' }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  const url = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); h('a', { href: url, download: 'training.ics' }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
 // ---------- หน้า ----------

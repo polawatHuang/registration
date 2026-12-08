@@ -34,7 +34,8 @@ function images(list, values) {
     legacy: values.legacy, logoUrl: url('logo', ''), leaf: values.logoBuiltin === 'leaf' && !by.logo ? '1' : '',
     favicon: url('icon-32', '/assets/images/leaf.svg'), faviconType: by['icon-32'] ? by['icon-32'].mime : 'image/svg+xml',
     icon180: url('icon-180', '/assets/images/icon-180.png'), icon192: url('icon-192', '/assets/images/icon-192.png'), icon512: url('icon-512', '/assets/images/icon-512.png'),
-    shareUrl: url('share', '/assets/images/og-cover.jpg'), shareType: by.share?.mime ?? 'image/jpeg',
+    // ภาพแชร์เดิมมีชื่อและหลักสูตรของเจ้าเดิมอยู่ในภาพ ชุดติดตั้งใหม่จึงใช้ภาพกลางที่ไม่มีชื่อใด
+    shareUrl: url('share', values.legacy ? '/assets/images/og-cover.jpg' : '/assets/images/og-default.jpg'), shareType: by.share?.mime ?? 'image/jpeg',
     shades, lilac: shades.lilac, agriClass: values.agriArt ? '' : 'no-agri',
     // รุ่นของไฟล์สี แยกจากรุ่นแบรนด์ เปลี่ยนชื่อเว็บแล้วเบราว์เซอร์ยังใช้ไฟล์สีที่แคชไว้ได้
     themeVersion: crypto.createHash('sha256').update(`${values.colorPrimary}${values.colorSecondary}`).digest('hex').slice(0, 8),
