@@ -8,6 +8,7 @@ import { securityHeaders } from './middleware/security.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { api } from './routes/index.js';
 import { brandPages, sendBrandPage } from './middleware/brandHtml.js';
+import { assetFile } from './services/brandService.js';
 
 export function createApp() {
   const app = express();
@@ -32,6 +33,15 @@ export function createApp() {
   });
   // ลิงก์ใน QR ของใบประกาศ รหัสอยู่ใน path หน้าเว็บอ่านเอง
   app.get('/certificate/verify/:code', (req, res, next) => sendBrandPage(req, res, 'certificate.html').then((sent) => sent || next(), next));
+  // ภาพแบรนด์จากฐานข้อมูล ชื่อไฟล์มี hash ของเนื้อหา จึงแคชได้ 1 ปี
+  app.get('/brand/:file', async (req, res, next) => {
+    try {
+      const m = req.params.file.match(/^([a-z0-9-]+)-([0-9a-f]{8})\.(png|jpg|webp)$/);
+      const a = m && await assetFile(m[1], m[2]);
+      if (!a) return next();
+      res.set({ 'Content-Type': a.mime, 'Cache-Control': 'public, max-age=31536000, immutable' }).send(a.data);
+    } catch (err) { next(err); }
+  });
   // หน้าเว็บต้องเติมค่าแบรนด์ก่อนส่ง ไฟล์อื่น (JS CSS ภาพ) ไปที่ static ตามเดิม
   app.use(brandPages);
   app.use(express.static(env.frontendPath, { dotfiles: 'deny', extensions: ['html'], maxAge: env.isProd ? '1h' : 0 }));

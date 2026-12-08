@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="application-name" content="{{brand.name}}" data-org="{{brand.org}}">
+<meta name="application-name" content="{{brand.name}}" data-org="{{brand.org}}" data-logo="{{brand.logoUrl}}" data-leaf="{{brand.leaf}}">
 <meta name="robots" content="noindex,nofollow">
 <title>เข้าสู่ระบบ | {{brand.name}} Admin</title>
 <!-- preload -->
@@ -15,13 +15,13 @@
 <link rel="modulepreload" href="/assets/js/fx.js">
 <link rel="modulepreload" href="/assets/js/ui.js">
 <!-- /preload -->
-<link rel="icon" href="/assets/images/leaf.svg" type="image/svg+xml">
+<link rel="icon" href="{{brand.favicon}}" type="{{brand.faviconType}}">
 <link rel="stylesheet" href="/assets/vendor/bootstrap-icons.min.css">
 <link rel="stylesheet" href="/assets/css/base.css">
 <link rel="stylesheet" href="/assets/css/admin.css">
 </head>
 <body class="login">
-<main class="lcard"><h1>{{brand.name}}</h1><p class="muted">ระบบเจ้าหน้าที่</p>
+<main class="lcard"><h1>{{html.mark}}</h1><p class="muted">ระบบเจ้าหน้าที่</p>
 <form id="login"><label class="fld"><span>ชื่อผู้ใช้</span><input class="input" name="username" autocomplete="username" autocapitalize="none" required maxlength="60"></label>
 <label class="fld"><span>รหัสผ่าน</span><input class="input" name="password" type="password" autocomplete="current-password" required maxlength="200"></label>
 <p class="fld"><span class="e" id="err" role="alert"></span></p><button class="btn btn-green" id="btn" type="submit">เข้าสู่ระบบ</button></form></main>

@@ -1,6 +1,6 @@
 import { get, send } from './api.js';
 import { API_BASE } from './config.js';
-import { $, brandName, brandOrg, confirmDialog, h, icon, toast } from './ui.js';
+import { $, brandMark, brandName, brandOrg, confirmDialog, h, icon, toast } from './ui.js';
 
 const loginUrl = () => `${API_BASE}/auth/line/start?returnTo=${location.pathname.startsWith('/tracking') ? '/tracking.html' : location.pathname.startsWith('/me') ? '/me.html' : '/'}`;
 export const lineButton = (label = 'เข้าสู่ระบบด้วย LINE', cls = '') => h('a', { class: `btn btn-line ${cls}`, href: loginUrl() }, icon('line'), label);
@@ -26,7 +26,7 @@ function userMenu(session) {
 export async function initShell(active) {
   const slot = h('div', {});
   const link = (href, ic, label, key) => h('a', { href, 'aria-current': active === key ? 'page' : null, 'aria-label': label }, icon(ic), h('span', {}, label));
-  $('#topbar').append(h('a', { class: 'mini', href: '/' }, brandName(), h('img', { src: '/assets/images/leaf.svg', alt: '' })), h('nav', { class: 'topnav', 'aria-label': 'เมนูหลัก' }, link('/', 'pencil-square', 'สมัครอบรม', 'apply'), link('/tracking.html', 'search-heart', 'ติดตามสถานะ', 'track'), link('/me.html', 'person-badge', 'พื้นที่ของฉัน', 'me')), slot);
+  $('#topbar').append(h('a', { class: 'mini', href: '/' }, ...brandMark()), h('nav', { class: 'topnav', 'aria-label': 'เมนูหลัก' }, link('/', 'pencil-square', 'สมัครอบรม', 'apply'), link('/tracking.html', 'search-heart', 'ติดตามสถานะ', 'track'), link('/me.html', 'person-badge', 'พื้นที่ของฉัน', 'me')), slot);
   const params = new URLSearchParams(location.search);
   if (params.has('line')) {
     const r = params.get('line');

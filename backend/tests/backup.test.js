@@ -1,5 +1,6 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -66,6 +67,9 @@ describe('สำรองและกู้คืน', () => {
     const admin = await s.adminClient();
     await s.query("UPDATE applications SET created_at = '2020-01-02 03:04:05'");
     await s.query("UPDATE application_documents SET created_at = '2020-01-02 03:04:05.678'");
+    // ภาพแบรนด์เก็บเป็น BLOB ต้องกู้กลับมาครบทุกไบต์ (มีทุกค่า 0–255 และขนาดเกิน 1 MB)
+    const logo = Buffer.concat([Buffer.from(Array.from({ length: 256 }, (_, i) => i)), crypto.randomBytes(1_100_000)]);
+    await s.query("INSERT INTO brand_assets (kind, mime, bytes, sha256, data) VALUES ('logo', 'image/png', :n, :h, :d)", { n: logo.length, h: crypto.createHash('sha256').update(logo).digest('hex'), d: logo });
     const b = await run('backup.js', [], { BACKUP_KEEP: '2' });
     assert.equal(b.code, 0, b.out);
     const [name] = (await fs.readdir(dir())).filter((n) => n.endsWith('.lstb'));
@@ -86,6 +90,8 @@ describe('สำรองและกู้คืน', () => {
     const { decryptText } = await import('../src/utils/crypto.js');
     const [p] = await s.query('SELECT national_id_enc FROM lst_restore.applicants LIMIT 1');
     assert.equal(decryptText(p.national_id_enc, 'national_id'), r.fields.nationalId);
+    const [img] = await s.query("SELECT data FROM lst_restore.brand_assets WHERE kind = 'logo'");
+    assert.ok(Buffer.from(img.data).equals(logo), 'ภาพแบรนด์กลับมาครบ');
     assert.equal((await run('migrate.js', [], target)).code, 0, 'migrate ต่อได้');
     assert.match((await run('restore.js', [name], target)).out, /ปลายทางไม่ว่าง/);
     assert.ok(admin);

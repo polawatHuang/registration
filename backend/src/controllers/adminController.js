@@ -96,6 +96,8 @@ export const backupNow = async (req, res) => { const b = await runBackup(actor(r
 export const getSiteSettings = async (_req, res) => ok(res, await catalog.siteSettings());
 export const getBrand = async (_req, res) => ok(res, await brand.adminView());
 export const saveBrand = async (req, res) => ok(res, await brand.saveBrand(parse(s.brandSchema, req.body), actor(req)), { message: 'บันทึกแล้ว' });
+export const saveBrandAsset = async (req, res) => ok(res, await brand.saveAsset(req.params.kind, req.file, actor(req)), { message: 'บันทึกภาพแล้ว' });
+export const deleteBrandAsset = async (req, res) => ok(res, await brand.deleteAsset(req.params.kind, actor(req)), { message: 'ลบภาพแล้ว ใช้ค่าตั้งต้นแทน' });
 export const getLegalSettings = async (_req, res) => ok(res, await legal.getLegal());
 export const saveLegalSettings = async (req, res) => ok(res, await legal.saveLegal(parse(s.legalSchema, req.body), actor(req)), { message: 'บันทึกแล้ว' });
 export const retentionSummary = async (_req, res) => ok(res, await retention.summary());

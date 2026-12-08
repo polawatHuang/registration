@@ -1,7 +1,7 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { Client, startStack } from './helpers.js';
+import { Client, PNG, startStack } from './helpers.js';
 
 let s;
 before(async () => { s = await startStack(); });
@@ -33,7 +33,7 @@ describe('แบรนด์: ชื่อเว็บ', () => {
     forgetBrand();
     const pub = await (await fetch(`${s.base}/api/v1/catalog/brand`)).json();
     assert.equal(pub.data.name, 'ชื่อที่ตั้งเอง');
-    assert.deepEqual(Object.keys(pub.data).sort(), ['aiName', 'courseName', 'fullName', 'name', 'org', 'version'], 'คืนเฉพาะค่าสาธารณะ');
+    assert.deepEqual(Object.keys(pub.data).sort(), ['aiName', 'courseName', 'fullName', 'icon512', 'leaf', 'logoUrl', 'name', 'org', 'shareUrl', 'version'], 'คืนเฉพาะค่าสาธารณะ');
   });
 
   test('เฉพาะ Super Admin แก้แบรนด์ได้', async () => {
@@ -176,5 +176,94 @@ describe('แบรนด์: อีเมล LINE ใบประกาศ แ�
     const sys = JSON.parse(s.line.aiRequests[0]).messages[0].content;
     assert.match(sys, /^คุณคือ น้องทดสอบ ผู้ช่วยการอบรมของ Acme Training หลักสูตร หลักสูตรช่างทดสอบ/);
     assert.doesNotMatch(sys, /Training Assistant/);
+  });
+});
+
+// ภาพขนาดตามที่กำหนด: ตัวตรวจอ่านแค่ header จึงสร้างแค่ส่วนหัวของไฟล์ให้ถูกรูปแบบ
+const png = (w, h) => { const b = Buffer.alloc(64); Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b); b.writeUInt32BE(13, 8); b.write('IHDR', 12, 'latin1'); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };
+const jpg = (w, h) => Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, 0xff, 0xc0, 0x00, 0x11, 0x08, h >> 8, h & 255, w >> 8, w & 255, 0x03, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xd9]);
+const webp = (w, h) => { const b = Buffer.alloc(40); b.write('RIFF', 0, 'latin1'); b.write('WEBP', 8, 'latin1'); b.write('VP8X', 12, 'latin1'); b.writeUIntLE(w - 1, 24, 3); b.writeUIntLE(h - 1, 27, 3); return b; };
+const send = (c, kind, buf, name = 'a.png') => { const fd = new FormData(); fd.append('file', new Blob([buf]), name); return c.request('POST', `/api/v1/admin/brand/assets/${kind}`, { form: fd }); };
+
+describe('แบรนด์: ภาพ', () => {
+  test('อ่านชนิดและขนาดภาพจาก header ไม่รับ SVG หรือไฟล์ปลอม', async () => {
+    const { imageInfo } = await import('../src/utils/imageInfo.js');
+    assert.deepEqual(imageInfo(png(300, 120)), { mime: 'image/png', ext: 'png', width: 300, height: 120 });
+    assert.deepEqual(imageInfo(jpg(1200, 630)), { mime: 'image/jpeg', ext: 'jpg', width: 1200, height: 630 });
+    assert.deepEqual(imageInfo(webp(512, 512)), { mime: 'image/webp', ext: 'webp', width: 512, height: 512 });
+    for (const bad of [Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'), Buffer.from('GIF89a......'), Buffer.alloc(0), PNG]) assert.equal(imageInfo(bad), null);
+  });
+
+  test('ตรวจไฟล์ก่อนรับ: เฉพาะ Super Admin, ชนิด, ขนาดไฟล์ และขนาดภาพ', async () => {
+    const sa = await s.adminClient();
+    assert.equal((await send(await s.adminClient('admin'), 'logo', png(300, 100))).status, 403);
+    const cases = [
+      ['logo', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'), 'a.svg', 400, /PNG, JPG หรือ WebP/],
+      ['logo', PNG, 'a.png', 400, /PNG, JPG หรือ WebP/],
+      ['logo', Buffer.concat([png(300, 100), Buffer.alloc(2 * 1024 * 1024)]), 'a.png', 413, /2 MB/],
+      ['logo', png(3000, 100), 'a.png', 400, /กว้างไม่เกิน/],
+      ['icon-512', png(512, 500), 'a.png', 400, /512×512/],
+      ['icon-32', jpg(32, 32), 'a.jpg', 400, /PNG/],
+      ['share', png(800, 600), 'a.png', 400, /1200×630/],
+    ];
+    for (const [kind, buf, name, status, msg] of cases) {
+      const r = await send(sa, kind, buf, name);
+      assert.equal(r.status, status, `${kind} ${name}`);
+      assert.match(r.body.message, msg);
+    }
+    assert.equal((await send(sa, 'favicon', png(32, 32))).status, 404);
+  });
+
+  test('อัปโหลดแล้วทุกหน้าใช้ภาพใหม่ แคชได้ 1 ปี และลบแล้วกลับไปค่าตั้งต้น', async () => {
+    const sa = await s.adminClient();
+    const before = await s.query("SELECT COUNT(*) n FROM admin_audit_logs WHERE action LIKE 'brand.asset.%'");
+    const logo = png(400, 120);
+    const r = await send(sa, 'logo', logo);
+    assert.equal(r.status, 200);
+    const url = r.body.data.images.logoUrl;
+    assert.match(url, /^\/brand\/logo-[0-9a-f]{8}\.png$/);
+    const file = await fetch(s.base + url);
+    assert.equal(file.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+    assert.equal(file.headers.get('content-type'), 'image/png');
+    assert.ok(Buffer.from(await file.arrayBuffer()).equals(logo));
+    assert.equal((await fetch(`${s.base}/brand/logo-00000000.png`)).status, 404, 'hash เก่าไม่ได้ภาพ');
+    for (const n of [32, 180, 192, 512]) assert.equal((await send(sa, `icon-${n}`, png(n, n))).status, 200);
+    const share = await send(sa, 'share', jpg(1200, 630), 'a.jpg');
+    assert.equal(share.status, 200);
+    const d = share.body.data.images;
+
+    const home = (await page('/')).text;
+    assert.match(home, new RegExp(`<h1><img class="brand-logo" src="${url}" alt="[^"]+">`));
+    assert.match(home, new RegExp(`data-logo="${url}"`));
+    assert.ok(!home.includes('logos-temp'), 'มีโลโก้แล้วไม่แสดงโลโก้หน่วยงานของเจ้าเดิม');
+    assert.match(home, new RegExp(`<link rel="icon" href="${d.favicon}" type="image/png">`));
+    assert.match(home, new RegExp(`<link rel="apple-touch-icon" href="${d.icon180}">`));
+    assert.match(home, new RegExp(`property="og:image" content="${s.base}${d.shareUrl}"`));
+    assert.match(home, new RegExp(`name="twitter:image" content="${s.base}${d.shareUrl}"`));
+    assert.equal(ld(home).find((x) => x['@type'] === 'Organization').logo, `${s.base}${d.icon512}`);
+    const manifest = JSON.parse((await page('/site.webmanifest')).text);
+    assert.deepEqual(manifest.icons.map((i) => i.src), [d.icon180, d.icon192, d.icon512]);
+
+    const { getBrand } = await import('../src/services/brandService.js');
+    const brand = await getBrand();
+    const mail = (await import('../src/services/emailTemplates.js')).statusEmail({ tone: 'green', heading: 'h', body: 'b', rows: [] }, { application_no: 'X' }, brand);
+    assert.ok(mail.html.includes(`src="${s.base}${url}"`), 'อีเมลใช้โลโก้แบบลิงก์เต็ม');
+
+    for (const k of ['logo', 'icon', 'share']) assert.equal((await sa.request('DELETE', `/api/v1/admin/brand/assets/${k}`)).status, 200);
+    const back = (await page('/')).text;
+    assert.ok(!back.includes('/brand/'), 'ไม่มีลิงก์ภาพที่ลบแล้ว');
+    assert.match(back, /<link rel="icon" href="\/assets\/images\/leaf.svg"/);
+    assert.match(back, /<h1>[^<]+ <img src="\/assets\/images\/leaf.svg" alt="">/, 'ระบบเดิมกลับไปใช้ใบไม้ในตัว');
+    assert.ok(back.includes('logos-temp.png'), 'ระบบเดิมที่ไม่มีโลโก้เห็นหน้าเหมือนเดิม');
+    const after = await s.query("SELECT COUNT(*) n FROM admin_audit_logs WHERE action LIKE 'brand.asset.%'");
+    assert.equal(Number(after[0].n) - Number(before[0].n), 9, 'อัปโหลด 6 ครั้ง ลบ 3 ครั้ง');
+  });
+
+  test('ชุดติดตั้งที่ไม่ใช้ใบไม้และไม่มีโลโก้ แสดงชื่อเป็นตัวอักษร ไม่มีภาพแตก', async () => {
+    const sa = await s.adminClient();
+    await sa.put('/api/v1/admin/brand', { logoBuiltin: '' });
+    const home = (await page('/')).text;
+    assert.match(home, /<h1>[^<]+<span class="sr">/);
+    await sa.put('/api/v1/admin/brand', { logoBuiltin: 'leaf' });
   });
 });

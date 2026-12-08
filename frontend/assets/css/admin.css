@@ -132,7 +132,7 @@ body.login::before{content:"";position:fixed;inset:0;z-index:-2;background:url(.
 @media (min-width:960px){
   body.admin{padding:0 0 0 250px}
   .side{inset:0 auto 0 0;width:250px;padding:22px 14px;display:flex;flex-direction:column;background:linear-gradient(190deg,#49378a,#2c1f63 60%,#12402a)}
-  .side .logo{display:flex;align-items:center;gap:6px;font-size:1.6rem;font-style:italic;font-weight:700;padding:0 10px 22px}.side .logo img{width:30px}
+  .side .logo{display:flex;align-items:center;gap:6px;font-size:1.6rem;font-style:italic;font-weight:700;padding:0 10px 22px}.side .logo img{width:30px}.side .logo img.brand-logo{width:auto;height:44px;max-width:100%;object-fit:contain}
   .side .quick{display:none}.side .logo{text-decoration:none;color:inherit;flex:none;padding-bottom:14px}
   .side .full{display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 14px 0;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent;-webkit-mask:linear-gradient(#000 calc(100% - 22px),transparent);mask:linear-gradient(#000 calc(100% - 22px),transparent)}
   .side .full a{flex:none;display:flex;align-items:center;gap:13px;min-height:43px;padding:0 14px;border-radius:13px;color:#ddd4f6;text-decoration:none;font-size:.97rem;transition:.2s var(--ease)}.side .full a i{font-size:1.12rem;width:22px;text-align:center}.side .full a:hover{background:rgba(255,255,255,.1);color:#fff;transform:translateX(3px)}

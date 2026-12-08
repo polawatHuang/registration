@@ -18,6 +18,12 @@ export const $ = (s, root = document) => root.querySelector(s);
 const brandMeta = () => document.querySelector('meta[name="application-name"]');
 export const brandName = () => brandMeta()?.content || '';
 export const brandOrg = () => brandMeta()?.dataset.org || '';
+/** โลโก้ที่อัปโหลด หรือชื่อเว็บเป็นตัวอักษร (ระบบเดิมมีใบไม้ต่อท้าย) */
+export const brandMark = () => {
+  const d = brandMeta()?.dataset ?? {};
+  if (d.logo) return [h('img', { class: 'brand-logo', src: d.logo, alt: brandName() })];
+  return [brandName(), d.leaf ? h('img', { src: '/assets/images/leaf.svg', alt: '' }) : null];
+};
 export const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 
 export function toast(message, type = 'ok') {

@@ -46,7 +46,8 @@ describe('SEO หน้าแรก', () => {
   test('meta, ภาพแชร์, ข้อมูลโครงสร้าง, sitemap และ robots สอดคล้องกัน', async () => {
     // หน้าเว็บมี token แบรนด์ ตรวจผลหลังเติมค่าแบบเดียวกับที่เซิร์ฟเวอร์ส่งจริง
     const { BRAND_TYPES, renderBrand } = await import('../src/utils/brandRender.js');
-    const brand = { name: 'E-Training', fullName: 'ระบบการอบรมออนไลน์', org: '' };
+    const brand = { name: 'E-Training', fullName: 'ระบบการอบรมออนไลน์', org: '', logoUrl: '', leaf: '1', legacy: '1', favicon: '/assets/images/leaf.svg', faviconType: 'image/svg+xml',
+      icon180: '/assets/images/icon-180.png', icon192: '/assets/images/icon-192.png', icon512: '/assets/images/icon-512.png', shareUrl: '/assets/images/og-cover.jpg', shareType: 'image/jpeg' };
     const f = async (p) => {
       const out = renderBrand(await fs.readFile(path.join(ROOT, 'frontend', p), 'utf8'), BRAND_TYPES[path.extname(p)], brand, 'https://example.test');
       assert.doesNotMatch(out, /\{\{\w+\.\w+\}\}/, `${p} มี token ที่ไม่รู้จัก`);
@@ -68,7 +69,7 @@ describe('SEO หน้าแรก', () => {
     assert.ok(robots.includes(`Sitemap: ${base}/sitemap.xml`) && robots.includes('Disallow: /admin/') && robots.includes('Allow: /api/v1/catalog/'));
     for (const p of ['tracking.html', 'me.html', 'certificate.html', '404.html', 'admin/login.html', 'admin/dashboard.html']) assert.match(await f(p), /name="robots" content="noindex/, p);
     assert.equal((html.match(/<h1/g) ?? []).length, 1);
-    JSON.parse(await f('site.webmanifest'));
+    for (const icon of JSON.parse(await f('site.webmanifest')).icons) await fs.access(path.join(ROOT, 'frontend', icon.src));
   });
   test('ไม่มีชื่อโดเมนหรือชื่อแบรนด์ของลูกค้ารายใดเขียนตายในหน้าเว็บ', async () => {
     const files = (await fs.readdir(path.join(ROOT, 'frontend'), { recursive: true })).filter((p) => /\.(html|js|xml|txt|webmanifest)$/.test(p) && !p.includes('vendor'));

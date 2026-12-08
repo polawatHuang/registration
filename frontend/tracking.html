@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="application-name" content="{{brand.name}}" data-org="{{brand.org}}">
+<meta name="application-name" content="{{brand.name}}" data-org="{{brand.org}}" data-logo="{{brand.logoUrl}}" data-leaf="{{brand.leaf}}">
 <title>ติดตามสถานะ | {{brand.name}}</title>
 <meta name="theme-color" content="#49378a">
 <meta name="robots" content="noindex">
@@ -20,7 +20,7 @@
 <link rel="modulepreload" href="/assets/js/tracking.js">
 <link rel="modulepreload" href="/assets/js/ui.js">
 <!-- /preload -->
-<link rel="icon" href="/assets/images/leaf.svg" type="image/svg+xml">
+<link rel="icon" href="{{brand.favicon}}" type="{{brand.faviconType}}">
 <link rel="stylesheet" href="/assets/vendor/bootstrap-icons.min.css">
 <link rel="stylesheet" href="/assets/css/base.css">
 <link rel="stylesheet" href="/assets/css/public.css">
@@ -29,7 +29,7 @@
 <div class="topbar" id="topbar"></div>
 <main class="sheet">
   <div id="announce"></div>
-  <div class="brand"><h1>{{brand.name}} <img src="/assets/images/leaf.svg" alt=""></h1><p class="sub">เส้นทางสู่ใบประกาศของคุณ</p></div>
+  <div class="brand"><h1>{{html.mark}}</h1><p class="sub">เส้นทางสู่ใบประกาศของคุณ</p></div>
   <div id="app" aria-live="polite"><div class="panel"><div class="skel" style="height:34px;width:50%"></div><div class="skel" style="height:260px;margin-top:16px"></div></div></div>
   <div class="scene"><img src="/assets/images/scene-field.svg" width="1000" height="330" alt="" data-depth="10"></div>
 </main>

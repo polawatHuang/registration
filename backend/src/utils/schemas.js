@@ -78,7 +78,7 @@ export const chatBeforeSchema = z.object({ before: filter(id) });
 export const chatSendSchema = z.object({ text: text(4900), clientId: z.uuid() });
 export const chatUpdateSchema = z.object({ aiMode: z.enum(['auto', 'off']).optional(), status: z.enum(['open', 'closed']).optional(), assign: z.boolean().optional(), attention: z.literal(false).optional(), readUpTo: z.number().int().min(0).optional() }).strict();
 // ทุกช่องไม่บังคับส่ง เพื่อบันทึกทีละช่องได้ (เช่นปุ่มคืนค่าเดิม) ช่องที่ไม่ส่งคงค่าเดิม
-export const brandSchema = z.object({ name: text(40).optional(), fullName: text(120).optional(), org: text(200, 0).optional(), courseName: text(150).optional(), aiName: text(20).optional() }).strict();
+export const brandSchema = z.object({ name: text(40).optional(), fullName: text(120).optional(), org: text(200, 0).optional(), courseName: text(150).optional(), aiName: text(20).optional(), logoBuiltin: z.enum(['', 'leaf']).optional() }).strict();
 export const legalSchema = z.object({
   controller_name: optionalText(200), controller_address: optionalText(500), controller_contact: optionalText(300), dpo_contact: optionalText(500),
   basis_main: z.preprocess((v) => v || null, z.enum(['contract', 'public_task']).nullable()), recipients: optionalText(1000),

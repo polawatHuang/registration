@@ -1,5 +1,6 @@
 import multer from 'multer';
 import { env } from '../config/env.js';
+import { badRequest } from '../utils/errors.js';
 
 export const DOC_TYPES = ['id_card', 'previous_certificate', 'payment_slip', 'portrait_photo'];
 const upload = multer({
@@ -11,3 +12,9 @@ export const uploadKnowledge = multer({ storage: multer.memoryStorage(), limits:
 export const uploadCertImage = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024, files: 1, fields: 6, fieldSize: 20_000 }, defParamCharset: 'utf8' }).single('image');
 export const uploadRichMenu = multer({ storage: multer.memoryStorage(), limits: { fileSize: 1024 * 1024, files: 1, fields: 3, fieldSize: 500 } }).single('image');
 export const uploadDocuments = upload.fields(DOC_TYPES.map((name) => ({ name, maxCount: 1 })));
+const brandUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 2, fieldSize: 200 } }).single('file');
+/** ภาพแบรนด์จำกัด 2 MB ไม่ใช่ MAX_UPLOAD_MB ของเอกสารผู้สมัคร จึงแปลงข้อความเอง */
+export const uploadBrandAsset = (req, res, next) => brandUpload(req, res, (err) => {
+  if (err?.code === 'LIMIT_FILE_SIZE') return next(Object.assign(badRequest('INVALID_FILE', 'ไฟล์ใหญ่เกิน 2 MB กรุณาย่อภาพแล้วลองใหม่', [{ field: 'file', message: 'ไฟล์ใหญ่เกิน 2 MB' }]), { status: 413 }));
+  return next(err);
+});

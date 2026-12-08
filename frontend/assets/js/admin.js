@@ -1,5 +1,5 @@
 import { get, send, waitForCsrf } from './api.js';
-import { $, brandName, h, icon } from './ui.js';
+import { $, brandMark, h, icon } from './ui.js';
 
 /** หมวด → [หน้า, ไอคอน, ชื่อ, สิทธิ์, คำค้นอื่น, hash] เรียงตามความถี่ที่ใช้ */
 export const GROUPS = [
@@ -155,7 +155,7 @@ export async function initAdmin(page) {
   const logout = async () => { remember(null); await send('POST', '/admin/auth/logout').catch(() => {}); location.replace('/admin/login.html'); };
   const main = h('main', { class: 'page' });
   document.body.append(
-    h('aside', { class: 'side' }, h('a', { class: 'logo', href: '/admin/dashboard.html' }, brandName(), h('img', { src: '/assets/images/leaf.svg', alt: '' })), sideNav(), quickNav(),
+    h('aside', { class: 'side' }, h('a', { class: 'logo', href: '/admin/dashboard.html' }, ...brandMark()), sideNav(), quickNav(),
       h('div', { class: 'who' }, me.displayName, h('small', {}, me.role))),
     h('header', { class: 'top' }, h('h1', {}, item[2]), h('button', { class: 'kbtn', type: 'button', id: 'kbtn', 'aria-label': 'ค้นหาด่วน' }, icon('search'), h('span', {}, 'ค้นหาเมนูหรือผู้สมัคร'), h('kbd', {}, navigator.platform.startsWith('Mac') ? '⌘K' : 'Ctrl K')),
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'ออกจากระบบ', title: 'ออกจากระบบ', onclick: logout }, icon('box-arrow-right'))), main);

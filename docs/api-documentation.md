@@ -30,6 +30,7 @@
 | `GET /catalog`, `POST/PUT/DELETE /catalog/{universities,options,sessions}` | catalog.manage |
 | `GET/PUT /settings`, `GET/PUT /legal` | settings.manage |
 | `GET/PUT /brand` (`{name, fullName, org, courseName, aiName}` ส่งเฉพาะช่องที่แก้ได้ GET คืน `values` และ `defaults`) | branding.manage (Super Admin) |
+| `POST /brand/assets/:kind` (multipart `file`; kind = `logo`, `share`, `icon-32`, `icon-180`, `icon-192`, `icon-512`; PNG/JPG/WebP ≤ 2 MB ตรวจขนาดภาพ ไอคอนต้องเป็น PNG), `DELETE /brand/assets/:kind` (`icon` ลบทุกขนาด) | branding.manage |
 | `GET/PUT /integrations`, `POST /integrations/test/:target` | integrations.manage (Super Admin, PUT ต้องยืนยันรหัสผ่าน) |
 | `GET/POST/PUT /users` | users.manage |
 | `GET /retention/{summary,due/:kind,requests,log}`, `POST /retention/purge`, `/retention/requests/:id/{decide,notice}`, `POST /applications/:id/hold` | retention.manage (Super Admin) |
@@ -76,3 +77,6 @@
 `GET /admin/system` ความพร้อมและสถานะสำรอง (settings.manage) · `POST /admin/system/backup` สำรองทันที (integrations.manage)
 
 `POST /internal/jobs/run` พร้อม header `X-Jobs-Secret` · 200 เมื่อทุกงานสำเร็จ · 500 `JOBS_FAILED` พร้อมชื่องานและรหัสสาเหตุเมื่อมีงานล้ม (งานอื่นยังทำต่อ) · 403 secret ไม่ตรง
+
+## ภาพแบรนด์ (นอก `/api`)
+`GET /brand/<kind>-<sha256 8 ตัว>.<png|jpg|webp>` ส่งภาพจาก `brand_assets` พร้อม `Cache-Control: public, max-age=31536000, immutable` เปลี่ยนภาพแล้วชื่อไฟล์เปลี่ยน
