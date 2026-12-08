@@ -2,16 +2,16 @@
 
 > สร้างอัตโนมัติด้วย `npm run tickets:flow` อย่าแก้ไฟล์นี้เอง
 
-## white-label-branding · เสร็จ 3/8
+## white-label-branding · เสร็จ 4/8
 
-**Can start now:** 04 เลือกสีหลัก 2 สี พร้อมตรวจ contrast แล้วทั้งเว็บเปลี่ยนสี · 05 สวิตช์ปิดภาพประกอบธีมเกษตร · 06 แก้ข้อความหน้าแรก คำอธิบายสำหรับ Google และคำถามที่พบบ่อย · 07 ติดตั้งให้ลูกค้าใหม่ได้โดยไม่มีชื่อเจ้าเดิม คู่มือ หน้าความพร้อม และ Powered by
+**Can start now:** 05 สวิตช์ปิดภาพประกอบธีมเกษตร · 06 แก้ข้อความหน้าแรก คำอธิบายสำหรับ Google และคำถามที่พบบ่อย · 07 ติดตั้งให้ลูกค้าใหม่ได้โดยไม่มีชื่อเจ้าเดิม คู่มือ หน้าความพร้อม และ Powered by
 
 | # | งาน | สถานะ | ต้องเสร็จก่อน | ไฟล์ |
 |---|---|---|---|---|
 | 01 | Super Admin ตั้งชื่อเว็บและชื่อหน่วยงาน แล้วหน้าเว็บทุกหน้าเปลี่ยนตาม | ✓ done | — | [01-brand-name-on-web.md](white-label-branding/issues/01-brand-name-on-web.md) |
 | 02 | อีเมล LINE ใบประกาศ และ AI ใช้ชื่อเว็บ ชื่อหลักสูตร และชื่อผู้ช่วย AI จากแบรนด์ | ✓ done | 01 | [02-brand-in-email-line-pdf-ai.md](white-label-branding/issues/02-brand-in-email-line-pdf-ai.md) |
 | 03 | อัปโหลดโลโก้ ไอคอน และภาพแชร์ลิงก์ แล้วใช้ทุกช่องทาง | ✓ done | 01 | [03-logo-icon-share-image.md](white-label-branding/issues/03-logo-icon-share-image.md) |
-| 04 | เลือกสีหลัก 2 สี พร้อมตรวจ contrast แล้วทั้งเว็บเปลี่ยนสี | ○ todo | 01 | [04-theme-colors.md](white-label-branding/issues/04-theme-colors.md) |
+| 04 | เลือกสีหลัก 2 สี พร้อมตรวจ contrast แล้วทั้งเว็บเปลี่ยนสี | ✓ done | 01 | [04-theme-colors.md](white-label-branding/issues/04-theme-colors.md) |
 | 05 | สวิตช์ปิดภาพประกอบธีมเกษตร | ○ todo | 01 | [05-agri-art-toggle.md](white-label-branding/issues/05-agri-art-toggle.md) |
 | 06 | แก้ข้อความหน้าแรก คำอธิบายสำหรับ Google และคำถามที่พบบ่อย | ○ todo | 01 | [06-homepage-text-faq.md](white-label-branding/issues/06-homepage-text-faq.md) |
 | 07 | ติดตั้งให้ลูกค้าใหม่ได้โดยไม่มีชื่อเจ้าเดิม คู่มือ หน้าความพร้อม และ Powered by | ○ todo | 01 | [07-new-customer-setup.md](white-label-branding/issues/07-new-customer-setup.md) |
@@ -22,7 +22,7 @@ flowchart LR
   t01["01 Super Admin ตั้งชื่อเว็บและชื่อหน่วยงาน แล้วหน้าเว็บทุกหน้าเปลี่ยนตาม"]:::done
   t02["02 อีเมล LINE ใบประกาศ และ AI ใช้ชื่อเว็บ ชื่อหลักสูตร และชื่อผู้ช่วย AI จากแบรนด์"]:::done
   t03["03 อัปโหลดโลโก้ ไอคอน และภาพแชร์ลิงก์ แล้วใช้ทุกช่องทาง"]:::done
-  t04["04 เลือกสีหลัก 2 สี พร้อมตรวจ contrast แล้วทั้งเว็บเปลี่ยนสี"]:::todo
+  t04["04 เลือกสีหลัก 2 สี พร้อมตรวจ contrast แล้วทั้งเว็บเปลี่ยนสี"]:::done
   t05["05 สวิตช์ปิดภาพประกอบธีมเกษตร"]:::todo
   t06["06 แก้ข้อความหน้าแรก คำอธิบายสำหรับ Google และคำถามที่พบบ่อย"]:::todo
   t07["07 ติดตั้งให้ลูกค้าใหม่ได้โดยไม่มีชื่อเจ้าเดิม คู่มือ หน้าความพร้อม และ Powered by"]:::todo

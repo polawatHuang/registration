@@ -27,7 +27,7 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="apple-touch-icon" href="{{brand.icon180}}">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"{{app.url}}/#org","name":"{{brand.name}}","url":"{{app.url}}/","logo":"{{app.url}}{{brand.icon512}}"},{"@type":"WebSite","@id":"{{app.url}}/#website","url":"{{app.url}}/","name":"{{brand.name}}","alternateName":"{{brand.fullName}}","inLanguage":"th-TH","publisher":{"@id":"{{app.url}}/#org"}},{"@type":"WebPage","@id":"{{app.url}}/#page","url":"{{app.url}}/","name":"สมัครอบรมผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร ออนไลน์ | {{brand.name}}","description":"ลงทะเบียนอบรมหลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตรออนไลน์ เลือกมหาวิทยาลัยและรุ่น แนบเอกสาร ติดตามสถานะ และรับใบประกาศนียบัตรดิจิทัล","inLanguage":"th-TH","isPartOf":{"@id":"{{app.url}}/#website"},"primaryImageOfPage":"{{app.url}}{{brand.shareUrl}}"},{"@type":"Course","@id":"{{app.url}}/#course","name":"หลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร","description":"ลงทะเบียนอบรมหลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตรออนไลน์ เลือกมหาวิทยาลัยและรุ่น แนบเอกสาร ติดตามสถานะ และรับใบประกาศนียบัตรดิจิทัล","url":"{{app.url}}/","inLanguage":"th","provider":{"@id":"{{app.url}}/#org"}},{"@type":"FAQPage","@id":"{{app.url}}/#faq","mainEntity":[{"@type":"Question","name":"สมัครอบรมต้องใช้เอกสารอะไรบ้าง","acceptedAnswer":{"@type":"Answer","text":"ภาพถ่ายบัตรประจำตัวประชาชน สลิปโอนเงินค่าลงทะเบียน และภาพถ่ายหน้าตรง หากเคยผ่านการอบรมหลักสูตรนี้ ให้แนบภาพประกาศนียบัตรเดิมด้วย ใช้ไฟล์ JPG, PNG หรือ PDF (ภาพหน้าตรงใช้ JPG หรือ PNG)"}},{"@type":"Question","name":"ไม่มี LINE สมัครได้ไหม","acceptedAnswer":{"@type":"Answer","text":"สมัครได้ กรอกแบบฟอร์มและใช้เลขที่ใบสมัครติดตามสถานะได้ การเข้าสู่ระบบด้วย LINE ช่วยให้เห็นใบสมัครและรับแจ้งความคืบหน้าสะดวกขึ้น"}},{"@type":"Question","name":"ตรวจสอบสถานะการสมัครได้ที่ไหน","acceptedAnswer":{"@type":"Answer","text":"ที่หน้าติดตามสถานะ เข้าด้วย LINE หรือกรอกเลขที่ใบสมัคร เลขประจำตัวประชาชน และหมายเลขมือถือที่ใช้สมัคร หากเอกสารต้องแก้ไข ส่งใหม่ได้ที่หน้าเดียวกัน"}},{"@type":"Question","name":"วันอบรมต้องทำอย่างไร","acceptedAnswer":{"@type":"Answer","text":"เปิด QR ประจำตัวจากพื้นที่ของฉันให้เจ้าหน้าที่สแกนเช็กชื่อ และนำบัตรประจำตัวประชาชนตัวจริงมาด้วย"}},{"@type":"Question","name":"ได้รับใบประกาศนียบัตรอย่างไร","acceptedAnswer":{"@type":"Answer","text":"เมื่อผ่านการอบรมและเจ้าหน้าที่ออกใบแล้ว ดาวน์โหลดเป็น PDF ได้จากพื้นที่ของฉัน บนใบมี QR ให้ตรวจสอบความถูกต้อง"}}]}]}</script>
-<meta name="theme-color" content="#49378a">
+<meta name="theme-color" content="{{brand.colorPrimary}}">
 <!-- preload -->
 <script async src="/api/v1/warm.js"></script>
 <link rel="preload" href="/assets/fonts/prompt-thai-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -44,6 +44,7 @@
 <link rel="icon" href="{{brand.favicon}}" type="{{brand.faviconType}}">
 <link rel="stylesheet" href="/assets/vendor/bootstrap-icons.min.css">
 <link rel="stylesheet" href="/assets/css/base.css">
+<link rel="stylesheet" href="/brand/theme.css?v={{brand.themeVersion}}">
 <link rel="stylesheet" href="/assets/css/public.css">
 </head>
 <body class="public">

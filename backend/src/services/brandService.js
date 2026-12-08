@@ -5,14 +5,15 @@ import * as assets from '../repositories/brandRepository.js';
 import { insertAudit } from '../repositories/auditRepository.js';
 import { logger } from '../config/logger.js';
 import { imageInfo } from '../utils/imageInfo.js';
+import { colorProblems, LEGACY as LEGACY_COLORS, themeCss, themeShades } from '../utils/color.js';
 import { badRequest, notFound } from '../utils/errors.js';
 
 /** ช่องแบรนด์ → key ใน system_settings ใบถัดไปเพิ่มช่องที่นี่โดยไม่ต้องมี migration */
-const FIELDS = { name: 'brand_name', fullName: 'brand_full_name', org: 'brand_org', courseName: 'brand_course_name', aiName: 'brand_ai_name', logoBuiltin: 'brand_logo_builtin' };
+const FIELDS = { name: 'brand_name', fullName: 'brand_full_name', org: 'brand_org', courseName: 'brand_course_name', aiName: 'brand_ai_name', logoBuiltin: 'brand_logo_builtin', colorPrimary: 'brand_color_primary', colorSecondary: 'brand_color_secondary' };
 /** ลูกค้าเจ้าเดิมต้องเห็นเหมือนก่อนอัปเดต ส่วนชุดติดตั้งใหม่ใช้ค่าที่ไม่ผูกกับลูกค้ารายใด */
 const DEFAULTS = {
-  legacy: { name: 'E-Training', fullName: 'ระบบการอบรมออนไลน์', org: '', courseName: 'หลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร', aiName: 'ผู้ช่วย AI', logoBuiltin: 'leaf' },
-  fresh: { name: 'ระบบรับสมัครอบรม', fullName: 'ระบบรับสมัครอบรมออนไลน์', org: '', courseName: 'หลักสูตรอบรม', aiName: 'ผู้ช่วย AI', logoBuiltin: '' },
+  legacy: { name: 'E-Training', fullName: 'ระบบการอบรมออนไลน์', org: '', courseName: 'หลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร', aiName: 'ผู้ช่วย AI', logoBuiltin: 'leaf', colorPrimary: LEGACY_COLORS.primary, colorSecondary: LEGACY_COLORS.secondary },
+  fresh: { name: 'ระบบรับสมัครอบรม', fullName: 'ระบบรับสมัครอบรมออนไลน์', org: '', courseName: 'หลักสูตรอบรม', aiName: 'ผู้ช่วย AI', logoBuiltin: '', colorPrimary: LEGACY_COLORS.primary, colorSecondary: LEGACY_COLORS.secondary },
 };
 // Passenger รันหลายโปรเซส การบันทึกล้างแคชได้แค่โปรเซสตัวเอง โปรเซสอื่นจึงต้องหมดอายุเองในเวลาสั้น ๆ
 const TTL_MS = 10_000;
@@ -32,11 +33,15 @@ const assetUrl = (a) => `/brand/${a.kind}-${a.sha256.slice(0, 8)}.${EXT[a.mime]}
 function images(list, values) {
   const by = Object.fromEntries(list.map((a) => [a.kind, a]));
   const url = (kind, fallback) => (by[kind] ? assetUrl(by[kind]) : fallback);
+  const shades = themeShades(values.colorPrimary, values.colorSecondary);
   return {
     legacy: values.legacy, logoUrl: url('logo', ''), leaf: values.logoBuiltin === 'leaf' && !by.logo ? '1' : '',
     favicon: url('icon-32', '/assets/images/leaf.svg'), faviconType: by['icon-32'] ? by['icon-32'].mime : 'image/svg+xml',
     icon180: url('icon-180', '/assets/images/icon-180.png'), icon192: url('icon-192', '/assets/images/icon-192.png'), icon512: url('icon-512', '/assets/images/icon-512.png'),
     shareUrl: url('share', '/assets/images/og-cover.jpg'), shareType: by.share?.mime ?? 'image/jpeg',
+    shades, lilac: shades.lilac,
+    // รุ่นของไฟล์สี แยกจากรุ่นแบรนด์ เปลี่ยนชื่อเว็บแล้วเบราว์เซอร์ยังใช้ไฟล์สีที่แคชไว้ได้
+    themeVersion: crypto.createHash('sha256').update(`${values.colorPrimary}${values.colorSecondary}`).digest('hex').slice(0, 8),
   };
 }
 let cache = null;
@@ -84,6 +89,9 @@ export async function adminView() {
 
 export async function saveBrand(input, { adminId, ip }) {
   const { values: before } = await load();
+  const colors = [input.colorPrimary ?? before.colorPrimary, input.colorSecondary ?? before.colorSecondary];
+  const bad = colorProblems(...colors);
+  if (bad.length) throw badRequest('VALIDATION_ERROR', 'สีที่เลือกทำให้ตัวอักษรอ่านยาก กรุณาเลือกสีที่เข้มกว่านี้', bad);
   const changed = Object.keys(FIELDS).filter((k) => k in input && input[k] !== before[k]);
   if (changed.length) {
     await withTransaction(async (conn) => {
@@ -133,4 +141,10 @@ export async function deleteAsset(kind, { adminId, ip }) {
   });
   forgetBrand();
   return adminView();
+}
+
+/** ไฟล์สีธีม โหลดต่อจาก base.css ทุกหน้า */
+export async function themeStylesheet() {
+  const b = await getBrand();
+  return { css: themeCss(b.shades), version: b.themeVersion };
 }

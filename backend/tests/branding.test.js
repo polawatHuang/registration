@@ -251,7 +251,7 @@ describe('แบรนด์: ภาพ', () => {
 
     for (const k of ['logo', 'icon', 'share']) assert.equal((await sa.request('DELETE', `/api/v1/admin/brand/assets/${k}`)).status, 200);
     const back = (await page('/')).text;
-    assert.ok(!back.includes('/brand/'), 'ไม่มีลิงก์ภาพที่ลบแล้ว');
+    assert.doesNotMatch(back, /\/brand\/(logo|icon|share)-/, 'ไม่มีลิงก์ภาพที่ลบแล้ว');
     assert.match(back, /<link rel="icon" href="\/assets\/images\/leaf.svg"/);
     assert.match(back, /<h1>[^<]+ <img src="\/assets\/images\/leaf.svg" alt="">/, 'ระบบเดิมกลับไปใช้ใบไม้ในตัว');
     assert.ok(back.includes('logos-temp.png'), 'ระบบเดิมที่ไม่มีโลโก้เห็นหน้าเหมือนเดิม');
@@ -265,5 +265,56 @@ describe('แบรนด์: ภาพ', () => {
     const home = (await page('/')).text;
     assert.match(home, /<h1>[^<]+<span class="sr">/);
     await sa.put('/api/v1/admin/brand', { logoBuiltin: 'leaf' });
+  });
+});
+
+describe('แบรนด์: สี', () => {
+  test('คำนวณ contrast และสีย่อยถูกต้อง (คู่สีที่รู้ผล)', async () => {
+    const c = await import('../src/utils/color.js');
+    assert.equal(c.contrast('#000000', '#ffffff').toFixed(1), '21.0');
+    assert.equal(c.contrast('#777777', '#ffffff').toFixed(2), '4.48');
+    assert.equal(c.contrast('#ffffff', '#ffffff'), 1);
+    assert.equal(c.hslToHex(c.hexToHsl('#49378a')), '#49378a');
+    assert.deepEqual(c.themeShades('#49378a', '#168447'), { purple: '#49378a', 'purple-2': '#6a4fc0', 'purple-deep': '#2c1f63', lilac: '#f4f0fc', 'lilac-2': '#e4d9f9', 'lilac-3': '#cdbcf2', 'lilac-4': '#efeaf8', 'lilac-5': '#eee8f8', green: '#168447', 'green-2': '#35a66a', 'green-deep': '#0d5c30', 'green-3': '#0f7a3c', 'green-4': '#2f9a48', 'green-5': '#0c6133', 'green-6': '#2b7d29', 'green-7': '#33862d', 'green-8': '#1c7a37' }, 'ระบบเดิมได้ค่าเดิมใน base.css');
+    const root = (await import('node:fs')).readFileSync(new URL('../../frontend/assets/css/base.css', import.meta.url), 'utf8');
+    for (const [k, v] of Object.entries(c.themeShades('#49378a', '#168447'))) assert.ok(root.includes(`--${k}:${v};`), `base.css --${k}`);
+    const t = c.themeShades('#1d4ed8', '#b45309');
+    assert.equal(t.purple, '#1d4ed8');
+    assert.ok(c.luminance(t['purple-deep']) < c.luminance(t.purple) && c.luminance(t['purple-2']) > c.luminance(t.purple));
+    assert.ok(c.luminance(t.lilac) > 0.85 && c.luminance(t['lilac-3']) < c.luminance(t.lilac));
+    assert.deepEqual(c.colorProblems('#49378a', '#168447'), []);
+    assert.deepEqual(c.colorProblems('#ffff00', '#168447').map((x) => x.field), ['colorPrimary']);
+    assert.equal(c.recolor('a #168447 b #49378A', c.themeShades('#49378a', '#168447')), 'a #168447 b #49378A', 'ระบบเดิมไม่เปลี่ยน');
+  });
+
+  test('บันทึกสีแล้วทุกหน้าโหลด theme.css ใหม่ Flex และอีเมลเปลี่ยนตาม ส่วนสีสถานะคงเดิม', async () => {
+    const sa = await s.adminClient();
+    for (const [body, field] of [[{ colorPrimary: 'red' }, 'colorPrimary'], [{ colorSecondary: '#fde68a' }, 'colorSecondary']]) {
+      const r = await sa.put('/api/v1/admin/brand', body);
+      assert.equal(r.status, 400);
+      assert.equal(r.body.meta.errors[0].field, field);
+    }
+    assert.equal((await sa.put('/api/v1/admin/brand', { colorPrimary: '#1D4ED8', colorSecondary: '#b45309' })).status, 200);
+    const home = (await page('/')).text;
+    const v = home.match(/href="\/brand\/theme\.css\?v=([0-9a-f]{8})"/)[1];
+    for (const p of ['/tracking.html', '/admin/dashboard.html']) assert.match((await page(p)).text, new RegExp(`/brand/theme.css\\?v=${v}`), p);
+    assert.match(home, /name="theme-color" content="#1d4ed8"/);
+    const css = await fetch(`${s.base}/brand/theme.css?v=${v}`);
+    assert.equal(css.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+    const text = await css.text();
+    for (const k of ['purple', 'purple-2', 'purple-deep', 'lilac', 'lilac-2', 'lilac-3', 'green', 'green-2', 'green-deep']) assert.match(text, new RegExp(`--${k}:#[0-9a-f]{6}`), k);
+    assert.match(text, /--purple:#1d4ed8;/);
+    assert.doesNotMatch(text, /--(success|warning|danger)/);
+    assert.equal((await fetch(`${s.base}/brand/theme.css?v=old`)).headers.get('cache-control'), 'no-cache');
+
+    const { getBrand } = await import('../src/services/brandService.js');
+    const brand = await getBrand();
+    const flex = JSON.stringify((await import('../src/services/notificationTemplates.js')).toFlex({ tone: 'green', heading: 'h', body: 'b', rows: [] }, brand));
+    assert.ok(/#b45309/i.test(flex) && /#1d4ed8/i.test(flex) && !/#168447|#49378a/i.test(flex), 'Flex ใช้สีแบรนด์');
+    const welcome = JSON.stringify((await import('../src/services/chatTemplates.js')).welcome('ก', {}, brand));
+    assert.ok(/#b45309/i.test(welcome) && !/#168447|#49378a/i.test(welcome));
+    const mail = (await import('../src/services/emailTemplates.js')).registrationEmail({ application_no: 'X', starts_at: new Date(), ends_at: new Date(), mobile: '0812345678' }, '1101700230708', {}, brand);
+    assert.ok(mail.html.includes('#b45309') && !/#168447|#49378a/i.test(mail.html));
+    await sa.put('/api/v1/admin/brand', { colorPrimary: '#49378a', colorSecondary: '#168447' });
   });
 });

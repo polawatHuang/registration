@@ -11,6 +11,31 @@ const FIELDS = [
   ['aiName', 'ชื่อผู้ช่วย AI', 20, 'ชื่อผู้ส่งข้อความ AI ใน LINE (ไม่เกิน 20 ตัวตามข้อจำกัดของ LINE)'],
 ];
 
+// ---------- สี ----------
+// สูตรเดียวกับเซิร์ฟเวอร์ (utils/color.js) เพื่อเตือนทันทีก่อนกดบันทึก เซิร์ฟเวอร์ตรวจซ้ำอีกครั้ง
+const lum = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const ratio = (hex) => 1.05 / (lum(hex) + 0.05);
+function colorsView(d, inputs, errs) {
+  const preview = h('div', { class: 'brand-preview', style: { display: 'grid', gap: '8px', padding: '12px', 'border-radius': '14px', background: '#f7f5fc' } });
+  const paint = () => {
+    const [p, g] = [inputs.colorPrimary.value, inputs.colorSecondary.value];
+    preview.replaceChildren(
+      h('div', { style: { background: p, color: '#fff', padding: '10px 14px', 'border-radius': '10px', 'font-weight': '700' } }, 'แถบเมนูและหัวข้อ'),
+      h('div', { style: { display: 'flex', gap: '8px', 'flex-wrap': 'wrap' } }, h('span', { class: 'btn btn-sm', style: { background: g, color: '#fff', 'box-shadow': 'none' } }, 'ปุ่มหลัก'), h('span', { class: 'btn btn-sm', style: { color: p } }, 'ปุ่มรอง')),
+      h('a', { href: '#', onclick: (e) => e.preventDefault(), style: { color: g } }, 'ตัวอย่างลิงก์'));
+    for (const [k, v] of [['colorPrimary', p], ['colorSecondary', g]]) errs[k].textContent = ratio(v) < 4.5 ? `สีนี้อ่อนเกินไป ตัวอักษรสีขาวอ่านยาก (${ratio(v).toFixed(1)}:1 ต้องได้ 4.5:1) เลือกสีที่เข้มกว่านี้` : '';
+  };
+  const row = (k, label) => {
+    inputs[k] = h('input', { type: 'color', name: k, value: d.values[k], oninput: paint, style: { width: '64px', height: '44px', padding: '2px', border: '0', background: 'none' } });
+    errs[k] = h('span', { class: 'e', role: 'alert' });
+    const reset = h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { inputs[k].value = d.defaults[k]; paint(); } }, icon('arrow-counterclockwise'), 'คืนค่าเดิม');
+    return h('label', { class: 'fld' }, h('span', {}, label), h('div', { class: 'bar-actions' }, inputs[k], reset), errs[k]);
+  };
+  const rows = [row('colorPrimary', 'สีหลัก (เมนู หัวข้อ)'), row('colorSecondary', 'สีรอง (ปุ่มหลัก ลิงก์)')];
+  paint();
+  return [h('h2', { style: { 'margin-top': '20px' } }, 'สี'), h('p', { class: 'muted', style: { 'margin-bottom': '12px' } }, 'ระบบคำนวณสีอ่อนและสีเข้มให้เอง สีแจ้งสถานะ (ผ่าน เตือน ผิดพลาด) ไม่เปลี่ยน'), h('div', { class: 'fgrid two' }, rows), preview];
+}
+
 function view(d) {
   const inputs = {}; const errs = {};
   const rows = FIELDS.map(([k, label, max, hint]) => {
@@ -22,11 +47,15 @@ function view(d) {
   });
   const leaf = h('input', { type: 'checkbox', checked: d.values.logoBuiltin === 'leaf' });
   rows.push(h('label', { class: 'chk wide' }, leaf, 'แสดงใบไม้ต่อท้ายชื่อเว็บเมื่อยังไม่มีโลโก้'));
+  const colorInputs = {};
+  const colors = colorsView(d, colorInputs, errs);
   const save = h('button', { class: 'btn btn-green', type: 'submit' }, icon('check2'), 'บันทึก');
   const form = h('form', { class: 'box', novalidate: true, onsubmit: (e) => { e.preventDefault(); busy(save, async () => {
     for (const x of Object.values(errs)) x.textContent = '';
     try {
-      const next = await send('PUT', '/admin/brand', { ...Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value])), logoBuiltin: leaf.checked ? 'leaf' : '' });
+      const next = await send('PUT', '/admin/brand', { ...Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value])), logoBuiltin: leaf.checked ? 'leaf' : '', colorPrimary: colorInputs.colorPrimary.value, colorSecondary: colorInputs.colorSecondary.value });
+      // สีมาจากไฟล์ theme.css ที่เปลี่ยนรุ่นแล้ว โหลดหน้าใหม่เพื่อให้หน้า Admin ใช้สีใหม่ด้วย
+      if (next.values.colorPrimary !== d.values.colorPrimary || next.values.colorSecondary !== d.values.colorSecondary) { location.reload(); return; }
       toast('บันทึกแล้ว หน้าเว็บใช้ชื่อใหม่ทันที');
       render(next);
     } catch (err) {
@@ -36,7 +65,7 @@ function view(d) {
   }); } },
   h('h2', {}, 'ชื่อที่แสดง'), h('p', { class: 'muted', style: { 'margin-bottom': '12px' } }, 'ใช้ทุกหน้าของเว็บ หน้า Admin อีเมล ข้อความ LINE ใบประกาศ และผู้ช่วย AI บันทึกแล้วเห็นผลทันที'),
   h('p', { class: 'legal-warn', style: { 'margin-bottom': '12px' } }, icon('info-circle-fill'), h('span', {}, 'เปลี่ยนชื่อเว็บแล้ว ให้ไปที่ LINE OA แล้วกดเผยแพร่ Rich Menu ใหม่ เพื่อให้ชื่อเมนูใน LINE ตรงกัน')),
-  h('div', { class: 'fgrid' }, rows), h('div', { class: 'bar-actions', style: { margin: '16px 0 0' } }, save));
+  h('div', { class: 'fgrid' }, rows), ...colors, h('div', { class: 'bar-actions', style: { margin: '16px 0 0' } }, save));
   return form;
 }
 // ---------- ภาพ ----------

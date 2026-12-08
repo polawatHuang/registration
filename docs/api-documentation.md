@@ -29,7 +29,7 @@
 | `GET /applications/export` | applicants.export |
 | `GET /catalog`, `POST/PUT/DELETE /catalog/{universities,options,sessions}` | catalog.manage |
 | `GET/PUT /settings`, `GET/PUT /legal` | settings.manage |
-| `GET/PUT /brand` (`{name, fullName, org, courseName, aiName}` ส่งเฉพาะช่องที่แก้ได้ GET คืน `values` และ `defaults`) | branding.manage (Super Admin) |
+| `GET/PUT /brand` (`{name, fullName, org, courseName, aiName, logoBuiltin, colorPrimary, colorSecondary}` สีต้องเป็น #rrggbb และตัวอักษรขาวบนสีต้องได้ contrast ≥ 4.5:1 ส่งเฉพาะช่องที่แก้ได้ GET คืน `values` และ `defaults`) | branding.manage (Super Admin) |
 | `POST /brand/assets/:kind` (multipart `file`; kind = `logo`, `share`, `icon-32`, `icon-180`, `icon-192`, `icon-512`; PNG/JPG/WebP ≤ 2 MB ตรวจขนาดภาพ ไอคอนต้องเป็น PNG), `DELETE /brand/assets/:kind` (`icon` ลบทุกขนาด) | branding.manage |
 | `GET/PUT /integrations`, `POST /integrations/test/:target` | integrations.manage (Super Admin, PUT ต้องยืนยันรหัสผ่าน) |
 | `GET/POST/PUT /users` | users.manage |
@@ -80,3 +80,4 @@
 
 ## ภาพแบรนด์ (นอก `/api`)
 `GET /brand/<kind>-<sha256 8 ตัว>.<png|jpg|webp>` ส่งภาพจาก `brand_assets` พร้อม `Cache-Control: public, max-age=31536000, immutable` เปลี่ยนภาพแล้วชื่อไฟล์เปลี่ยน
+`GET /brand/theme.css?v=<รุ่น>` ค่า CSS variable ของสีธีม (แคช 1 ปีเมื่อ v ตรงรุ่นปัจจุบัน) ทุกหน้าโหลดต่อจาก `base.css`

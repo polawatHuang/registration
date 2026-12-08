@@ -1,6 +1,7 @@
 import { env } from '../config/env.js';
 import { VARIABLES } from '../config/notificationTypes.js';
 import { STATUS_LABELS, TIMELINE_STEP } from '../utils/status.js';
+import { recolorJson } from '../utils/color.js';
 
 const TONES = { green: ['#168447', '#49378A'], purple: ['#6A4FC0', '#2C1F63'], orange: ['#F5821F', '#B8341F'], grey: ['#6B6780', '#3B3850'] };
 const D = new Intl.DateTimeFormat('th-TH', { dateStyle: 'long', timeZone: 'Asia/Bangkok' });
@@ -35,9 +36,10 @@ export function toFlex(m, brand) {
   if (m.step) body.push({ type: 'box', layout: 'horizontal', spacing: 'xs', margin: 'lg', contents: Array.from({ length: 9 }, (_, i) => ({ type: 'box', layout: 'vertical', height: '6px', cornerRadius: '3px', backgroundColor: i + 1 < m.step ? '#2F9A48' : i + 1 === m.step ? '#F5821F' : '#E7DFF8', contents: [{ type: 'filler' }] })) });
   if (m.rows?.length) body.push({ type: 'separator', margin: 'lg' }, { type: 'box', layout: 'vertical', spacing: 'sm', margin: 'lg', contents: m.rows.map(kv) });
   if (m.footer) body.push({ type: 'text', text: m.footer, size: 'xxs', color: '#8E86A8', wrap: true, margin: 'lg' });
-  return { type: 'flex', altText: cut(`${m.heading} ${m.body}`.replace(/\s+/g, ' '), 380), contents: { type: 'bubble', size: 'mega',
+  const flex = { type: 'flex', altText: cut(`${m.heading} ${m.body}`.replace(/\s+/g, ' '), 380), contents: { type: 'bubble', size: 'mega',
     header: { type: 'box', layout: 'vertical', paddingAll: '20px', background: { type: 'linearGradient', angle: '135deg', startColor: start, endColor: end }, contents: [{ type: 'text', text: brand.name, size: 'xs', color: '#FFFFFF', weight: 'bold' }, { type: 'text', text: m.heading || '-', size: 'lg', weight: 'bold', color: '#FFFFFF', wrap: true, margin: 'sm' }] },
     body: { type: 'box', layout: 'vertical', contents: body },
-    ...(m.button && /^https:\/\//.test(m.button.url) ? { footer: { type: 'box', layout: 'vertical', contents: [{ type: 'button', style: 'primary', color: start, height: 'sm', action: { type: 'uri', label: m.button.label, uri: m.button.url } }] } } : {}) } };
+    ...(m.button && /^https:\/\//.test(m.button.url) ? { footer: { type: 'box', layout: 'vertical', contents: [{ type: 'button', style: 'primary', color: start, height: 'sm', action: { type: 'uri', label: m.button.label, uri: m.button.url } }] } } : {}) } };;
+  return brand.shades ? recolorJson(flex, brand.shades) : flex;
 }
 export const adminFlex = (event, count, brand) => toFlex({ tone: 'purple', heading: event.title, body: event.text.replace('{{count}}', String(count)), rows: [], step: null, button: { label: 'เปิดดู', url: `${env.APP_URL}${event.path}` }, footer: 'ข้อความถึงเจ้าหน้าที่' }, brand);

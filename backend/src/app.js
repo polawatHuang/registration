@@ -8,7 +8,7 @@ import { securityHeaders } from './middleware/security.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { api } from './routes/index.js';
 import { brandPages, sendBrandPage } from './middleware/brandHtml.js';
-import { assetFile } from './services/brandService.js';
+import { assetFile, themeStylesheet } from './services/brandService.js';
 
 export function createApp() {
   const app = express();
@@ -34,6 +34,13 @@ export function createApp() {
   // ลิงก์ใน QR ของใบประกาศ รหัสอยู่ใน path หน้าเว็บอ่านเอง
   app.get('/certificate/verify/:code', (req, res, next) => sendBrandPage(req, res, 'certificate.html').then((sent) => sent || next(), next));
   // ภาพแบรนด์จากฐานข้อมูล ชื่อไฟล์มี hash ของเนื้อหา จึงแคชได้ 1 ปี
+  app.get('/brand/theme.css', async (req, res, next) => {
+    try {
+      const { css, version } = await themeStylesheet();
+      // แคชยาวเฉพาะเมื่อขอรุ่นที่ตรง รุ่นเก่าที่ค้างในหน้าเว็บได้ไฟล์ปัจจุบันแบบไม่แคช
+      res.set({ 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': req.query.v === version ? 'public, max-age=31536000, immutable' : 'no-cache' }).send(css);
+    } catch (err) { next(err); }
+  });
   app.get('/brand/:file', async (req, res, next) => {
     try {
       const m = req.params.file.match(/^([a-z0-9-]+)-([0-9a-f]{8})\.(png|jpg|webp)$/);

@@ -11,7 +11,7 @@
 <meta property="og:title" content="ประกาศความเป็นส่วนตัว | {{brand.name}}">
 <meta property="og:url" content="{{app.url}}/privacy.html">
 <meta property="og:image" content="{{app.url}}{{brand.shareUrl}}">
-<meta name="theme-color" content="#49378a">
+<meta name="theme-color" content="{{brand.colorPrimary}}">
 <!-- preload -->
 <script async src="/api/v1/warm.js"></script>
 <link rel="preload" href="/assets/fonts/prompt-thai-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -25,6 +25,7 @@
 <link rel="icon" href="{{brand.favicon}}" type="{{brand.faviconType}}">
 <link rel="stylesheet" href="/assets/vendor/bootstrap-icons.min.css">
 <link rel="stylesheet" href="/assets/css/base.css">
+<link rel="stylesheet" href="/brand/theme.css?v={{brand.themeVersion}}">
 <link rel="stylesheet" href="/assets/css/public.css">
 </head>
 <body class="public">

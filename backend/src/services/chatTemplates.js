@@ -1,4 +1,5 @@
 import { env } from '../config/env.js';
+import { recolorJson } from '../utils/color.js';
 
 const https = env.APP_URL.startsWith('https://');
 const uri = (label, path) => (https ? [{ type: 'action', action: { type: 'uri', label, uri: `${env.APP_URL}${path}` } }] : []);
@@ -23,7 +24,7 @@ const brandHeader = (brand) => (https && brand.logoUrl && !brand.logoUrl.endsWit
 export function welcome(name, { title, text, home } = {}, brand) {
   const line = (icon, text) => ({ type: 'box', layout: 'baseline', spacing: 'md', contents: [{ type: 'text', text: icon, flex: 0 }, { type: 'text', text, wrap: true, size: 'sm', color: '#3b3850' }] });
   const button = (label, path, style, color) => (https ? [{ type: 'button', style, color, height: 'sm', action: { type: 'uri', label, uri: `${env.APP_URL}${path}` } }] : []);
-  return {
+  const flex = {
     type: 'flex', altText: `ยินดีต้อนรับสู่ ${brand.name}`, quickReply: quickReply(),
     contents: { type: 'bubble', size: 'mega',
       header: { type: 'box', layout: 'vertical', paddingAll: '22px', background: { type: 'linearGradient', angle: '135deg', startColor: '#168447', endColor: '#49378A' }, contents: [
@@ -31,4 +32,5 @@ export function welcome(name, { title, text, home } = {}, brand) {
       body: { type: 'box', layout: 'vertical', spacing: 'md', contents: [line('📝', 'สมัครอบรมและแนบเอกสาร'), line('🔎', 'ติดตามสถานะใบสมัคร'), line('🎫', 'เปิด QR เข้าอบรม และดูกำหนดการ'), line('🏅', 'ดาวน์โหลดใบประกาศนียบัตร'), line('💬', 'พิมพ์ถามได้เลย มีผู้ช่วย AI และเจ้าหน้าที่คอยตอบ'), { type: 'text', text: 'โปรดอย่าส่งเลขบัตรประชาชนในแชต', size: 'xs', color: '#8a6a00', wrap: true, margin: 'lg' }] },
       footer: { type: 'box', layout: 'vertical', spacing: 'sm', contents: https ? [...button('สมัครอบรม', '/', 'primary', '#168447'), ...(home ? [{ type: 'button', style: 'secondary', color: '#F4F0FC', height: 'sm', action: { type: 'uri', label: 'เชื่อมบัญชี / พื้นที่ของฉัน', uri: home } }] : button('ติดตามสถานะ', '/tracking.html', 'secondary', '#F4F0FC')), ...button('ประกาศความเป็นส่วนตัว', '/privacy.html', 'link')] : [{ type: 'text', text: 'พิมพ์คำถามได้เลย', size: 'sm', align: 'center' }] } },
   };
+  return brand.shades ? recolorJson(flex, brand.shades) : flex;
 }
