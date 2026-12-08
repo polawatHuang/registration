@@ -120,6 +120,7 @@ dialog.cmd{padding:0;width:min(620px,calc(100vw - 24px));margin-top:min(12vh,90p
 /* เข้าสู่ระบบ */
 body.login{min-height:100dvh;display:grid;place-items:center;padding:20px;background:linear-gradient(160deg,#e3d5fa,#f6f1fe 40%,#d8c7f5);overflow:hidden}
 body.login::before{content:"";position:fixed;inset:0;z-index:-2;background:url(../images/bg-waves.svg) center/cover}
+body.login.no-agri::before{background:radial-gradient(80% 60% at 100% 0,var(--lilac-2),transparent 70%),linear-gradient(180deg,var(--lilac),#fff 60%)}
 .lcard{width:min(420px,100%);background:rgba(255,255,255,.88);backdrop-filter:blur(16px);border-radius:28px;padding:32px 26px;box-shadow:var(--shadow);text-align:center;animation:pop .6s var(--ease)}
 .lcard h1{font-style:italic;font-size:2.3rem;color:var(--purple-deep)}.lcard form{display:grid;gap:14px;text-align:left;margin-top:20px}
 .lscene{position:fixed;inset:auto 0 0;z-index:-1}.lscene img{width:100%;height:clamp(200px,33vw,440px);object-fit:cover;object-position:50% 100%}

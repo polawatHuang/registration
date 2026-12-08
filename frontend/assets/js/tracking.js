@@ -1,5 +1,5 @@
 import { get, send, upload } from './api.js';
-import { $, busy, confirmDialog, fmtDate, fmtDateTime, fmtRange, fmtTime, h, icon, toast } from './ui.js';
+import { $, agri, busy, confirmDialog, fmtDate, fmtDateTime, fmtRange, fmtTime, h, icon, toast } from './ui.js';
 import { celebrate, floatingLeaves, parallax } from './fx.js';
 import { initShell, lineButton } from './shell.js';
 import { prepareFile } from './files.js';
@@ -39,19 +39,19 @@ function entry() {
 
 /** ก้าวถัดไปของผู้สมัคร: ทุกสถานะตอบได้ว่า "ตอนนี้ต้องทำอะไร" */
 const NEXT = {
-  submitted: ['hourglass-split', 'เมล็ดของคุณลงดินแล้ว', 'เจ้าหน้าที่จะตรวจเอกสารต่อจากนี้ ยังไม่ต้องทำอะไรเพิ่ม'],
+  submitted: ['hourglass-split', ['เมล็ดของคุณลงดินแล้ว', 'ได้รับใบสมัครแล้ว'], 'เจ้าหน้าที่จะตรวจเอกสารต่อจากนี้ ยังไม่ต้องทำอะไรเพิ่ม'],
   under_review: ['search', 'กำลังตรวจเอกสาร', 'เจ้าหน้าที่กำลังดูเอกสารของคุณ กลับมาดูผลได้ที่หน้านี้'],
-  documents_incomplete: ['cloud-arrow-up-fill', 'ต้นกล้าต้องการน้ำอีกนิด', 'ส่งเอกสารที่มีปุ่ม "ส่งใหม่" ให้ครบ แล้วระบบจะส่งตรวจต่อทันที'],
+  documents_incomplete: ['cloud-arrow-up-fill', ['ต้นกล้าต้องการน้ำอีกนิด', 'ขอเอกสารเพิ่มอีกนิด'], 'ส่งเอกสารที่มีปุ่ม "ส่งใหม่" ให้ครบ แล้วระบบจะส่งตรวจต่อทันที'],
   documents_approved: ['patch-check-fill', 'เอกสารผ่านแล้ว!', 'รอเจ้าหน้าที่อนุมัติการสมัครเป็นขั้นสุดท้าย'],
   approved: ['stars', 'คุณได้รับการอนุมัติ!', 'เตรียมตัวให้พร้อม ดูวัน เวลา และสถานที่ในหน้านี้'],
-  awaiting_training: ['calendar-heart-fill', 'ใกล้วันเก็บเกี่ยวแล้ว', 'มาให้ตรงเวลาและนำบัตรประชาชนตัวจริงมาด้วย'],
+  awaiting_training: ['calendar-heart-fill', ['ใกล้วันเก็บเกี่ยวแล้ว', 'ใกล้วันอบรมแล้ว'], 'มาให้ตรงเวลาและนำบัตรประชาชนตัวจริงมาด้วย'],
   attended: ['person-check-fill', 'เข้าอบรมเรียบร้อย', 'รอประกาศผลการอบรม'],
   passed: ['trophy-fill', 'คุณผ่านการอบรม!', 'กำลังจัดทำใบประกาศนียบัตร'],
-  certified: ['award-fill', 'ดอกไม้บานแล้ว', 'ยินดีด้วย คุณได้รับใบประกาศนียบัตร'],
+  certified: ['award-fill', ['ดอกไม้บานแล้ว', 'ใบประกาศพร้อมแล้ว'], 'ยินดีด้วย คุณได้รับใบประกาศนียบัตร'],
 };
 function nextCard(a) {
   const n = NEXT[a.status];
-  return n && h('div', { class: `next ${a.timeline.attention ? 'attn' : ''}` }, icon(n[0]), h('div', {}, h('strong', {}, n[1]), h('span', {}, n[2])));
+  return n && h('div', { class: `next ${a.timeline.attention ? 'attn' : ''}` }, icon(n[0]), h('div', {}, h('strong', {}, Array.isArray(n[1]) ? n[1][agri() ? 0 : 1] : n[1]), h('span', {}, n[2])));
 }
 /** ฉลองเมื่อสถานะขยับขึ้นจากครั้งก่อน เก็บแค่เลขขั้นในเครื่อง ไม่มีข้อมูลส่วนบุคคล */
 function milestone(list) {
@@ -61,7 +61,7 @@ function milestone(list) {
       const key = `lst-step-${a.id}`;
       const seen = Number(localStorage.getItem(key));
       if (step) localStorage.setItem(key, step);
-      if (step && seen && step > seen) { celebrate(); toast(`ต้นกล้าของคุณโตขึ้นอีกขั้น: ${a.timeline.steps[step - 1]}`); }
+      if (step && seen && step > seen) { celebrate(); toast(`${agri() ? 'ต้นกล้าของคุณโตขึ้นอีกขั้น' : 'ใบสมัครของคุณก้าวหน้าอีกขั้น'}: ${a.timeline.steps[step - 1]}`); }
     } catch { /* โหมดส่วนตัวปิด storage */ }
   }
 }
@@ -136,7 +136,7 @@ async function load() {
     const claim = shell.session.line && h('details', { class: 'panel' }, h('summary', { style: { cursor: 'pointer', 'font-weight': '600' } }, 'เพิ่มใบสมัครที่สมัครไว้ก่อนหน้าเข้าบัญชี LINE นี้'),
       accessForm({ title: '', hint: 'ยืนยันด้วยข้อมูลที่ใช้สมัคร', endpoint: '/line/link-account', after: async () => { toast('เพิ่มใบสมัครแล้ว'); await load(); } }));
     milestone(list);
-    root.replaceChildren(...(shell.session.line ? [h('p', { class: 'hello' }, `สวัสดีคุณ ${shell.session.line.displayName ?? ''} `, shell.session.line.accountLinked && h('span', { class: 'badge ok' }, icon('shield-fill-check'), 'ยืนยันตัวตนแล้ว'))] : []), ...(list.length ? list.map(appPanel) : [h('section', { class: 'panel state' }, icon('flower1'), h('h2', {}, 'ยังไม่มีใบสมัคร'), h('p', {}, 'เริ่มปลูกเมล็ดแรกของคุณ'), h('a', { class: 'btn btn-green', href: '/', style: { 'margin-top': '14px' } }, 'สมัครอบรม'))]),
+    root.replaceChildren(...(shell.session.line ? [h('p', { class: 'hello' }, `สวัสดีคุณ ${shell.session.line.displayName ?? ''} `, shell.session.line.accountLinked && h('span', { class: 'badge ok' }, icon('shield-fill-check'), 'ยืนยันตัวตนแล้ว'))] : []), ...(list.length ? list.map(appPanel) : [h('section', { class: 'panel state' }, icon('flower1'), h('h2', {}, 'ยังไม่มีใบสมัคร'), h('p', {}, agri() ? 'เริ่มปลูกเมล็ดแรกของคุณ' : 'สมัครอบรมรุ่นที่เปิดรับได้เลย'), h('a', { class: 'btn btn-green', href: '/', style: { 'margin-top': '14px' } }, 'สมัครอบรม'))]),
       ...(claim ? [claim] : []),
       ...(!shell.session.line ? [h('div', { class: 'actions' }, shell.session.lineLoginEnabled && lineButton('เชื่อมใบสมัครนี้กับ LINE'), h('button', { class: 'btn', type: 'button', onclick: async () => { await send('POST', '/auth/logout').catch(() => {}); load(); } }, 'ดูใบสมัครอื่น'))] : []));
   } catch (e) {

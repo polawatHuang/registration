@@ -43,6 +43,8 @@ export const fmtTime = (v) => T.format(new Date(v));
 export const fmtRange = (a, b) => (fmtDate(a) === fmtDate(b) ? fmtDate(a) : `${fmtDate(a)} – ${fmtDate(b)}`);
 export const num = (n) => Number(n).toLocaleString('th-TH');
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** สวิตช์ภาพประกอบธีมเกษตรจากหน้าแบรนด์ เซิร์ฟเวอร์ใส่ class ไว้ที่ body ตั้งแต่ส่งหน้า */
+export const agri = () => !document.body.classList.contains('no-agri');
 
 export async function busy(btn, fn) {
   const old = [...btn.childNodes];

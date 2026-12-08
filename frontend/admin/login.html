@@ -21,12 +21,12 @@
 <link rel="stylesheet" href="/brand/theme.css?v={{brand.themeVersion}}">
 <link rel="stylesheet" href="/assets/css/admin.css">
 </head>
-<body class="login">
+<body class="login {{brand.agriClass}}">
 <main class="lcard"><h1>{{html.mark}}</h1><p class="muted">ระบบเจ้าหน้าที่</p>
 <form id="login"><label class="fld"><span>ชื่อผู้ใช้</span><input class="input" name="username" autocomplete="username" autocapitalize="none" required maxlength="60"></label>
 <label class="fld"><span>รหัสผ่าน</span><input class="input" name="password" type="password" autocomplete="current-password" required maxlength="200"></label>
 <p class="fld"><span class="e" id="err" role="alert"></span></p><button class="btn btn-green" id="btn" type="submit">เข้าสู่ระบบ</button></form></main>
-<div class="lscene"><img src="/assets/images/scene-field.svg" alt=""></div>
+<!-- agri --><div class="lscene"><img src="/assets/images/scene-field.svg" alt=""></div><!-- /agri -->
 <script type="module" src="/assets/js/admin-login.js"></script>
 </body>
 </html>

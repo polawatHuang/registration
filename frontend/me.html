@@ -23,13 +23,13 @@
 <link rel="stylesheet" href="/brand/theme.css?v={{brand.themeVersion}}">
 <link rel="stylesheet" href="/assets/css/public.css">
 </head>
-<body class="public">
+<body class="public {{brand.agriClass}}">
 <div class="topbar" id="topbar"></div>
 <main class="sheet">
   <div id="announce"></div>
   <div class="brand"><h1>{{html.mark}}</h1><p class="sub">พื้นที่ของฉัน</p></div>
   <div id="app" aria-live="polite"><div class="panel"><div class="skel" style="height:34px;width:50%"></div><div class="skel" style="height:260px;margin-top:16px"></div></div></div>
-  <div class="scene"><img src="/assets/images/scene-field.svg" width="1000" height="330" alt="" data-depth="10"></div>
+  <!-- agri --><div class="scene"><img src="/assets/images/scene-field.svg" width="1000" height="330" alt="" data-depth="10"></div><!-- /agri -->
 </main>
 <footer class="foot" id="foot"></footer>
 <script type="module" src="/assets/js/me.js"></script>

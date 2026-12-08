@@ -1,5 +1,5 @@
 import { api, get, send, upload } from './api.js';
-import { busy, confirmDialog, fmtDateTime, h, icon, num, toast } from './ui.js';
+import { agri, busy, confirmDialog, fmtDateTime, h, icon, num, toast } from './ui.js';
 import { celebrate } from './fx.js';
 import { empty, failed, formDialog, initAdmin, pager, skeleton } from './admin.js';
 
@@ -62,7 +62,7 @@ function render() {
     h('section', { class: 'box' }, h('h2', {}, 'ความพร้อม'), h('div', { class: 'ckgrid' }, check(d.ready, 'Messaging API', d.ready ? 'ตั้งค่าแล้ว' : 'ใส่ Channel secret และ access token ที่หน้าตั้งค่า'), check(Boolean(d.loginChannel), 'LINE Login', d.loginChannel ? 'ตั้งค่าแล้ว' : 'จำเป็นสำหรับ LIFF'), check(Boolean(d.liffId) && !d.liffMismatch, 'LIFF', d.liffMismatch ? 'LIFF ID ต้องขึ้นต้นด้วย LINE Login Channel ID เดียวกัน' : d.liffId ?? 'ยังไม่ตั้ง เมนูจะเปิดเว็บแทน'), check(d.https, 'https', d.https ? 'พร้อม' : 'LINE รับเฉพาะลิงก์ https')),
       h('p', { class: 'muted', style: { 'margin-top': '12px' } }, 'สร้าง LIFF app ใน LINE Login channel: Size = Full, Scope = openid และ profile, Endpoint URL = ', h('code', {}, d.liffEndpoint))),
     menuBox(),
-    h('section', { class: 'box' }, h('h2', {}, 'ข้อความต้อนรับเพื่อนใหม่'), h('p', { style: { 'white-space': 'pre-line' } }, h('b', {}, d.welcome.title || 'ยินดีต้อนรับคุณ…'), '\n', d.welcome.text || 'จากเมล็ดแรก สู่ใบประกาศของคุณ'), h('div', { class: 'bar-actions', style: { margin: '14px 0 0' } }, h('button', { class: 'btn btn-green', type: 'button', onclick: () => formDialog({ title: 'ข้อความต้อนรับ', values: d.welcome, fields: [{ name: 'title', label: 'หัวข้อ (ว่าง = ทักด้วยชื่อ LINE)', wide: true }, { name: 'text', label: 'ข้อความรอง', type: 'textarea', wide: true }], onSave: async (v) => { d = await send('PUT', '/admin/line/welcome', v); toast('บันทึกแล้ว'); render(); } }) }, icon('pencil-fill'), 'แก้ไข'))), ubox);
+    h('section', { class: 'box' }, h('h2', {}, 'ข้อความต้อนรับเพื่อนใหม่'), h('p', { style: { 'white-space': 'pre-line' } }, h('b', {}, d.welcome.title || 'ยินดีต้อนรับคุณ…'), '\n', d.welcome.text || (agri() ? 'จากเมล็ดแรก สู่ใบประกาศของคุณ' : 'สมัคร ติดตามผล และรับใบประกาศได้ที่นี่')), h('div', { class: 'bar-actions', style: { margin: '14px 0 0' } }, h('button', { class: 'btn btn-green', type: 'button', onclick: () => formDialog({ title: 'ข้อความต้อนรับ', values: d.welcome, fields: [{ name: 'title', label: 'หัวข้อ (ว่าง = ทักด้วยชื่อ LINE)', wide: true }, { name: 'text', label: 'ข้อความรอง', type: 'textarea', wide: true }], onSave: async (v) => { d = await send('PUT', '/admin/line/welcome', v); toast('บันทึกแล้ว'); render(); } }) }, icon('pencil-fill'), 'แก้ไข'))), ubox);
   usersBox(ubox);
 }
 async function load() { main.replaceChildren(...skeleton(3, '120px')); try { d = await get('/admin/line/state'); render(); } catch (e) { main.replaceChildren(failed(e, load)); } }

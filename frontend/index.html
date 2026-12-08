@@ -47,7 +47,7 @@
 <link rel="stylesheet" href="/brand/theme.css?v={{brand.themeVersion}}">
 <link rel="stylesheet" href="/assets/css/public.css">
 </head>
-<body class="public">
+<body class="public {{brand.agriClass}}">
 <div class="topbar" id="topbar"></div>
 <main class="sheet">
   <div id="announce"></div>
@@ -56,7 +56,7 @@
     <h1>{{html.mark}}<span class="sr"> สมัครอบรมหลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร ออนไลน์</span></h1>
     <p class="sub">{{brand.fullName}}</p>
     <p class="course">หลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร</p>
-    <img class="shop-art" id="shopArt" src="/assets/images/scene-shop.svg" alt="" data-depth="14" hidden>
+    <!-- agri --><img class="shop-art" id="shopArt" src="/assets/images/scene-shop.svg" alt="" data-depth="14" hidden><!-- /agri -->
   </div>
 
   <form id="form" novalidate autocomplete="on">
@@ -76,7 +76,7 @@
         <div class="row" data-field="email"><i class="bi bi-envelope-fill ico"></i><label for="email">8. อีเมล (E-mail) <span class="req">*</span></label><div class="ctl"><input type="email" id="email" name="email" maxlength="200" autocomplete="email" required></div></div>
       </div></section>
       <div class="actions"><button class="pager" type="button" id="next">หน้าที่ 1 จาก 2 <i class="bi bi-chevron-right"></i><span class="sr">ไปหน้าถัดไป</span></button></div>
-      <div class="scene"><img src="/assets/images/scene-student.svg" width="1000" height="400" alt="" data-depth="12"></div>
+      <!-- agri --><div class="scene"><img src="/assets/images/scene-student.svg" width="1000" height="400" alt="" data-depth="12"></div><!-- /agri -->
     </section>
 
     <section class="step" id="step2" aria-label="หน้าที่ 2 จาก 2" hidden>
@@ -97,7 +97,7 @@
       <label class="consent"><input type="checkbox" id="acknowledge"><span>ข้าพเจ้าได้อ่านและรับทราบ<a href="/privacy.html" target="_blank" rel="noopener">ประกาศความเป็นส่วนตัว</a> และตกลงตาม<a href="/policy.html" target="_blank" rel="noopener">เงื่อนไขการใช้งาน</a> <span class="req">*</span></span></label>
       <label class="consent opt"><input type="checkbox" id="sensitiveConsent"><span><strong>ความยินยอมข้อมูลอ่อนไหว (ไม่บังคับ)</strong><br>หากภาพบัตรประชาชนแสดงข้อมูลศาสนาหรือหมู่โลหิตที่ข้าพเจ้าไม่ได้ปิดทับ ข้าพเจ้ายินยอมโดยชัดแจ้งให้เก็บรักษาข้อมูลนั้นไว้ในภาพเอกสารเพื่อยืนยันตัวตนเท่านั้น ถอนได้ทุกเมื่อที่หน้าติดตามสถานะ ไม่ยินยอมก็สมัครได้ โดยปิดทับข้อมูลดังกล่าวก่อนถ่าย</span></label>
       <div class="actions"><button class="pager back" type="button" id="back"><i class="bi bi-chevron-left"></i> กลับหน้าที่ 1</button><button class="btn btn-green submit" type="submit" id="submit"><span class="bar"></span><span class="txt">ส่งข้อมูลลงทะเบียน</span> <i class="bi bi-chevron-right"></i></button></div>
-      <div class="scene"><img src="/assets/images/scene-field.svg" width="1000" height="330" alt="" data-depth="10"></div>
+      <!-- agri --><div class="scene"><img src="/assets/images/scene-field.svg" width="1000" height="330" alt="" data-depth="10"></div><!-- /agri -->
     </section>
   </form>
   <section id="done" class="success" hidden aria-live="polite"></section>
@@ -109,7 +109,7 @@
   </div>
 </main>
 <footer class="foot" id="foot"></footer>
-<div class="sprout" id="sprout" aria-hidden="true" style="--p:0"><svg viewBox="0 0 52 52"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8fd14b"/><stop offset="1" stop-color="#168447"/></linearGradient></defs><circle class="ring" cx="26" cy="26" r="22"/><circle class="val" cx="26" cy="26" r="22"/><g class="plant"><path d="M26 40V22" stroke="#2f9a48" stroke-width="3" stroke-linecap="round"/><path d="M26 26c0-9 5-14 13-14 0 9-5 14-13 14z" fill="#6fbf3a"/><path d="M26 31c0-7-4-12-12-12 0 8 5 12 12 12z" fill="#2f9a48"/></g></svg><span>0%</span></div>
+<!-- agri --><div class="sprout" id="sprout" aria-hidden="true" style="--p:0"><svg viewBox="0 0 52 52"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8fd14b"/><stop offset="1" stop-color="#168447"/></linearGradient></defs><circle class="ring" cx="26" cy="26" r="22"/><circle class="val" cx="26" cy="26" r="22"/><g class="plant"><path d="M26 40V22" stroke="#2f9a48" stroke-width="3" stroke-linecap="round"/><path d="M26 26c0-9 5-14 13-14 0 9-5 14-13 14z" fill="#6fbf3a"/><path d="M26 31c0-7-4-12-12-12 0 8 5 12 12 12z" fill="#2f9a48"/></g></svg><span>0%</span></div><!-- /agri -->
 <noscript><p style="text-align:center">กรุณาเปิดใช้งาน JavaScript เพื่อสมัครอบรม</p></noscript>
 <script type="module" src="/assets/js/form.js"></script>
 </body>

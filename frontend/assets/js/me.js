@@ -1,6 +1,6 @@
 import { API_BASE } from './config.js';
 import { get, send } from './api.js';
-import { $, brandName, busy, confirmDialog, fmtDate, fmtDateTime, fmtRange, fmtTime, h, icon, num, toast } from './ui.js';
+import { $, agri, brandName, busy, confirmDialog, fmtDate, fmtDateTime, fmtRange, fmtTime, h, icon, num, toast } from './ui.js';
 import { celebrate, floatingLeaves, parallax, tilt } from './fx.js';
 import { initShell, lineButton } from './shell.js';
 
@@ -66,7 +66,7 @@ function home() {
   const days = next && bkk(next.startsAt) - bkk(Date.now());
   const tile = (v, ic, label, sub, c) => h('button', { class: 'tile', type: 'button', style: { '--c': c }, onclick: () => go(v) }, icon(ic), h('b', {}, label), h('small', {}, sub));
   const card = h('section', { class: 'me-hero' }, h('div', { class: 'me-top' }, line?.pictureUrl ? h('img', { src: line.pictureUrl, alt: '', referrerPolicy: 'no-referrer' }) : h('span', { class: 'ph' }, icon('person-fill')), h('div', {}, h('strong', {}, line?.displayName ?? list[0]?.fullName ?? 'ผู้สมัคร'), h('span', {}, line ? (line.accountLinked ? 'ยืนยันตัวตนแล้ว' : 'เข้าสู่ระบบด้วย LINE') : 'เข้าด้วยเลขที่ใบสมัคร')), line?.accountLinked && h('i', { class: 'bi bi-patch-check-fill', title: 'ยืนยันตัวตนแล้ว' })),
-    next ? h('div', { class: 'me-next' }, h('div', {}, h('small', {}, days > 0 ? 'อบรมครั้งต่อไป' : new Date(next.startsAt) > Date.now() ? 'อบรมวันนี้' : 'กำลังอบรม'), h('b', {}, next.courseName), h('span', {}, `${next.sessionName} · ${next.universityName}`), h('span', {}, when(next))), days > 0 && h('div', { class: 'me-days' }, h('b', {}, num(days)), 'วัน')) : h('p', { class: 'me-none' }, list.length ? 'ยังไม่มีอบรมที่กำลังจะมาถึง' : 'เริ่มปลูกเมล็ดแรกของคุณ'),
+    next ? h('div', { class: 'me-next' }, h('div', {}, h('small', {}, days > 0 ? 'อบรมครั้งต่อไป' : new Date(next.startsAt) > Date.now() ? 'อบรมวันนี้' : 'กำลังอบรม'), h('b', {}, next.courseName), h('span', {}, `${next.sessionName} · ${next.universityName}`), h('span', {}, when(next))), days > 0 && h('div', { class: 'me-days' }, h('b', {}, num(days)), 'วัน')) : h('p', { class: 'me-none' }, list.length ? 'ยังไม่มีอบรมที่กำลังจะมาถึง' : agri() ? 'เริ่มปลูกเมล็ดแรกของคุณ' : 'สมัครอบรมรุ่นที่เปิดรับได้เลย'),
     next && h('div', { class: 'me-bar', style: { '--p': `${((next.timeline.current ?? 0) / 9) * 100}%` } }, h('i')), next && h('p', { class: 'me-status' }, icon('flower1'), next.statusLabel));
   return [card, h('div', { class: 'tiles' }, tile('qr', 'qr-code', 'QR ประจำตัว', list.some((a) => a.qrReady) ? 'พร้อมใช้' : 'หลังได้รับอนุมัติ', '#49378a'), tile('status', 'signpost-split-fill', 'สถานะ', next ? `ขั้น ${next.timeline.current ?? '-'}/9` : 'ดูใบสมัคร', '#168447'), tile('schedule', 'calendar-heart-fill', 'กำหนดการ', 'วัน เวลา แผนที่', '#f5821f'), tile('certificates', 'award-fill', 'ใบประกาศ', certs ? `${num(certs)} ใบ` : 'ยังไม่มี', '#2f7fb5'), tile('history', 'clock-history', 'ประวัติอบรม', `${num(active().filter((a) => new Date(a.endsAt) < Date.now()).length)} ครั้ง`, '#8a6be0'),
     h('a', { class: 'tile', href: '/', style: { '--c': '#35a66a' } }, icon('pencil-square'), h('b', {}, 'สมัครรุ่นใหม่'), h('small', {}, 'เปิดรับอยู่'))),

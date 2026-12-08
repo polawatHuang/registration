@@ -56,7 +56,7 @@ export function registrationEmail(row, nationalId, site, brand) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#efe8fb"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:24px;overflow:hidden">
 <tr><td bgcolor="#168447" style="background:linear-gradient(135deg,#168447,#49378a);padding:34px 28px;color:#ffffff;${font}">
-<div style="font-size:26px;font-weight:700;font-style:italic">${mark(brand, ' &#127793;')}</div><div style="font-size:15px;margin-top:18px">เมล็ดของคุณลงดินแล้ว ลงทะเบียนสำเร็จ!</div>
+<div style="font-size:26px;font-weight:700;font-style:italic">${mark(brand, brand.agriArt ? ' &#127793;' : '')}</div><div style="font-size:15px;margin-top:18px">${brand.agriArt ? 'เมล็ดของคุณลงดินแล้ว ' : ''}ลงทะเบียนสำเร็จ!</div>
 <div style="font-size:34px;font-weight:700;letter-spacing:2px;margin-top:6px">${esc(row.application_no)}</div><div style="font-size:13px">โปรดเก็บเลขที่นี้ไว้ติดตามสถานะ</div></td></tr>
 <tr><td style="padding:24px 28px 4px;${font}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${Array.from({ length: 9 }, (_, i) => `<td style="padding:0 2px"><div style="height:8px;border-radius:8px;background:${i === 0 ? '#2f9a48' : i === 1 ? '#f5821f' : '#e7dff8'};font-size:0">&nbsp;</div></td>`).join('')}</tr></table>
 <p style="margin:10px 0 0;font-size:14px;color:#5b5870">ขั้นที่ 2 จาก 9: รอเจ้าหน้าที่ตรวจเอกสาร ยังไม่ต้องทำอะไรเพิ่ม</p></td></tr>

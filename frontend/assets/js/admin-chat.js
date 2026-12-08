@@ -1,6 +1,6 @@
 import { get, send } from './api.js';
 import { API_BASE } from './config.js';
-import { $, confirmDialog, fmtDate, fmtTime, h, icon, num, reduced, toast } from './ui.js';
+import { $, agri, confirmDialog, fmtDate, fmtTime, h, icon, num, reduced, toast } from './ui.js';
 import { badge, can, empty, failed, initAdmin, skeleton } from './admin.js';
 import { money, setFx } from './ai-report.js';
 
@@ -79,7 +79,7 @@ const hint = h('div', { class: 'chint' });
 const composer = h('form', { class: 'ccomp', onsubmit: (e) => { e.preventDefault(); submit(); } }, hint, h('div', { class: 'crow' }, draftBtn, input, sendBtn));
 const side = h('aside', { class: 'cinfo', 'aria-label': 'ข้อมูลผู้ติดต่อ' });
 const right = h('section', { class: 'cright' });
-const blank = h('div', { class: 'cblank' }, h('img', { src: '/assets/images/scene-field.svg', alt: '' }), h('h2', {}, 'รวมทุกแชตจาก LINE OA ไว้ที่เดียว'), h('p', { class: 'muted' }, 'เลือกแชตทางซ้ายเพื่อเริ่มตอบ'));
+const blank = h('div', { class: 'cblank' }, agri() && h('img', { src: '/assets/images/scene-field.svg', alt: '' }), h('h2', {}, 'รวมทุกแชตจาก LINE OA ไว้ที่เดียว'), h('p', { class: 'muted' }, 'เลือกแชตทางซ้ายเพื่อเริ่มตอบ'));
 right.append(blank);
 const drafts = new Map();
 input.addEventListener('input', () => { if (S.open) drafts.set(S.open, input.value); grow(); });

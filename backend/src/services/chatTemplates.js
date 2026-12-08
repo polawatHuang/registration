@@ -19,7 +19,7 @@ export const contactMessage = (c, ai) => ({ type: 'text', quickReply: quickReply
 /** Flex รับภาพ https แบบ PNG/JPG เท่านั้น ถ้าใช้ไม่ได้แสดงชื่อเว็บแทน */
 const brandHeader = (brand) => (https && brand.logoUrl && !brand.logoUrl.endsWith('.webp')
   ? [{ type: 'image', url: `${env.APP_URL}${brand.logoUrl}`, size: 'md', aspectMode: 'fit', aspectRatio: '3:1', align: 'start' }]
-  : [{ type: 'text', text: `${brand.name} 🌱`, weight: 'bold', size: 'xl', color: '#FFFFFF' }]);
+  : [{ type: 'text', text: brand.agriArt ? `${brand.name} 🌱` : brand.name, weight: 'bold', size: 'xl', color: '#FFFFFF' }]);
 
 export function welcome(name, { title, text, home } = {}, brand) {
   const line = (icon, text) => ({ type: 'box', layout: 'baseline', spacing: 'md', contents: [{ type: 'text', text: icon, flex: 0 }, { type: 'text', text, wrap: true, size: 'sm', color: '#3b3850' }] });
@@ -28,7 +28,7 @@ export function welcome(name, { title, text, home } = {}, brand) {
     type: 'flex', altText: `ยินดีต้อนรับสู่ ${brand.name}`, quickReply: quickReply(),
     contents: { type: 'bubble', size: 'mega',
       header: { type: 'box', layout: 'vertical', paddingAll: '22px', background: { type: 'linearGradient', angle: '135deg', startColor: '#168447', endColor: '#49378A' }, contents: [
-        ...brandHeader(brand), { type: 'text', text: title || `ยินดีต้อนรับ${name ? `คุณ${name}` : ''}`, color: '#FFFFFF', size: 'md', margin: 'md', wrap: true }, { type: 'text', text: text || 'จากเมล็ดแรก สู่ใบประกาศของคุณ', color: '#E4F5EA', size: 'sm', wrap: true }] },
+        ...brandHeader(brand), { type: 'text', text: title || `ยินดีต้อนรับ${name ? `คุณ${name}` : ''}`, color: '#FFFFFF', size: 'md', margin: 'md', wrap: true }, { type: 'text', text: text || (brand.agriArt ? 'จากเมล็ดแรก สู่ใบประกาศของคุณ' : 'สมัคร ติดตามผล และรับใบประกาศได้ที่นี่'), color: '#E4F5EA', size: 'sm', wrap: true }] },
       body: { type: 'box', layout: 'vertical', spacing: 'md', contents: [line('📝', 'สมัครอบรมและแนบเอกสาร'), line('🔎', 'ติดตามสถานะใบสมัคร'), line('🎫', 'เปิด QR เข้าอบรม และดูกำหนดการ'), line('🏅', 'ดาวน์โหลดใบประกาศนียบัตร'), line('💬', 'พิมพ์ถามได้เลย มีผู้ช่วย AI และเจ้าหน้าที่คอยตอบ'), { type: 'text', text: 'โปรดอย่าส่งเลขบัตรประชาชนในแชต', size: 'xs', color: '#8a6a00', wrap: true, margin: 'lg' }] },
       footer: { type: 'box', layout: 'vertical', spacing: 'sm', contents: https ? [...button('สมัครอบรม', '/', 'primary', '#168447'), ...(home ? [{ type: 'button', style: 'secondary', color: '#F4F0FC', height: 'sm', action: { type: 'uri', label: 'เชื่อมบัญชี / พื้นที่ของฉัน', uri: home } }] : button('ติดตามสถานะ', '/tracking.html', 'secondary', '#F4F0FC')), ...button('ประกาศความเป็นส่วนตัว', '/privacy.html', 'link')] : [{ type: 'text', text: 'พิมพ์คำถามได้เลย', size: 'sm', align: 'center' }] } },
   };

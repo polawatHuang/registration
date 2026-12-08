@@ -22,5 +22,6 @@ Migration อยู่ที่ `backend/database/migrations` รันด้ว
 
 ## แบรนด์ (014)
 - ค่าข้อความอยู่ใน `system_settings` key `brand_*` (`brand_name`, `brand_full_name`, `brand_org` …) ช่องที่ยังไม่มีแถวใช้ค่าตั้งต้นในโค้ด (`brandService.js`)
+- `brand_agri_art` = `1` ใช้ภาพประกอบธีมเกษตร (ระบบเดิม) ว่าง = ปิด (ชุดติดตั้งใหม่) ปิดแล้วเซิร์ฟเวอร์ใส่ class `no-agri` ที่ `<body>` ตัดบล็อก `<!-- agri -->…<!-- /agri -->` ในหน้าเว็บ และหัวข้อแจ้งเตือนที่ยังไม่ถูกแก้ใช้ข้อความกลาง
 - `brand_legacy` = `1` เมื่อ migrate บนระบบที่มี `applications` หรือ `training_sessions` อยู่แล้ว (ลูกค้าเจ้าเดิม ได้ค่าเดิม "E-Training") ส่วน `0` คือชุดติดตั้งใหม่ ได้ค่ากลาง
 - `brand_assets` เก็บภาพแบรนด์ (โลโก้ ไอคอน ภาพแชร์) เป็น MEDIUMBLOB หนึ่งแถวต่อ `kind` เพื่อให้ระบบสำรองข้อมูลพาไปด้วย

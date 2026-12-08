@@ -33,7 +33,7 @@ describe('แบรนด์: ชื่อเว็บ', () => {
     forgetBrand();
     const pub = await (await fetch(`${s.base}/api/v1/catalog/brand`)).json();
     assert.equal(pub.data.name, 'ชื่อที่ตั้งเอง');
-    assert.deepEqual(Object.keys(pub.data).sort(), ['aiName', 'courseName', 'fullName', 'icon512', 'leaf', 'logoUrl', 'name', 'org', 'shareUrl', 'version'], 'คืนเฉพาะค่าสาธารณะ');
+    assert.deepEqual(Object.keys(pub.data).sort(), ['agri', 'aiName', 'courseName', 'fullName', 'icon512', 'leaf', 'logoUrl', 'name', 'org', 'shareUrl', 'version'], 'คืนเฉพาะค่าสาธารณะ');
   });
 
   test('เฉพาะ Super Admin แก้แบรนด์ได้', async () => {
@@ -316,5 +316,83 @@ describe('แบรนด์: สี', () => {
     const mail = (await import('../src/services/emailTemplates.js')).registrationEmail({ application_no: 'X', starts_at: new Date(), ends_at: new Date(), mobile: '0812345678' }, '1101700230708', {}, brand);
     assert.ok(mail.html.includes('#b45309') && !/#168447|#49378a/i.test(mail.html));
     await sa.put('/api/v1/admin/brand', { colorPrimary: '#49378a', colorSecondary: '#168447' });
+  });
+});
+
+describe('แบรนด์: ภาพประกอบธีมเกษตร', () => {
+  const AGRI_FILES = /scene-[a-z]+\.svg|bg-waves\.svg|id="sprout"|id="shopArt"/;
+  test('ตัดภาพทุ่งนาออกตั้งแต่เซิร์ฟเวอร์ ส่วนข้อความทางเลือกยังแสดง', async () => {
+    const { renderBrand } = await import('../src/utils/brandRender.js');
+    const src = '<p>A<!-- agri --><img src="/assets/images/scene-field.svg"><!-- /agri -->B<!-- agri -->ใบไม้<!-- else -->กลาง<!-- /agri --></p>';
+    assert.equal(renderBrand(src, 'html', { agriArt: '1' }, ''), '<p>A<img src="/assets/images/scene-field.svg">Bใบไม้</p>');
+    assert.equal(renderBrand(src, 'html', { agriArt: '' }, ''), '<p>ABกลาง</p>');
+  });
+
+  test('ปิดสวิตช์แล้วทุกหน้ามี no-agri ไม่ขอภาพเกษตร และข้อความ LINE/อีเมลเป็นข้อความกลาง เปิดคืนได้เหมือนเดิม', async () => {
+    const sa = await s.adminClient();
+    const view = (await sa.get('/api/v1/admin/brand')).body.data;
+    assert.equal(view.values.agriArt, '1', 'ระบบเดิมเปิดไว้');
+    assert.equal(view.defaults.agriArt, '1');
+    const on = (await page('/')).text;
+    assert.match(on, /<body class="public ">/);
+    assert.match(on, AGRI_FILES, 'เปิดอยู่ต้องยังเห็นภาพเดิม');
+    assert.equal((await sa.put('/api/v1/admin/brand', { agriArt: 'x' })).status, 400);
+
+    assert.equal((await sa.put('/api/v1/admin/brand', { agriArt: '' })).status, 200);
+    const [log] = await s.query("SELECT metadata_json m FROM admin_audit_logs WHERE action = 'brand.update' ORDER BY id DESC LIMIT 1");
+    assert.match(JSON.stringify(log.m), /agriArt/);
+    for (const p of ['/', '/tracking.html', '/me.html', '/certificate.html', '/404.html', '/admin/login.html', '/admin/dashboard.html']) {
+      const html = (await page(p)).text;
+      assert.match(html, /<body class="[^"]*\bno-agri\b/, `${p} ต้องมี no-agri`);
+      assert.doesNotMatch(html, AGRI_FILES, `${p} ยังขอภาพเกษตร`);
+      assert.doesNotMatch(html, /ใบไม้ใบนี้/, p);
+    }
+    assert.match((await page('/404.html')).text, /ลิงก์อาจเปลี่ยน/);
+    // ภาพพื้นหลังคลื่นอยู่ใน CSS: ต้องมีกฎที่แทนด้วยพื้นหลังเรียบเมื่อปิด
+    const css = await (await fetch(`${s.base}/assets/css/public.css`)).text();
+    assert.match(css, /body\.no-agri::before\{background:(?![^}]*url\()/);
+    assert.match(css, /\.no-agri \.vine \.on::after\{content:none\}/);
+    const adminCss = await (await fetch(`${s.base}/assets/css/admin.css`)).text();
+    assert.match(adminCss, /body\.login\.no-agri::before\{background:(?![^}]*url\()/);
+    assert.equal((await (await fetch(`${s.base}/api/v1/catalog/brand`)).json()).data.agri, false);
+
+    const { getBrand } = await import('../src/services/brandService.js');
+    const brand = await getBrand();
+    const agriWords = /เมล็ด|ต้นกล้า|เก็บเกี่ยว|ดอกไม้บาน|🌱|🌾|🌸/;
+    const welcome = JSON.stringify((await import('../src/services/chatTemplates.js')).welcome('ก', {}, brand));
+    assert.doesNotMatch(welcome, agriWords);
+    const mail = (await import('../src/services/emailTemplates.js')).registrationEmail({ application_no: 'X', starts_at: new Date(), ends_at: new Date(), mobile: '0812345678' }, '1101700230708', {}, brand);
+    assert.doesNotMatch(mail.html, /เมล็ด|&#127793;/);
+    assert.match(mail.html, /ลงทะเบียนสำเร็จ!/);
+    const list = (await sa.get('/api/v1/admin/notifications/templates')).body.data.items;
+    for (const k of ['submitted', 'documents_incomplete', 'documents_approved', 'reminder_day', 'certified']) {
+      assert.doesNotMatch(list.find((t) => t.key === k).heading, agriWords, k);
+    }
+
+    assert.equal((await sa.put('/api/v1/admin/brand', { agriArt: '1' })).status, 200);
+    const back = (await page('/')).text;
+    assert.doesNotMatch(back, /no-agri/);
+    assert.match(back, AGRI_FILES);
+    assert.match(JSON.stringify((await import('../src/services/chatTemplates.js')).welcome('ก', {}, await getBrand())), /จากเมล็ดแรก/);
+  });
+
+  test('ชุดติดตั้งใหม่ปิดภาพเกษตรไว้ตั้งแต่แรก โดยใบไม้โลโก้แยกกัน', async () => {
+    const { forgetBrand } = await import('../src/services/brandService.js');
+    const keep = await s.query("SELECT setting_key k, setting_value v FROM system_settings WHERE setting_key IN ('brand_legacy', 'brand_agri_art', 'brand_logo_builtin')");
+    await s.query("DELETE FROM system_settings WHERE setting_key IN ('brand_agri_art', 'brand_logo_builtin')");
+    await s.query("UPDATE system_settings SET setting_value = '0' WHERE setting_key = 'brand_legacy'");
+    await s.query("INSERT INTO system_settings (setting_key, setting_value) VALUES ('brand_logo_builtin', 'leaf')");
+    forgetBrand();
+    try {
+      const html = (await page('/')).text;
+      assert.match(html, /no-agri/);
+      assert.match(html, /<h1>[^<]*<img src="\/assets\/images\/leaf\.svg"/, 'ใบไม้โลโก้ยังแสดงแม้ปิดภาพเกษตร');
+      const sa = await s.adminClient();
+      assert.equal((await sa.get('/api/v1/admin/brand')).body.data.defaults.agriArt, '');
+    } finally {
+      await s.query("DELETE FROM system_settings WHERE setting_key IN ('brand_legacy', 'brand_agri_art', 'brand_logo_builtin')");
+      for (const r of keep) await s.query('INSERT INTO system_settings (setting_key, setting_value) VALUES (:k, :v)', r);
+      forgetBrand();
+    }
   });
 });

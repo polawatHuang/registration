@@ -47,15 +47,18 @@ function view(d) {
   });
   const leaf = h('input', { type: 'checkbox', checked: d.values.logoBuiltin === 'leaf' });
   rows.push(h('label', { class: 'chk wide' }, leaf, 'แสดงใบไม้ต่อท้ายชื่อเว็บเมื่อยังไม่มีโลโก้'));
+  // แยกจากใบไม้ของโลโก้ ลูกค้าที่อบรมเรื่องอื่นปิดภาพทุ่งนาและคำว่าเมล็ด/ต้นกล้าได้โดยไม่กระทบโลโก้
+  const agriArt = h('input', { type: 'checkbox', checked: d.values.agriArt === '1' });
+  rows.push(h('label', { class: 'chk wide' }, agriArt, h('span', {}, 'ใช้ภาพประกอบธีมเกษตร', h('small', { class: 'muted', style: { display: 'block' } }, 'ภาพทุ่งนา ต้นกล้า ใบไม้ปลิว และข้อความอย่าง "ต้นกล้าโตขึ้นอีกขั้น" ปิดแล้วหน้าเว็บใช้พื้นหลังเรียบตามสีธีม'))));
   const colorInputs = {};
   const colors = colorsView(d, colorInputs, errs);
   const save = h('button', { class: 'btn btn-green', type: 'submit' }, icon('check2'), 'บันทึก');
   const form = h('form', { class: 'box', novalidate: true, onsubmit: (e) => { e.preventDefault(); busy(save, async () => {
     for (const x of Object.values(errs)) x.textContent = '';
     try {
-      const next = await send('PUT', '/admin/brand', { ...Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value])), logoBuiltin: leaf.checked ? 'leaf' : '', colorPrimary: colorInputs.colorPrimary.value, colorSecondary: colorInputs.colorSecondary.value });
-      // สีมาจากไฟล์ theme.css ที่เปลี่ยนรุ่นแล้ว โหลดหน้าใหม่เพื่อให้หน้า Admin ใช้สีใหม่ด้วย
-      if (next.values.colorPrimary !== d.values.colorPrimary || next.values.colorSecondary !== d.values.colorSecondary) { location.reload(); return; }
+      const next = await send('PUT', '/admin/brand', { ...Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value])), logoBuiltin: leaf.checked ? 'leaf' : '', agriArt: agriArt.checked ? '1' : '', colorPrimary: colorInputs.colorPrimary.value, colorSecondary: colorInputs.colorSecondary.value });
+      // สีมาจากไฟล์ theme.css และ class no-agri มาจากเซิร์ฟเวอร์ โหลดหน้าใหม่เพื่อให้หน้า Admin ใช้ค่าใหม่ด้วย
+      if (next.values.colorPrimary !== d.values.colorPrimary || next.values.colorSecondary !== d.values.colorSecondary || next.values.agriArt !== d.values.agriArt) { location.reload(); return; }
       toast('บันทึกแล้ว หน้าเว็บใช้ชื่อใหม่ทันที');
       render(next);
     } catch (err) {

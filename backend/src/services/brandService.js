@@ -9,11 +9,11 @@ import { colorProblems, LEGACY as LEGACY_COLORS, themeCss, themeShades } from '.
 import { badRequest, notFound } from '../utils/errors.js';
 
 /** ช่องแบรนด์ → key ใน system_settings ใบถัดไปเพิ่มช่องที่นี่โดยไม่ต้องมี migration */
-const FIELDS = { name: 'brand_name', fullName: 'brand_full_name', org: 'brand_org', courseName: 'brand_course_name', aiName: 'brand_ai_name', logoBuiltin: 'brand_logo_builtin', colorPrimary: 'brand_color_primary', colorSecondary: 'brand_color_secondary' };
+const FIELDS = { name: 'brand_name', fullName: 'brand_full_name', org: 'brand_org', courseName: 'brand_course_name', aiName: 'brand_ai_name', logoBuiltin: 'brand_logo_builtin', colorPrimary: 'brand_color_primary', colorSecondary: 'brand_color_secondary', agriArt: 'brand_agri_art' };
 /** ลูกค้าเจ้าเดิมต้องเห็นเหมือนก่อนอัปเดต ส่วนชุดติดตั้งใหม่ใช้ค่าที่ไม่ผูกกับลูกค้ารายใด */
 const DEFAULTS = {
-  legacy: { name: 'E-Training', fullName: 'ระบบการอบรมออนไลน์', org: '', courseName: 'หลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร', aiName: 'ผู้ช่วย AI', logoBuiltin: 'leaf', colorPrimary: LEGACY_COLORS.primary, colorSecondary: LEGACY_COLORS.secondary },
-  fresh: { name: 'ระบบรับสมัครอบรม', fullName: 'ระบบรับสมัครอบรมออนไลน์', org: '', courseName: 'หลักสูตรอบรม', aiName: 'ผู้ช่วย AI', logoBuiltin: '', colorPrimary: LEGACY_COLORS.primary, colorSecondary: LEGACY_COLORS.secondary },
+  legacy: { name: 'E-Training', fullName: 'ระบบการอบรมออนไลน์', org: '', courseName: 'หลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร', aiName: 'ผู้ช่วย AI', logoBuiltin: 'leaf', colorPrimary: LEGACY_COLORS.primary, colorSecondary: LEGACY_COLORS.secondary, agriArt: '1' },
+  fresh: { name: 'ระบบรับสมัครอบรม', fullName: 'ระบบรับสมัครอบรมออนไลน์', org: '', courseName: 'หลักสูตรอบรม', aiName: 'ผู้ช่วย AI', logoBuiltin: '', colorPrimary: LEGACY_COLORS.primary, colorSecondary: LEGACY_COLORS.secondary, agriArt: '' },
 };
 // Passenger รันหลายโปรเซส การบันทึกล้างแคชได้แค่โปรเซสตัวเอง โปรเซสอื่นจึงต้องหมดอายุเองในเวลาสั้น ๆ
 const TTL_MS = 10_000;
@@ -39,7 +39,7 @@ function images(list, values) {
     favicon: url('icon-32', '/assets/images/leaf.svg'), faviconType: by['icon-32'] ? by['icon-32'].mime : 'image/svg+xml',
     icon180: url('icon-180', '/assets/images/icon-180.png'), icon192: url('icon-192', '/assets/images/icon-192.png'), icon512: url('icon-512', '/assets/images/icon-512.png'),
     shareUrl: url('share', '/assets/images/og-cover.jpg'), shareType: by.share?.mime ?? 'image/jpeg',
-    shades, lilac: shades.lilac,
+    shades, lilac: shades.lilac, agriClass: values.agriArt ? '' : 'no-agri',
     // รุ่นของไฟล์สี แยกจากรุ่นแบรนด์ เปลี่ยนชื่อเว็บแล้วเบราว์เซอร์ยังใช้ไฟล์สีที่แคชไว้ได้
     themeVersion: crypto.createHash('sha256').update(`${values.colorPrimary}${values.colorSecondary}`).digest('hex').slice(0, 8),
   };
@@ -78,8 +78,8 @@ export async function getBrand() {
 
 /** ค่าที่เปิดให้ทุกคนอ่านได้ (ไม่ต้องล็อกอิน) */
 export async function publicBrand() {
-  const { name, fullName, org, courseName, aiName, logoUrl, leaf, icon512, shareUrl, version } = await getBrand();
-  return { name, fullName, org, courseName, aiName, logoUrl, leaf: Boolean(leaf), icon512, shareUrl, version };
+  const { name, fullName, org, courseName, aiName, logoUrl, leaf, icon512, shareUrl, agriArt, version } = await getBrand();
+  return { name, fullName, org, courseName, aiName, logoUrl, leaf: Boolean(leaf), icon512, shareUrl, agri: Boolean(agriArt), version };
 }
 
 export async function adminView() {

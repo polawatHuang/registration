@@ -1,5 +1,7 @@
 body.public{min-height:100vh;background:linear-gradient(160deg,#e3d5fa 0,#f6f1fe 34%,#e6dafa 70%,#d8c7f5 100%) fixed;overflow-x:hidden}
 body.public::before{content:"";position:fixed;inset:0;z-index:-2;background:url(../images/bg-waves.svg) center/cover}
+/* ปิดภาพประกอบธีมเกษตร: พื้นหลังเรียบตามสีธีม */
+body.no-agri::before{background:radial-gradient(80% 60% at 100% 0,var(--lilac-2),transparent 70%),linear-gradient(180deg,var(--lilac),#fff 60%)}
 .fx-leaves{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .fx-celebrate{position:fixed;inset:0;z-index:300;pointer-events:none}
 .topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:8px 16px;padding-top:calc(8px + env(safe-area-inset-top))}
@@ -161,6 +163,7 @@ textarea.input,.row textarea{min-height:76px;resize:vertical;line-height:1.5}
 .vine .on{color:var(--text);font-weight:500}
 .vine .on::after{content:"";position:absolute;left:34px;bottom:2px;width:24px;height:20px;background:url(../images/leaf.svg) center/contain no-repeat;transform-origin:0 100%;animation:bud .6s var(--ease) backwards;animation-delay:calc(var(--i)*.22s + .35s)}
 .vine .on:nth-child(even)::after{left:21px;scale:-1 1}
+.no-agri .vine .on::after{content:none}
 .vine .now{font-weight:700;color:var(--purple-deep)}
 .vine .now .node{background:linear-gradient(160deg,#ffa64d,#f26a0a);border-color:#fff;box-shadow:0 0 0 0 rgba(245,130,31,.55);animation:bud .6s var(--ease) backwards,pulse 1.9s infinite 2.4s}
 .vine .now.attn .node{background:linear-gradient(160deg,#ff7b86,#c92a3a)}

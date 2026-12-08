@@ -1,10 +1,10 @@
-import { h, reduced } from './ui.js';
+import { agri, h, reduced } from './ui.js';
 
 const lowPower = () => (navigator.hardwareConcurrency ?? 4) <= 2 || navigator.connection?.saveData;
 
 /** ใบไม้ปลิวเบาๆ หยุดเองเมื่อแท็บถูกซ่อน */
 export function floatingLeaves(count = 14) {
-  if (reduced() || lowPower()) return;
+  if (reduced() || lowPower() || !agri()) return;
   const canvas = h('canvas', { class: 'fx-leaves', 'aria-hidden': 'true' });
   document.body.prepend(canvas);
   const ctx = canvas.getContext('2d');

@@ -26,14 +26,16 @@ const BACKOFF = [1, 5, 30, 120];
 const EVENT_MAX_AGE = 24 * 3_600_000;
 
 // ---------- template ----------
-const defaults = (key) => { const t = APPLICANT_TYPES[key]; return t && { tone: t.tone, heading: t.heading, body: t.body, button: t.button }; };
+// ข้อความที่ Admin แก้เองไม่ถูกเปลี่ยน ส่วนค่าเริ่มต้นตามสวิตช์ภาพประกอบธีมเกษตร เพื่อให้ลูกค้าที่อบรมเรื่องอื่นไม่เห็นคำว่าเมล็ดหรือต้นกล้า
+const defaults = (key, agri) => { const t = APPLICANT_TYPES[key]; return t && { tone: t.tone, heading: agri ? t.heading : t.plain ?? t.heading, body: t.body, button: t.button }; };
 async function templateOf(key) {
   const row = await repo.findTemplate(key);
-  return { active: row ? Boolean(row.is_active) : true, content: row ? JSON.parse(row.content_json) : defaults(key) };
+  return { active: row ? Boolean(row.is_active) : true, content: row ? JSON.parse(row.content_json) : defaults(key, (await getBrand()).agriArt) };
 }
 export async function listTemplates() {
   const saved = new Map((await repo.listTemplates()).map((t) => [t.template_key, t]));
-  const view = (key, title, custom) => { const r = saved.get(key); return { key, title: r?.title ?? title, custom, active: r ? Boolean(r.is_active) : true, edited: Boolean(r) && !custom, ...(r ? JSON.parse(r.content_json) : defaults(key)) }; };
+  const { agriArt } = await getBrand();
+  const view = (key, title, custom) => { const r = saved.get(key); return { key, title: r?.title ?? title, custom, active: r ? Boolean(r.is_active) : true, edited: Boolean(r) && !custom, ...(r ? JSON.parse(r.content_json) : defaults(key, agriArt)) }; };
   return { items: [...Object.entries(APPLICANT_TYPES).map(([k, t]) => view(k, t.title, false)), ...[...saved.values()].filter((t) => t.is_custom).map((t) => view(t.template_key, t.title, true))], variables: VARIABLES };
 }
 function checkText(d) {

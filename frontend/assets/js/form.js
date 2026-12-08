@@ -63,8 +63,7 @@ function progress() {
   const names = Object.keys(RULES).filter((n) => n !== 'taxId' && (n !== 'previous_certificate' || val('hasTrainedBefore') === 'yes'));
   const p = names.filter((n) => !RULES[n]()).length / names.length;
   const s = $('#sprout');
-  s.style.setProperty('--p', p);
-  $('span', s).textContent = `${Math.round(p * 100)}%`;
+  if (s) { s.style.setProperty('--p', p); $('span', s).textContent = `${Math.round(p * 100)}%`; }
   for (const c of $$('[data-card]')) c.classList.toggle('done', $$('[data-field]', c).every((f) => !RULES[f.dataset.field]?.()));
 }
 function focusFirst(names) {
@@ -75,7 +74,7 @@ function focusFirst(names) {
 }
 function showStep(n) {
   document.querySelector('.toasts')?.replaceChildren();
-  const swap = () => { $('#step1').hidden = n !== 1; $('#step2').hidden = n !== 2; $('#shopArt').hidden = n !== 2; scrollTo({ top: 0, behavior: 'instant' }); };
+  const swap = () => { $('#step1').hidden = n !== 1; $('#step2').hidden = n !== 2; if ($('#shopArt')) $('#shopArt').hidden = n !== 2; scrollTo({ top: 0, behavior: 'instant' }); };
   if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(swap); else swap();
 }
 function validate(names) {
@@ -225,7 +224,7 @@ form.addEventListener('submit', async (e) => {
 
 let shell;
 function showDone(a) {
-  form.hidden = true; $('#sprout').hidden = true; $('#shopArt').hidden = true;
+  form.hidden = true; for (const el of [$('#sprout'), $('#shopArt')]) if (el) el.hidden = true;
   const save = h('button', { class: 'btn btn-purple', type: 'button', onclick: () => savePass(a).catch(() => toast('บันทึกรูปไม่สำเร็จ กรุณาจับภาพหน้าจอแทน', 'error')) }, icon('download'), 'บันทึกบัตรเป็นรูป');
   $('#done').hidden = false;
   $('#done').append(h('h2', {}, 'ลงทะเบียนสำเร็จ!'), h('p', { class: 'muted' }, 'โปรดเก็บเลขที่ใบสมัครไว้ใช้ติดตามสถานะ'), ...(a.emailEnabled ? [h('p', { class: 'mailed' }, icon('envelope-check-fill'), ` กำลังส่งข้อมูลการสมัครไปที่ ${a.email}`)] : []), passCard(a),
