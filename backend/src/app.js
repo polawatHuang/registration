@@ -7,6 +7,7 @@ import { logger } from './config/logger.js';
 import { securityHeaders } from './middleware/security.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { api } from './routes/index.js';
+import { brandPages, sendBrandPage } from './middleware/brandHtml.js';
 
 export function createApp() {
   const app = express();
@@ -30,9 +31,11 @@ export function createApp() {
     next();
   });
   // ลิงก์ใน QR ของใบประกาศ รหัสอยู่ใน path หน้าเว็บอ่านเอง
-  app.get('/certificate/verify/:code', (_req, res) => res.sendFile('certificate.html', { root: env.frontendPath }));
+  app.get('/certificate/verify/:code', (req, res, next) => sendBrandPage(req, res, 'certificate.html').then((sent) => sent || next(), next));
+  // หน้าเว็บต้องเติมค่าแบรนด์ก่อนส่ง ไฟล์อื่น (JS CSS ภาพ) ไปที่ static ตามเดิม
+  app.use(brandPages);
   app.use(express.static(env.frontendPath, { dotfiles: 'deny', extensions: ['html'], maxAge: env.isProd ? '1h' : 0 }));
-  app.use((_req, res) => res.status(404).sendFile('404.html', { root: env.frontendPath }));
+  app.use((req, res, next) => sendBrandPage(req, res, '404.html', 404).then((sent) => sent || res.status(404).end(), next));
   app.use(errorHandler);
   return app;
 }

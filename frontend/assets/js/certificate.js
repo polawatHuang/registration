@@ -1,5 +1,5 @@
 import { get } from './api.js';
-import { $, fmtDate, h, icon } from './ui.js';
+import { $, brandName, fmtDate, h, icon } from './ui.js';
 import { celebrate, floatingLeaves, parallax } from './fx.js';
 import { initShell } from './shell.js';
 
@@ -20,7 +20,7 @@ async function load() {
   try {
     const c = await get(`/certificates/verify/${code}`);
     const ok = c.status === 'valid';
-    root.replaceChildren(h('section', { class: `panel verdict ${ok ? 'ok' : 'bad'}` }, h('div', { class: 'seal' }, icon(ok ? 'patch-check-fill' : 'slash-circle-fill')), h('h2', {}, ok ? 'ใบประกาศถูกต้อง' : 'ใบประกาศถูกเพิกถอน'), h('p', {}, ok ? 'ออกโดยระบบ E-Training และยังมีผลใช้งาน' : `ไม่มีผลใช้งานตั้งแต่ ${fmtDate(c.revokedAt)}`),
+    root.replaceChildren(h('section', { class: `panel verdict ${ok ? 'ok' : 'bad'}` }, h('div', { class: 'seal' }, icon(ok ? 'patch-check-fill' : 'slash-circle-fill')), h('h2', {}, ok ? 'ใบประกาศถูกต้อง' : 'ใบประกาศถูกเพิกถอน'), h('p', {}, ok ? `ออกโดยระบบ ${brandName()} และยังมีผลใช้งาน` : `ไม่มีผลใช้งานตั้งแต่ ${fmtDate(c.revokedAt)}`),
       h('dl', { class: 'vkv' }, row('เลขที่ใบประกาศ', c.number), row('ผู้ได้รับ', c.name ?? 'ข้อมูลผู้รับถูกลบตามระยะเวลาเก็บรักษาแล้ว'), row('หลักสูตร', c.course), row('สถาบัน', c.university), row('วันที่ออก', fmtDate(c.issuedAt))), h('small', { class: 'muted' }, 'แสดงนามสกุลบางส่วนเพื่อคุ้มครองข้อมูลส่วนบุคคล เทียบกับชื่อบนใบจริงได้')), form());
     if (ok) celebrate();
   } catch (e) {

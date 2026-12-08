@@ -1,5 +1,5 @@
 import { get, send, waitForCsrf } from './api.js';
-import { $, h, icon } from './ui.js';
+import { $, brandName, h, icon } from './ui.js';
 
 /** หมวด → [หน้า, ไอคอน, ชื่อ, สิทธิ์, คำค้นอื่น, hash] เรียงตามความถี่ที่ใช้ */
 export const GROUPS = [
@@ -21,6 +21,7 @@ export const GROUPS = [
   ]],
   ['ดูแลระบบ', [
     ['settings', 'gear-fill', 'ตั้งค่าระบบ', 'settings.manage', 'ความพร้อม สำรองข้อมูล backup'],
+    ['brand', 'palette-fill', 'แบรนด์', 'branding.manage', 'ชื่อเว็บ โลโก้ สี หน่วยงาน white label'],
     ['users', 'person-badge-fill', 'ผู้ใช้และสิทธิ์', 'users.manage', 'เจ้าหน้าที่ รหัสผ่าน admin role'],
     ['retention', 'trash3-fill', 'ลบข้อมูล (PDPA)', 'retention.manage', 'คำขอลบ ระยะเวลาเก็บ'],
     ['audit-logs', 'shield-lock-fill', 'บันทึกการใช้งาน', 'audit.view', 'audit log ประวัติ'],
@@ -154,7 +155,7 @@ export async function initAdmin(page) {
   const logout = async () => { remember(null); await send('POST', '/admin/auth/logout').catch(() => {}); location.replace('/admin/login.html'); };
   const main = h('main', { class: 'page' });
   document.body.append(
-    h('aside', { class: 'side' }, h('a', { class: 'logo', href: '/admin/dashboard.html' }, 'E-Training', h('img', { src: '/assets/images/leaf.svg', alt: '' })), sideNav(), quickNav(),
+    h('aside', { class: 'side' }, h('a', { class: 'logo', href: '/admin/dashboard.html' }, brandName(), h('img', { src: '/assets/images/leaf.svg', alt: '' })), sideNav(), quickNav(),
       h('div', { class: 'who' }, me.displayName, h('small', {}, me.role))),
     h('header', { class: 'top' }, h('h1', {}, item[2]), h('button', { class: 'kbtn', type: 'button', id: 'kbtn', 'aria-label': 'ค้นหาด่วน' }, icon('search'), h('span', {}, 'ค้นหาเมนูหรือผู้สมัคร'), h('kbd', {}, navigator.platform.startsWith('Mac') ? '⌘K' : 'Ctrl K')),
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'ออกจากระบบ', title: 'ออกจากระบบ', onclick: logout }, icon('box-arrow-right'))), main);

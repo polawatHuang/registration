@@ -14,6 +14,10 @@ export function h(tag, props = {}, ...children) {
 }
 export const icon = (name) => h('i', { class: `bi bi-${name}`, 'aria-hidden': 'true' });
 export const $ = (s, root = document) => root.querySelector(s);
+// เซิร์ฟเวอร์เติมชื่อแบรนด์ไว้ใน <meta name="application-name"> ทุกหน้า อ่านได้ทันทีโดยไม่ต้องรอ API
+const brandMeta = () => document.querySelector('meta[name="application-name"]');
+export const brandName = () => brandMeta()?.content || '';
+export const brandOrg = () => brandMeta()?.dataset.org || '';
 export const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 
 export function toast(message, type = 'ok') {

@@ -1,5 +1,5 @@
 import { api, get, send } from './api.js';
-import { busy, confirmDialog, fmtDateTime, h, icon, num, toast } from './ui.js';
+import { brandName, busy, confirmDialog, fmtDateTime, h, icon, num, toast } from './ui.js';
 import { celebrate, countUp } from './fx.js';
 import { can, empty, failed, formDialog, initAdmin, pager, skeleton, STATUS } from './admin.js';
 
@@ -12,7 +12,7 @@ const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = se
 
 function bubble(m) {
   const [a, b] = TONE[m.tone];
-  return h('div', { class: 'flexb', style: { '--a': a, '--b': b } }, h('header', {}, h('small', {}, 'E-Training'), h('strong', {}, m.heading)),
+  return h('div', { class: 'flexb', style: { '--a': a, '--b': b } }, h('header', {}, h('small', {}, brandName()), h('strong', {}, m.heading)),
     h('section', {}, m.body, m.step && h('div', { class: 'st' }, Array.from({ length: 9 }, (_, i) => h('i', { class: i + 1 < m.step ? 'd' : i + 1 === m.step ? 'n' : '' }))), m.rows?.length > 0 && h('dl', {}, m.rows.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])), m.footer && h('div', { class: 'ft' }, m.footer)),
     m.button && h('div', { class: 'fb' }, m.button.label));
 }

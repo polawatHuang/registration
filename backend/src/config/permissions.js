@@ -16,6 +16,7 @@ export const PERMISSIONS = {
   'audit.view': 'ดู Audit Logs',
   'settings.manage': 'ตั้งค่าเว็บไซต์',
   'integrations.manage': 'ตั้งค่า API key ของ LINE และ MiniMax',
+  'branding.manage': 'จัดการแบรนด์ (ชื่อ โลโก้ สี)',
 };
 export const ROLES = {
   super_admin: { name: 'Super Admin', permissions: Object.keys(PERMISSIONS) },

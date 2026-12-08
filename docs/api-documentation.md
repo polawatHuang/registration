@@ -4,7 +4,7 @@
 คำขอที่ใช้ cookie และไม่ใช่ GET ต้องส่ง `X-CSRF-Token` (จาก `/auth/session` หรือ `/admin/auth/me`)
 
 ## สาธารณะ
-`GET /health` · `GET /catalog/universities` · `GET /catalog/sessions?universityId=` · `GET /catalog/options` · `GET /catalog/site-info` · `GET /catalog/legal`
+`GET /health` · `GET /catalog/universities` · `GET /catalog/sessions?universityId=` · `GET /catalog/options` · `GET /catalog/site-info` · `GET /catalog/legal` · `GET /catalog/brand` (ชื่อเว็บ ชื่อเต็ม หน่วยงาน และรุ่นของแบรนด์)
 `POST /applications` (multipart: ช่องข้อมูล + `id_card`, `previous_certificate`, `payment_slip`, `portrait_photo`, ต้องมี `idempotencyKey` UUID)
 
 ## ผู้สมัคร
@@ -29,6 +29,7 @@
 | `GET /applications/export` | applicants.export |
 | `GET /catalog`, `POST/PUT/DELETE /catalog/{universities,options,sessions}` | catalog.manage |
 | `GET/PUT /settings`, `GET/PUT /legal` | settings.manage |
+| `GET/PUT /brand` (`{name, fullName, org}` ส่งเฉพาะช่องที่แก้ได้ GET คืน `values` และ `defaults`) | branding.manage (Super Admin) |
 | `GET/PUT /integrations`, `POST /integrations/test/:target` | integrations.manage (Super Admin, PUT ต้องยืนยันรหัสผ่าน) |
 | `GET/POST/PUT /users` | users.manage |
 | `GET /retention/{summary,due/:kind,requests,log}`, `POST /retention/purge`, `/retention/requests/:id/{decide,notice}`, `POST /applications/:id/hold` | retention.manage (Super Admin) |

@@ -30,6 +30,7 @@ api.get('/catalog/options', pub.options);
 api.get('/catalog/site-info', pub.siteInfo);
 api.get('/catalog/schedule', pub.schedule);
 api.get('/catalog/legal', pub.legal);
+api.get('/catalog/brand', pub.brand);
 
 api.get('/auth/session', loadApplicant, pub.session);
 api.post('/auth/logout', loadApplicant, pub.logout);
@@ -156,6 +157,8 @@ admin.post('/chat/:id/messages/:messageId/retry', chat.retry);
 admin.get('/chat/:id/messages/:messageId/media', chat.media);
 admin.post('/chat/:id/update', chat.update);
 admin.post('/chat/:id/suggest', chat.suggest);
+admin.get('/brand', can('branding.manage'), adm.getBrand);
+admin.put('/brand', can('branding.manage'), adm.saveBrand);
 admin.get('/legal', can('settings.manage'), adm.getLegalSettings);
 admin.put('/legal', can('settings.manage'), adm.saveLegalSettings);
 admin.get('/integrations', can('integrations.manage'), adm.getIntegrations);

@@ -1,6 +1,6 @@
 import { API_BASE } from './config.js';
 import { get, send } from './api.js';
-import { $, busy, confirmDialog, fmtDate, fmtDateTime, fmtRange, fmtTime, h, icon, num, toast } from './ui.js';
+import { $, brandName, busy, confirmDialog, fmtDate, fmtDateTime, fmtRange, fmtTime, h, icon, num, toast } from './ui.js';
 import { celebrate, floatingLeaves, parallax, tilt } from './fx.js';
 import { initShell, lineButton } from './shell.js';
 
@@ -55,7 +55,7 @@ async function savePdf(btn, a) {
 /** ไฟล์ปฏิทินสร้างในเครื่อง ไม่ส่งข้อมูลไปที่อื่น */
 function ics(a) {
   const t = (d) => new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, ''); const esc = (s) => String(s ?? '').replace(/[\;,]/g, '\\$&').replace(/\n/g, '\\n');
-  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//E-Training//TH', 'BEGIN:VEVENT', `UID:${a.applicationNo}@${location.hostname}`, `DTSTAMP:${t(Date.now())}`, `DTSTART:${t(a.startsAt)}`, `DTEND:${t(a.endsAt)}`, `SUMMARY:${esc(a.courseName)}`, `LOCATION:${esc(a.location ?? a.universityName)}`, 'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', 'DESCRIPTION:E-Training', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${esc(brandName())}//TH`, 'BEGIN:VEVENT', `UID:${a.applicationNo}@${location.hostname}`, `DTSTAMP:${t(Date.now())}`, `DTSTART:${t(a.startsAt)}`, `DTEND:${t(a.endsAt)}`, `SUMMARY:${esc(a.courseName)}`, `LOCATION:${esc(a.location ?? a.universityName)}`, 'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', `DESCRIPTION:${esc(brandName())}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const url = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); h('a', { href: url, download: 'e-training.ics' }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
@@ -97,7 +97,7 @@ async function qr() {
     try { d = await get(`/applications/me/${a.id}/qr`); } catch (e) { return blank('qr-code', 'เปิด QR ไม่ได้', e.message); }
     const img = h('img', { src: `${API_BASE}/applications/me/${a.id}/qr.svg?t=${Date.now()}`, alt: `QR ของ ${a.applicationNo}`, width: 260, height: 260 });
     const today = d.records.find((r) => r.day === new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10));
-    const card = h('section', { class: 'qrcard' }, h('header', {}, h('em', {}, 'E-Training'), h('span', {}, 'QR ประจำตัวผู้เข้าอบรม')), h('div', { class: 'qrbox' }, img), h('strong', {}, d.fullName), h('span', { class: 'qrno' }, d.applicationNo), h('p', {}, `${d.sessionName} · ${d.universityName}`), h('p', {}, when(d)),
+    const card = h('section', { class: 'qrcard' }, h('header', {}, h('em', {}, brandName()), h('span', {}, 'QR ประจำตัวผู้เข้าอบรม')), h('div', { class: 'qrbox' }, img), h('strong', {}, d.fullName), h('span', { class: 'qrno' }, d.applicationNo), h('p', {}, `${d.sessionName} · ${d.universityName}`), h('p', {}, when(d)),
       today && h('p', { class: 'qr-in' }, icon('check-circle-fill'), `เช็กอินวันนี้ ${fmtTime(today.checkInAt)} น.${today.checkOutAt ? ` · เช็กเอาต์ ${fmtTime(today.checkOutAt)} น.` : ''}`), h('small', {}, `ใช้ได้ถึง ${fmtDateTime(d.expiresAt)} · ห้ามส่งต่อให้ผู้อื่น`));
     tilt(card);
     return h('div', { class: 'qrwrap' }, card, h('div', { class: 'actions' }, h('button', { class: 'btn btn-green', type: 'button', onclick: () => fullQr(img.src, d) }, icon('arrows-fullscreen'), 'ขยายเต็มจอ'), h('button', { class: 'btn', type: 'button', onclick: async () => { if (!(await confirmDialog({ title: 'ออก QR ใหม่?', text: 'QR เดิมและภาพที่บันทึกไว้จะใช้ไม่ได้ทันที', confirm: 'ออกใหม่' }))) return; try { await send('POST', `/applications/me/${a.id}/qr/renew`); toast('ออก QR ใหม่แล้ว'); render(); } catch (e) { toast(e.message, 'error'); } } }, icon('arrow-repeat'), 'ออก QR ใหม่')));

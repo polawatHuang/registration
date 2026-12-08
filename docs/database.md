@@ -9,7 +9,7 @@ Migration อยู่ที่ `backend/database/migrations` รันด้ว
 | สมัคร | applicants, applications, application_documents, application_status_history, consents |
 | LINE | line_users, line_account_links, line_login_states, applicant_sessions |
 | เจ้าหน้าที่ | admin_users, roles, permissions, role_permissions, admin_sessions, admin_audit_logs, auth_attempts |
-| ระบบ | domain_events, legal_versions, notification_queue, notification_logs, notification_templates, notification_campaigns, admin_notification_prefs, admin_line_codes, chat_conversations, chat_messages, line_webhook_events, data_requests, purge_log, purge_files, email_queue, ai_knowledge, system_settings, job_locks, schema_migrations |
+| ระบบ | domain_events, legal_versions, notification_queue, notification_logs, notification_templates, notification_campaigns, admin_notification_prefs, admin_line_codes, chat_conversations, chat_messages, line_webhook_events, data_requests, purge_log, purge_files, email_queue, ai_knowledge, system_settings, brand_assets, job_locks, schema_migrations |
 
 ข้อบังคับหลัก: `uq_applications_person_session` (1 คน 1 รุ่น เว้นใบที่ยกเลิก/ไม่ผ่าน), `uq_applications_idem` (กันส่งซ้ำ), `uq_link_line`/`uq_link_applicant` (1 LINE ↔ 1 คน), ที่นั่งนับหลังล็อกแถวรุ่น
 
@@ -19,3 +19,8 @@ Migration อยู่ที่ `backend/database/migrations` รันด้ว
 `attended/passed/certified` เจ้าหน้าที่กดเองไม่ได้ มาจากระบบเช็กชื่อ/ใบประกาศในรอบ 4
 
 ทดสอบบน MySQL 8.4 แล้ว **ยังไม่ได้ทดสอบบน MariaDB** (เขียนให้เลี่ยง syntax เฉพาะเจ้า ต้องใช้ 10.2 ขึ้นไป)
+
+## แบรนด์ (014)
+- ค่าข้อความอยู่ใน `system_settings` key `brand_*` (`brand_name`, `brand_full_name`, `brand_org` …) ช่องที่ยังไม่มีแถวใช้ค่าตั้งต้นในโค้ด (`brandService.js`)
+- `brand_legacy` = `1` เมื่อ migrate บนระบบที่มี `applications` หรือ `training_sessions` อยู่แล้ว (ลูกค้าเจ้าเดิม ได้ค่าเดิม "E-Training") ส่วน `0` คือชุดติดตั้งใหม่ ได้ค่ากลาง
+- `brand_assets` เก็บภาพแบรนด์ (โลโก้ ไอคอน ภาพแชร์) เป็น MEDIUMBLOB หนึ่งแถวต่อ `kind` เพื่อให้ระบบสำรองข้อมูลพาไปด้วย

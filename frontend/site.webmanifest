@@ -1,6 +1,6 @@
 {
- "name": "E-Training ระบบการอบรมออนไลน์",
- "short_name": "E-Training",
+ "name": "{{brand.name}} {{brand.fullName}}",
+ "short_name": "{{brand.name}}",
  "lang": "th",
  "start_url": "/",
  "display": "standalone",

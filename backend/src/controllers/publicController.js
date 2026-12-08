@@ -5,6 +5,7 @@ import { runDue } from '../jobs/scheduler.js';
 import * as catalog from '../services/catalogService.js';
 import * as apps from '../services/applicationService.js';
 import { getLegal } from '../services/legalService.js';
+import { publicBrand } from '../services/brandService.js';
 import { lineLoginConfig } from '../services/integrationService.js';
 import { kick as notify } from '../services/notificationService.js';
 import { kick } from '../services/emailService.js';
@@ -36,6 +37,7 @@ export const universities = async (_req, res) => ok(res, await catalog.publicUni
 export const sessions = async (req, res) => ok(res, await catalog.publicSessions(parse(id, req.query.universityId)));
 export const options = async (_req, res) => ok(res, await catalog.publicOptions());
 export const legal = async (_req, res) => ok(res, await getLegal());
+export const brand = async (_req, res) => ok(res, await publicBrand());
 export async function withdrawConsent(req, res) {
   ok(res, await apps.withdrawSensitive(req.applicant, parse(id, req.params.id), req.ip), { message: 'ถอนความยินยอมแล้ว' });
   notify();

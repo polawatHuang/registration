@@ -44,7 +44,14 @@ describe('ความเร็วการโหลดหน้า', () => {
 });
 describe('SEO หน้าแรก', () => {
   test('meta, ภาพแชร์, ข้อมูลโครงสร้าง, sitemap และ robots สอดคล้องกัน', async () => {
-    const f = (p) => fs.readFile(path.join(ROOT, 'frontend', p), 'utf8');
+    // หน้าเว็บมี token แบรนด์ ตรวจผลหลังเติมค่าแบบเดียวกับที่เซิร์ฟเวอร์ส่งจริง
+    const { BRAND_TYPES, renderBrand } = await import('../src/utils/brandRender.js');
+    const brand = { name: 'E-Training', fullName: 'ระบบการอบรมออนไลน์', org: '' };
+    const f = async (p) => {
+      const out = renderBrand(await fs.readFile(path.join(ROOT, 'frontend', p), 'utf8'), BRAND_TYPES[path.extname(p)], brand, 'https://example.test');
+      assert.doesNotMatch(out, /\{\{\w+\.\w+\}\}/, `${p} มี token ที่ไม่รู้จัก`);
+      return out;
+    };
     const html = await f('index.html');
     const meta = (n) => html.match(new RegExp(`<meta (?:name|property)="${n}" content="([^"]+)"`))?.[1];
     assert.ok(html.match(/<title>(.+)<\/title>/)[1].length <= 70);
@@ -62,6 +69,10 @@ describe('SEO หน้าแรก', () => {
     for (const p of ['tracking.html', 'me.html', 'certificate.html', '404.html', 'admin/login.html', 'admin/dashboard.html']) assert.match(await f(p), /name="robots" content="noindex/, p);
     assert.equal((html.match(/<h1/g) ?? []).length, 1);
     JSON.parse(await f('site.webmanifest'));
+  });
+  test('ไม่มีชื่อโดเมนหรือชื่อแบรนด์ของลูกค้ารายใดเขียนตายในหน้าเว็บ', async () => {
+    const files = (await fs.readdir(path.join(ROOT, 'frontend'), { recursive: true })).filter((p) => /\.(html|js|xml|txt|webmanifest)$/.test(p) && !p.includes('vendor'));
+    for (const p of files) assert.doesNotMatch(await fs.readFile(path.join(ROOT, 'frontend', p), 'utf8'), /cipacmeeting|E-Training/, p);
   });
 });
 describe('งานเบื้องหลัง', () => {

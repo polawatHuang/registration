@@ -1,6 +1,6 @@
 import { get, send } from './api.js';
 import { API_BASE } from './config.js';
-import { $, confirmDialog, h, icon, toast } from './ui.js';
+import { $, brandName, brandOrg, confirmDialog, h, icon, toast } from './ui.js';
 
 const loginUrl = () => `${API_BASE}/auth/line/start?returnTo=${location.pathname.startsWith('/tracking') ? '/tracking.html' : location.pathname.startsWith('/me') ? '/me.html' : '/'}`;
 export const lineButton = (label = 'เข้าสู่ระบบด้วย LINE', cls = '') => h('a', { class: `btn btn-line ${cls}`, href: loginUrl() }, icon('line'), label);
@@ -26,7 +26,7 @@ function userMenu(session) {
 export async function initShell(active) {
   const slot = h('div', {});
   const link = (href, ic, label, key) => h('a', { href, 'aria-current': active === key ? 'page' : null, 'aria-label': label }, icon(ic), h('span', {}, label));
-  $('#topbar').append(h('a', { class: 'mini', href: '/' }, 'E-Training', h('img', { src: '/assets/images/leaf.svg', alt: '' })), h('nav', { class: 'topnav', 'aria-label': 'เมนูหลัก' }, link('/', 'pencil-square', 'สมัครอบรม', 'apply'), link('/tracking.html', 'search-heart', 'ติดตามสถานะ', 'track'), link('/me.html', 'person-badge', 'พื้นที่ของฉัน', 'me')), slot);
+  $('#topbar').append(h('a', { class: 'mini', href: '/' }, brandName(), h('img', { src: '/assets/images/leaf.svg', alt: '' })), h('nav', { class: 'topnav', 'aria-label': 'เมนูหลัก' }, link('/', 'pencil-square', 'สมัครอบรม', 'apply'), link('/tracking.html', 'search-heart', 'ติดตามสถานะ', 'track'), link('/me.html', 'person-badge', 'พื้นที่ของฉัน', 'me')), slot);
   const params = new URLSearchParams(location.search);
   if (params.has('line')) {
     const r = params.get('line');
@@ -44,6 +44,6 @@ export async function initShell(active) {
     site?.contact_email && h('a', { href: `mailto:${site.contact_email}` }, icon('envelope-fill'), ` ${site.contact_email}`),
     site?.contact_line_url && h('a', { href: site.contact_line_url, rel: 'noopener', target: '_blank' }, icon('line'), ' LINE ติดต่อเจ้าหน้าที่')),
   h('nav', { 'aria-label': 'ข้อกฎหมาย' }, h('a', { href: '/privacy.html' }, 'ประกาศความเป็นส่วนตัว'), h('a', { href: '/policy.html' }, 'เงื่อนไขการใช้งานและนโยบายเว็บไซต์'), h('a', { href: '/policy.html#cookies' }, 'คุกกี้'), h('a', { href: '/policy.html#copyright' }, 'ลิขสิทธิ์')),
-  h('p', { class: 'copy-line' }, `© ${year} ${site?.copyrightOwner ?? 'E-Training'} สงวนลิขสิทธิ์ตามพระราชบัญญัติลิขสิทธิ์ พ.ศ. 2537`)]);
+  h('p', { class: 'copy-line' }, `© ${year} ${brandOrg() || site?.copyrightOwner || brandName()} สงวนลิขสิทธิ์ตามพระราชบัญญัติลิขสิทธิ์ พ.ศ. 2537`)]);
   return { session, site };
 }

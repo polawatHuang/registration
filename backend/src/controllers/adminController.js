@@ -4,6 +4,7 @@ import * as apps from '../services/applicationService.js';
 import * as email from '../services/emailService.js';
 import * as integrations from '../services/integrationService.js';
 import * as legal from '../services/legalService.js';
+import * as brand from '../services/brandService.js';
 import { kick as notify } from '../services/notificationService.js';
 import { readiness } from '../services/readinessService.js';
 import { runBackup } from '../services/backupService.js';
@@ -93,6 +94,8 @@ export const saveSettings = (req, res) => saved(res, catalog.saveSettings(parse(
 export const system = async (_req, res) => ok(res, await readiness());
 export const backupNow = async (req, res) => { const b = await runBackup(actor(req)); ok(res, { name: b.name, bytes: b.bytes, rows: b.rows }, { message: 'สำรองแล้ว' }); };
 export const getSiteSettings = async (_req, res) => ok(res, await catalog.siteSettings());
+export const getBrand = async (_req, res) => ok(res, await brand.adminView());
+export const saveBrand = async (req, res) => ok(res, await brand.saveBrand(parse(s.brandSchema, req.body), actor(req)), { message: 'บันทึกแล้ว' });
 export const getLegalSettings = async (_req, res) => ok(res, await legal.getLegal());
 export const saveLegalSettings = async (req, res) => ok(res, await legal.saveLegal(parse(s.legalSchema, req.body), actor(req)), { message: 'บันทึกแล้ว' });
 export const retentionSummary = async (_req, res) => ok(res, await retention.summary());
