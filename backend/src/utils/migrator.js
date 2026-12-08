@@ -133,7 +133,8 @@ export async function migrationStatus() {
   };
 }
 
-/** ข้อมูลตั้งต้นที่ไม่ใช่ข้อมูลธุรกิจ: สิทธิ์ บทบาท และชื่อหลักสูตรตามแบบฟอร์ม (รันซ้ำได้) */
+/** ข้อมูลตั้งต้นที่ไม่ใช่ข้อมูลธุรกิจ: สิทธิ์และบทบาท (รันซ้ำได้)
+ * ไม่ใส่หลักสูตร เพราะชุดติดตั้งของลูกค้าใหม่ต้องไม่มีหลักสูตรของเจ้าเดิม ระบบเดิมยังมีหลักสูตรที่ใส่ไว้แล้ว */
 export async function seed() {
   for (const [key, name] of Object.entries(PERMISSIONS)) {
     await query('INSERT INTO permissions (permission_key, name) VALUES (:key, :name) ON DUPLICATE KEY UPDATE name = :name', { key, name });
@@ -144,7 +145,4 @@ export async function seed() {
     await query(`INSERT INTO role_permissions (role_id, permission_id)
       SELECT r.id, p.id FROM roles r JOIN permissions p ON p.permission_key IN (:perms) WHERE r.role_key = :key`, { key, perms: role.permissions });
   }
-  await query('INSERT IGNORE INTO courses (code, name) VALUES (:code, :name)', {
-    code: 'HAZ-SALES-CONTROLLER', name: 'หลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร',
-  });
 }

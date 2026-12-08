@@ -135,10 +135,12 @@ export async function startStack() {
   const server = await new Promise((r) => { const s = createApp().listen(port, '127.0.0.1', () => r(s)); });
   const base = `http://127.0.0.1:${port}`;
 
+  // ฐานข้อมูลใหม่ไม่มีหลักสูตรตั้งต้นแล้ว จึงสร้างหลักสูตรทดสอบเอง (ได้ id 1 ตามที่การทดสอบอื่นอ้าง)
+  const course = (await query("INSERT INTO courses (code, name) VALUES ('TEST-01', 'หลักสูตรทดสอบ')")).insertId;
   const uni = (await query("INSERT INTO universities (name) VALUES ('มหาวิทยาลัยทดสอบ')")).insertId;
   const option = (await query("INSERT INTO lookup_options (category, label) VALUES ('shop_duration', 'ทดสอบ')")).insertId;
   const newSession = async (capacity = null) => (await query(`INSERT INTO training_sessions (course_id, university_id, session_name, starts_at, ends_at, capacity, status)
-    VALUES (1, :uni, 'รุ่นทดสอบ', DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY), DATE_ADD(UTC_TIMESTAMP(), INTERVAL 31 DAY), :capacity, 'open')`, { uni, capacity })).insertId;
+    VALUES (:course, :uni, 'รุ่นทดสอบ', DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY), DATE_ADD(UTC_TIMESTAMP(), INTERVAL 31 DAY), :capacity, 'open')`, { course, uni, capacity })).insertId;
   const ctx = {};
   const refreshVersion = async () => { ctx.privacyVersion = (await (await fetch(`${base}/api/v1/catalog/site-info`)).json()).data.privacyVersion; };
   await refreshVersion();

@@ -313,6 +313,7 @@ describe('ความปลอดภัยฝั่งเจ้าหน้า�
     assert.equal((await admin.put(`${A}/settings`, { contact_line_url: 'javascript:alert(1)' })).status, 400);
     assert.equal((await admin.put(`${A}/settings`, { contact_phone: '02-000-0000' })).status, 200);
     assert.equal((await new Client(s.base).get('/api/v1/catalog/site-info')).body.data.contact_phone, '02-000-0000');
+    assert.equal((await new Client(s.base).get('/api/v1/catalog/site-info')).body.data.poweredBy, null, 'ไม่ตั้ง POWERED_BY_TEXT ต้องไม่แสดง');
     const body = { courseId: 1, universityId: s.uni, sessionName: 'รุ่นใหม่', startsAt: '2030-01-02T02:00:00Z', endsAt: '2030-01-01T02:00:00Z', capacity: 10, status: 'open' };
     assert.equal((await admin.post(`${A}/catalog/sessions`, body)).status, 400);
     assert.equal((await admin.post(`${A}/catalog/sessions`, { ...body, endsAt: '2030-01-03T02:00:00Z' })).status, 201);

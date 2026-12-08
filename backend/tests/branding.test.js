@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { Client, PNG, startStack } from './helpers.js';
 
+// ตั้งก่อนเริ่มระบบ เพราะ env อ่านครั้งเดียวตอนโหลด (แต่ละไฟล์ทดสอบเป็นโปรเซสแยก)
+process.env.POWERED_BY_TEXT = 'Powered by ผู้ขายระบบ';
+process.env.POWERED_BY_URL = 'https://vendor.example.com';
 let s;
 before(async () => { s = await startStack(); });
 after(() => s?.stop());
@@ -12,6 +15,44 @@ const page = async (p, headers = {}) => { const r = await fetch(s.base + p, { he
 // fetch ของ Node แนบ cache-control: no-cache เองเมื่อมี If-None-Match จึงต้องใช้ http ตรง ๆ แบบที่เบราว์เซอร์ส่งจริง
 const revalidate = (p, etag) => new Promise((resolve, reject) => { http.get(s.base + p, { headers: { 'if-none-match': etag } }, (r) => { r.resume(); resolve(r.statusCode); }).on('error', reject); });
 const ld = (html) => JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+
+describe('แบรนด์: ชุดติดตั้งของลูกค้าใหม่', () => {
+  // ต้องรันก่อนชุดอื่นในไฟล์นี้ ซึ่งจำลองระบบเดิมที่มีชื่อเจ้าเดิม
+  const LEFTOVER = /วัตถุอันตราย|cipacmeeting|E-Training/i;
+  test('ฐานข้อมูลใหม่หลัง migrate และ seed ซ้ำไม่มีหลักสูตร มหาวิทยาลัย หรือค่าตั้งค่าของเจ้าเดิม', async () => {
+    const { seed } = await import('../src/utils/migrator.js');
+    await seed();
+    const courses = await s.query("SELECT code, name FROM courses WHERE code <> 'TEST-01'");
+    assert.deepEqual(courses, [], 'ไม่มีหลักสูตรตั้งต้น');
+    const rows = [...await s.query('SELECT name v FROM courses'), ...await s.query('SELECT name v FROM universities'), ...await s.query('SELECT CONCAT(setting_key, \'=\', COALESCE(setting_value, \'\')) v FROM system_settings')];
+    for (const r of rows) assert.doesNotMatch(r.v, LEFTOVER, r.v);
+  });
+
+  test('หน้าความพร้อมเตือนเมื่อยังใช้แบรนด์ตั้งต้น และผ่านเมื่อตั้งชื่อกับภาพแล้ว', async () => {
+    const sa = await s.adminClient();
+    const brandItem = async () => (await sa.get('/api/v1/admin/system')).body.data.items.find((i) => i.key === 'brand');
+    let item = await brandItem();
+    assert.equal(item.level, 'recommended');
+    assert.equal(item.ok, false);
+    assert.equal(item.href, '/admin/brand.html');
+    assert.match(item.hint, /ชื่อเว็บตั้งต้น/);
+    await sa.put('/api/v1/admin/brand', { name: 'ศูนย์อบรมตัวอย่าง' });
+    item = await brandItem();
+    assert.equal(item.ok, false);
+    assert.match(item.hint, /โลโก้หรือไอคอน/);
+    assert.equal((await send(sa, 'icon-32', png(32, 32), 'i.png')).status, 200);
+    assert.equal((await brandItem()).ok, true);
+    await sa.request('DELETE', '/api/v1/admin/brand/assets/icon');
+    await sa.put('/api/v1/admin/brand', { name: 'ระบบรับสมัครอบรม' });
+  });
+
+  test('Powered by มาจาก .env เท่านั้น แก้จาก Admin ไม่ได้', async () => {
+    const site = (await (await fetch(`${s.base}/api/v1/catalog/site-info`)).json()).data;
+    assert.deepEqual(site.poweredBy, { text: 'Powered by ผู้ขายระบบ', url: 'https://vendor.example.com' });
+    const sa = await s.adminClient();
+    assert.equal((await sa.put('/api/v1/admin/brand', { poweredBy: 'x' })).status, 400, 'ไม่มีช่องแก้ใน Admin');
+  });
+});
 
 describe('แบรนด์: ชื่อเว็บ', () => {
   test('ชุดติดตั้งใหม่ได้ชื่อกลาง ระบบเดิมที่มีข้อมูลได้ชื่อเดิม และรัน migrate ซ้ำไม่ทับค่า', async () => {

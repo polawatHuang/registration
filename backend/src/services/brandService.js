@@ -85,6 +85,12 @@ export async function publicBrand() {
   return { name, fullName, org, courseName, aiName, logoUrl, leaf: Boolean(leaf), icon512, shareUrl, agri: Boolean(agriArt), version };
 }
 
+/** หน้าความพร้อม: ยังใช้ชื่อตั้งต้นหรือยังไม่มีภาพ แปลว่ายังไม่ได้ตั้งแบรนด์ของลูกค้า */
+export async function brandStatus() {
+  const { values, defaults, assets: list } = await load();
+  return { named: values.name !== defaults.name, image: list.some((a) => a.kind === 'logo' || a.kind.startsWith('icon-')) };
+}
+
 export async function adminView() {
   const { values, defaults, version, assets: list, img } = await load();
   return { values, defaults, version, assets: list, images: img };

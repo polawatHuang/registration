@@ -17,7 +17,7 @@ export const publicSessions = async (universityId) => (await repo.listOpenSessio
 export const publicSchedule = async () => (await repo.listOpenSessions()).map((s) => ({ id: s.id, name: s.session_name, courseName: s.course_name, universityName: s.university_name, startsAt: s.starts_at, endsAt: s.ends_at, location: s.location, mapUrl: s.map_url, seatsLeft: s.capacity === null ? null : Math.max(0, s.capacity - s.registered) }));
 export async function siteInfo() {
   const [s, legal, login, config] = await Promise.all([repo.getSettings(SETTING_KEYS), getLegal(), lineLoginConfig(), getConfig()]);
-  return { ...Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] || null])), privacyVersion: legal.version, legalApproved: legal.approved, copyrightOwner: legal.fields.copyright_owner, maxUploadMb: env.MAX_UPLOAD_MB, lineLoginEnabled: Boolean(login), liffId: login ? config.line_liff_id ?? null : null };
+  return { ...Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] || null])), privacyVersion: legal.version, legalApproved: legal.approved, copyrightOwner: legal.fields.copyright_owner, maxUploadMb: env.MAX_UPLOAD_MB, poweredBy: env.POWERED_BY_TEXT ? { text: env.POWERED_BY_TEXT, url: env.POWERED_BY_URL ?? null } : null, lineLoginEnabled: Boolean(login), liffId: login ? config.line_liff_id ?? null : null };
 }
 
 async function audited(action, entityType, actor, fn, metadata) {

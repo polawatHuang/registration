@@ -79,6 +79,7 @@ const [role] = await query("SELECT id FROM roles WHERE role_key = 'super_admin'"
 const password = crypto.randomBytes(12).toString('base64url');
 await createAdminUser({ username: 'dev', displayName: 'ผู้ดูแล (ทดสอบ)', password, roleId: role.id }, { adminId: null, ip: 'dev' });
 await fs.writeFile(path.join(local, 'dev-admin.txt'), `username: dev\npassword: ${password}\n`, { mode: 0o600 });
+await query("INSERT INTO courses (code, name) VALUES ('DEMO-01', 'หลักสูตรตัวอย่าง')");
 for (const name of ['มหาวิทยาลัยสาธิต ก (ตัวอย่าง)', 'มหาวิทยาลัยสาธิต ข (ตัวอย่าง)']) await query('INSERT INTO universities (name) VALUES (:name)', { name });
 for (const label of ['ตัวเลือกตัวอย่าง 1', 'ตัวเลือกตัวอย่าง 2']) await query("INSERT INTO lookup_options (category, label) VALUES ('shop_duration', :label)", { label });
 for (const [u, name, day, cap] of [[1, 'รุ่นตัวอย่าง 1', 20, 60], [1, 'รุ่นตัวอย่าง 2', 45, 3], [2, 'รุ่นตัวอย่าง 3', 30, null]]) {

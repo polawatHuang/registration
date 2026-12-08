@@ -12,6 +12,7 @@
 2. `npm test` ต้องผ่านทั้งหมด
 3. อ่าน `AGENTS.md`, [requirements](requirements.md), [GLOSSARY](GLOSSARY.md), [architecture](architecture.md)
 4. `npm run tickets:flow` ดูว่างานไหนเริ่มได้
+5. ขายให้ลูกค้ารายใหม่: ทำตาม [ติดตั้งให้ลูกค้าใหม่](new-customer.md) (ฐานข้อมูลแยก แบรนด์ตั้งจากหน้า Admin ไม่ต้องแก้โค้ด)
 
 ## การตัดสินใจสำคัญ
 ดู "การตัดสินใจสำคัญ" ใน [architecture](architecture.md) และหัวข้อการตัดสินใจใน `docs/changes/*/spec.md`

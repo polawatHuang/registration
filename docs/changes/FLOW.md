@@ -2,9 +2,9 @@
 
 > สร้างอัตโนมัติด้วย `npm run tickets:flow` อย่าแก้ไฟล์นี้เอง
 
-## white-label-branding · เสร็จ 6/8
+## white-label-branding · เสร็จ 7/8
 
-**Can start now:** 07 ติดตั้งให้ลูกค้าใหม่ได้โดยไม่มีชื่อเจ้าเดิม คู่มือ หน้าความพร้อม และ Powered by
+**Can start now:** 08 ตรวจทั้งระบบว่าไม่มีชื่อเจ้าเดิมหลงเหลือ และกันไม่ให้กลับมา
 
 | # | งาน | สถานะ | ต้องเสร็จก่อน | ไฟล์ |
 |---|---|---|---|---|
@@ -14,7 +14,7 @@
 | 04 | เลือกสีหลัก 2 สี พร้อมตรวจ contrast แล้วทั้งเว็บเปลี่ยนสี | ✓ done | 01 | [04-theme-colors.md](white-label-branding/issues/04-theme-colors.md) |
 | 05 | สวิตช์ปิดภาพประกอบธีมเกษตร | ✓ done | 01 | [05-agri-art-toggle.md](white-label-branding/issues/05-agri-art-toggle.md) |
 | 06 | แก้ข้อความหน้าแรก คำอธิบายสำหรับ Google และคำถามที่พบบ่อย | ✓ done | 01 | [06-homepage-text-faq.md](white-label-branding/issues/06-homepage-text-faq.md) |
-| 07 | ติดตั้งให้ลูกค้าใหม่ได้โดยไม่มีชื่อเจ้าเดิม คู่มือ หน้าความพร้อม และ Powered by | ○ todo | 01 | [07-new-customer-setup.md](white-label-branding/issues/07-new-customer-setup.md) |
+| 07 | ติดตั้งให้ลูกค้าใหม่ได้โดยไม่มีชื่อเจ้าเดิม คู่มือ หน้าความพร้อม และ Powered by | ✓ done | 01 | [07-new-customer-setup.md](white-label-branding/issues/07-new-customer-setup.md) |
 | 08 | ตรวจทั้งระบบว่าไม่มีชื่อเจ้าเดิมหลงเหลือ และกันไม่ให้กลับมา | ○ todo | 02, 03, 04, 05, 06, 07 | [08-no-leftover-brand-check.md](white-label-branding/issues/08-no-leftover-brand-check.md) |
 
 ```mermaid
@@ -25,7 +25,7 @@ flowchart LR
   t04["04 เลือกสีหลัก 2 สี พร้อมตรวจ contrast แล้วทั้งเว็บเปลี่ยนสี"]:::done
   t05["05 สวิตช์ปิดภาพประกอบธีมเกษตร"]:::done
   t06["06 แก้ข้อความหน้าแรก คำอธิบายสำหรับ Google และคำถามที่พบบ่อย"]:::done
-  t07["07 ติดตั้งให้ลูกค้าใหม่ได้โดยไม่มีชื่อเจ้าเดิม คู่มือ หน้าความพร้อม และ Powered by"]:::todo
+  t07["07 ติดตั้งให้ลูกค้าใหม่ได้โดยไม่มีชื่อเจ้าเดิม คู่มือ หน้าความพร้อม และ Powered by"]:::done
   t08["08 ตรวจทั้งระบบว่าไม่มีชื่อเจ้าเดิมหลงเหลือ และกันไม่ให้กลับมา"]:::todo
   t01 --> t02
   t01 --> t03

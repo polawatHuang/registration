@@ -50,6 +50,9 @@ const schema = z.object({
   LINE_AUTHORIZE_URL: z.url().default('https://access.line.me/oauth2/v2.1/authorize'),
   LINE_API_URL: z.url().default('https://api.line.me'),
   LINE_DATA_URL: z.url().default('https://api-data.line.me'),
+  // ผู้ขายระบบตั้งที่ไฟล์เท่านั้น ลูกค้าแก้จากหน้า Admin ไม่ได้
+  POWERED_BY_TEXT: z.string().trim().max(100).optional().transform((v) => v || undefined),
+  POWERED_BY_URL: z.union([z.literal(''), z.url({ protocol: /^https?$/ })]).optional().transform((v) => v || undefined),
   TIMEZONE: z.string().default('Asia/Bangkok'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
