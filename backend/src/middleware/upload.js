@@ -19,6 +19,12 @@ export const uploadSiteAsset = (req, res, next) => siteUpload(req, res, (err) =>
   if (err?.code === 'LIMIT_FILE_SIZE') return next(Object.assign(badRequest('INVALID_FILE', 'ภาพใหญ่เกินไป ลองภาพที่เล็กลง', [{ field: 'file', message: 'ภาพใหญ่เกินไป' }]), { status: 413 }));
   return next(err);
 });
+const docUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 2, fieldSize: 2000 }, defParamCharset: 'utf8' }).single('file');
+/** เอกสารดาวน์โหลดจำกัด 10 MB ต่อไฟล์ (ไม่ใช่ MAX_UPLOAD_MB ของเอกสารผู้สมัคร) */
+export const uploadSiteDocument = (req, res, next) => docUpload(req, res, (err) => {
+  if (err?.code === 'LIMIT_FILE_SIZE') return next(Object.assign(badRequest('INVALID_FILE', 'ไฟล์ใหญ่เกิน 10 MB กรุณาลดขนาดไฟล์แล้วลองใหม่', [{ field: 'file', message: 'ไฟล์ใหญ่เกิน 10 MB' }]), { status: 413 }));
+  return next(err);
+});
 /** ภาพแบรนด์จำกัด 2 MB ไม่ใช่ MAX_UPLOAD_MB ของเอกสารผู้สมัคร จึงแปลงข้อความเอง */
 export const uploadBrandAsset = (req, res, next) => brandUpload(req, res, (err) => {
   if (err?.code === 'LIMIT_FILE_SIZE') return next(Object.assign(badRequest('INVALID_FILE', 'ไฟล์ใหญ่เกิน 2 MB กรุณาย่อภาพแล้วลองใหม่', [{ field: 'file', message: 'ไฟล์ใหญ่เกิน 2 MB' }]), { status: 413 }));

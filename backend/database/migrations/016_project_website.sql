@@ -21,3 +21,18 @@ CREATE TABLE site_assets (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_site_assets_sha (sha256)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- เอกสารดาวน์โหลดสาธารณะ (PDF) เก็บในฐานข้อมูลเหตุผลเดียวกับภาพ จำกัด 10 ไฟล์ ไฟล์ละ 10 MB
+CREATE TABLE site_documents (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(120) NOT NULL,
+  filename VARCHAR(200) NOT NULL,
+  size_bytes INT UNSIGNED NOT NULL,
+  sha256 CHAR(64) NOT NULL,
+  data MEDIUMBLOB NOT NULL,
+  sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  created_by INT UNSIGNED NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_site_documents_order (sort_order, id),
+  CONSTRAINT fk_site_documents_admin FOREIGN KEY (created_by) REFERENCES admin_users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

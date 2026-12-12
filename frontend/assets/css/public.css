@@ -279,3 +279,8 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 .topics th,.topics td{padding:9px 12px;border-top:1px solid var(--lilac-4,#ddd);text-align:left;vertical-align:top}.topics .num{text-align:right;white-space:nowrap}
 .topics thead th{background:var(--lilac)}.topics tfoot th,.topics tfoot td{font-weight:700;background:var(--lilac)}
 .content-page .cta{text-align:center;margin:20px 0}
+.dl-bar{display:flex;justify-content:center;align-items:center;gap:8px;padding:8px 14px;background:var(--purple-deep);color:#fff;font-weight:600;text-decoration:none;font-size:.95rem}.dl-bar:hover{text-decoration:underline}
+.docs{list-style:none;margin:16px 0;padding:0;display:grid;gap:10px}
+.docs a{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;padding:14px 16px;border-radius:16px;background:#fff;box-shadow:var(--shadow-sm);text-decoration:none;color:inherit}
+.docs i{grid-row:span 2;font-size:1.8rem;color:#c0392b}.docs span{font-weight:600;color:var(--purple-deep);overflow-wrap:anywhere}.docs small{color:var(--muted,#6b6480)}
+.center{text-align:center}

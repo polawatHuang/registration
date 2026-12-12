@@ -48,7 +48,10 @@ export const CONTENT_PAGES = [
 /** หน้าเนื้อหาที่มีหมวดแสดงอย่างน้อย 1 หมวด หน้าอื่นไม่อยู่ในเมนู sitemap และเปิดตรงได้ 404 */
 export const livePages = (brand, site) => CONTENT_PAGES.filter((p) => pageSections(brand, site, p.key) !== '');
 const siteMenu = (brand, site) => [{ path: '/', label: 'หน้าแรก' }, ...livePages(brand, site)];
-const siteHeader = (brand, current, site) => `<header class="site-head"><a class="mini" href="/" aria-label="หน้าแรก ${html(brand.name)}">${brandMark(brand)}</a>`
+// แถบดาวน์โหลดแสดงเมื่อมีเอกสารอย่างน้อย 1 ไฟล์ ไม่มีไฟล์ไม่มีแถบ (และ /downloads.html เป็น 404)
+const dlBar = (site, current) => (site?.documents?.length && current !== '/downloads.html'
+  ? '<a class="dl-bar" href="/downloads.html"><i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i> ดาวน์โหลดเอกสารการอบรม</a>' : '');
+const siteHeader = (brand, current, site) => `${dlBar(site, current)}<header class="site-head"><a class="mini" href="/" aria-label="หน้าแรก ${html(brand.name)}">${brandMark(brand)}</a>`
   + `<nav class="site-nav" id="siteNav" aria-label="เมนูหลัก">${siteMenu(brand, site).map((m) => `<a href="${m.path}"${m.path === current ? ' aria-current="page"' : ''}>${html(m.label)}</a>`).join('')}</nav>`
   + '<div class="head-actions"><a class="btn btn-login" id="loginBtn" href="/me.html"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> เข้าสู่ระบบ</a>'
   + '<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="siteNav"><i class="bi bi-list" aria-hidden="true"></i><span class="sr">เมนู</span></button></div></header>';
@@ -108,6 +111,10 @@ const homeSessions = (home) => {
   if (x && !x.visible) return '';
   return `<section aria-labelledby="openTitle" id="openBox"><h2 id="openTitle">${html(x?.title || 'รุ่นที่เปิดรับสมัคร')}</h2>${x?.fee ? `<p class="fee pl">${html(x.fee)}</p>` : ''}<p class="muted" id="openEmpty">ยังไม่เปิดรับสมัคร ติดตามได้ทาง LINE</p><div id="openList" class="open-list"></div></section>`;
 };
+// ---------- เอกสารดาวน์โหลด ----------
+const size = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(0.1, n / 1024).toFixed(1)} KB`);
+const downloadList = (site) => `<ul class="docs">${(site?.documents ?? []).map((d) => `<li><a href="/site/docs/${d.id}" download><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span>${html(d.title)}</span><small>PDF · ${size(d.sizeBytes)}</small></a></li>`).join('')}</ul>`;
+
 // ---------- หน้าเนื้อหา (รู้จักมูลนิธิ หลักสูตร ขั้นตอน เครือข่าย) ----------
 // แต่ละหมวดคือรายการช่องที่แสดงตามลำดับ หัวข้อหมวดเป็น h2 หมวดที่ไม่มีเนื้อหานอกจากหัวข้อไม่แสดง (ไม่มีหัวข้อค้าง)
 const P = (v, cls = 'pl') => (v ? `<p class="${cls}">${html(v)}</p>` : '');
@@ -171,6 +178,7 @@ const pageValue = (brand, site, path, key) => {
   const pg = pageOf(site, path);
   const content = CONTENT_PAGES.find((p) => p.path === path);
   if (key === 'title' && content) return content.label;
+  if (key === 'title' && path === '/downloads.html') return 'เอกสารดาวน์โหลด';
   if (key === 'title') return pg?.sections.hero?.title || brand.heroTitle;
   if (key === 'description') return pg?.seo || brand.seoDescription;
   return undefined;
@@ -187,6 +195,7 @@ export function renderBrand(text, type, brand, appUrl, { path = '', site } = {})
     if (scope === 'html' && type === 'html' && key === 'partners') return partners(brand);
     if (scope === 'html' && type === 'html' && key === 'heroText') return heroText(brand);
     if (scope === 'html' && type === 'html' && key === 'faq') return faqHere(brand, site, path) ? faq(brand) : '';
+    if (scope === 'html' && type === 'html' && key === 'downloadList') return downloadList(site);
     if (scope === 'html' && type === 'html' && key === 'pageSections') return pageSections(brand, site, PAGE_OF[path]);
     if (scope === 'html' && type === 'xml' && key === 'sitemapPages') return livePages(brand, site).map((p) => `<url><loc>${html(appUrl + p.path)}</loc></url>`).join('\n  ');
     if (scope === 'html' && type === 'html' && key === 'siteHeader') return siteHeader(brand, path, site);

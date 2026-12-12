@@ -87,7 +87,7 @@ describe('ไม่มีชื่อเจ้าเดิมหลงเหล�
     const pages = (await fs.readdir(path.join(ROOT, 'frontend'), { recursive: true })).map((p) => p.split(path.sep).join('/')).filter((p) => /\.(html|webmanifest|xml|txt)$/.test(p) && !p.includes('vendor'));
     assert.ok(pages.includes('index.html') && pages.includes('admin/brand.html'));
     // หน้าเนื้อหาของเว็บไซต์โครงการไม่มีเนื้อหาในชุดติดตั้งใหม่ จึงตอบ 404 (หน้า 404 ก็ต้องไม่มีชื่อเจ้าเดิม)
-    const empty = ['about.html', 'course.html', 'steps.html', 'network.html'];
+    const empty = ['about.html', 'course.html', 'steps.html', 'network.html', 'downloads.html'];
     for (const p of pages) {
       const r = await fetch(`${s.base}/${p}`);
       assert.equal(r.status, empty.includes(p) ? 404 : 200, p);

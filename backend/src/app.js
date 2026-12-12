@@ -10,6 +10,7 @@ import { api } from './routes/index.js';
 import { brandPages, sendBrandPage } from './middleware/brandHtml.js';
 import { assetFile, themeStylesheet } from './services/brandService.js';
 import { assetFile as siteAssetFile } from './services/siteService.js';
+import { documentFile, downloadName } from './services/siteDocumentService.js';
 
 export function createApp() {
   const app = express();
@@ -48,6 +49,14 @@ export function createApp() {
       const a = m && await assetFile(m[1], m[2]);
       if (!a) return next();
       res.set({ 'Content-Type': a.mime, 'Cache-Control': 'public, max-age=31536000, immutable' }).send(a.data);
+    } catch (err) { next(err); }
+  });
+  // เอกสารดาวน์โหลดสาธารณะ ชื่อไฟล์ภาษาไทยส่งแบบ RFC 5987 (filename*) และมีชื่อ ASCII สำรองให้เบราว์เซอร์เก่า
+  app.get('/site/docs/:id', async (req, res, next) => {
+    try {
+      const d = await documentFile(req.params.id);
+      if (!d) return next();
+      res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="document.pdf"; filename*=UTF-8''${encodeURIComponent(downloadName(d.title))}`, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' }).send(d.data);
     } catch (err) { next(err); }
   });
   // ภาพเนื้อหาเว็บ ชื่อไฟล์คือ hash ของเนื้อหา แคชถาวรได้แบบเดียวกับภาพแบรนด์

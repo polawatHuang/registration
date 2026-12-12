@@ -25,6 +25,7 @@ async function page(file, type, name) {
 export async function sendBrandPage(req, res, name, status = 200) {
   // หน้าเนื้อหาที่ยังไม่มีหมวดแสดง (ชุดติดตั้งใหม่) ตอบ 404 ไม่ให้เห็นหน้าว่างหรือไฟล์ต้นแบบที่ยังมี token
   const at = pagePath(name);
+  if (at === '/downloads.html' && !(await getSite()).documents.length) return sendBrandPage(req, res, '404.html', 404);
   if (CONTENT_PAGES.some((p) => p.path === at)) {
     const [brand, site] = await Promise.all([getBrand(), getSite()]);
     if (!livePages(brand, site).some((p) => p.path === at)) return sendBrandPage(req, res, '404.html', 404);

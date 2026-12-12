@@ -2,9 +2,9 @@
 
 > สร้างอัตโนมัติด้วย `npm run tickets:flow` อย่าแก้ไฟล์นี้เอง
 
-## project-website · เสร็จ 5/8
+## project-website · เสร็จ 6/8
 
-**Can start now:** 06 เอกสารดาวน์โหลดการอบรม · 07 ใช้ได้ทั้งโดเมนเก่าและโดเมนใหม่ (canonical และ LINE Login ตามโดเมน)
+**Can start now:** 07 ใช้ได้ทั้งโดเมนเก่าและโดเมนใหม่ (canonical และ LINE Login ตามโดเมน) · 08 ระบบเดิมได้เนื้อหาและภาพตามเอกสารลูกค้าตอนอัปเดต
 
 | # | งาน | สถานะ | ต้องเสร็จก่อน | ไฟล์ |
 |---|---|---|---|---|
@@ -13,7 +13,7 @@
 | 03 | อัปโหลดภาพเนื้อหาเว็บและแบนเนอร์สลับภาพหน้าแรก | ✓ done | 02 | [03-images-and-banner.md](project-website/issues/03-images-and-banner.md) |
 | 04 | หน้ารู้จักมูลนิธิ และหน้าเครือข่ายการจัดอบรม | ✓ done | 03 | [04-about-and-network-pages.md](project-website/issues/04-about-and-network-pages.md) |
 | 05 | หน้าหลักสูตรอบรม และหน้าขั้นตอนการสมัคร (ย้ายคำถามที่พบบ่อยมาที่นี่) | ✓ done | 03 | [05-course-and-steps-pages.md](project-website/issues/05-course-and-steps-pages.md) |
-| 06 | เอกสารดาวน์โหลดการอบรม | ○ todo | 01 | [06-download-documents.md](project-website/issues/06-download-documents.md) |
+| 06 | เอกสารดาวน์โหลดการอบรม | ✓ done | 01 | [06-download-documents.md](project-website/issues/06-download-documents.md) |
 | 07 | ใช้ได้ทั้งโดเมนเก่าและโดเมนใหม่ (canonical และ LINE Login ตามโดเมน) | ○ todo | — | [07-two-domains.md](project-website/issues/07-two-domains.md) |
 | 08 | ระบบเดิมได้เนื้อหาและภาพตามเอกสารลูกค้าตอนอัปเดต | ○ todo | 04, 05, 06 | [08-legacy-content-and-images.md](project-website/issues/08-legacy-content-and-images.md) |
 
@@ -24,7 +24,7 @@ flowchart LR
   t03["03 อัปโหลดภาพเนื้อหาเว็บและแบนเนอร์สลับภาพหน้าแรก"]:::done
   t04["04 หน้ารู้จักมูลนิธิ และหน้าเครือข่ายการจัดอบรม"]:::done
   t05["05 หน้าหลักสูตรอบรม และหน้าขั้นตอนการสมัคร (ย้ายคำถามที่พบบ่อยมาที่นี่)"]:::done
-  t06["06 เอกสารดาวน์โหลดการอบรม"]:::todo
+  t06["06 เอกสารดาวน์โหลดการอบรม"]:::done
   t07["07 ใช้ได้ทั้งโดเมนเก่าและโดเมนใหม่ (canonical และ LINE Login ตามโดเมน)"]:::todo
   t08["08 ระบบเดิมได้เนื้อหาและภาพตามเอกสารลูกค้าตอนอัปเดต"]:::todo
   t01 --> t02

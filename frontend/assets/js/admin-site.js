@@ -1,6 +1,6 @@
 import { get, send, upload } from './api.js';
 import { resizeImage } from './image-resize.js';
-import { busy, h, icon, toast } from './ui.js';
+import { busy, confirmDialog, h, icon, num, toast } from './ui.js';
 import { failed, initAdmin, skeleton } from './admin.js';
 
 const main = await initAdmin('site');
@@ -46,7 +46,51 @@ const PAGES = {
     { key: 'footer', label: 'ชื่อและที่อยู่หน่วยงาน', fields: [['org', 'ชื่อหน่วยงาน', 200, 'แสดงท้ายทุกหน้าของผู้สมัคร'], ['address', 'ที่อยู่', 600, 'ขึ้นบรรทัดใหม่ได้ (LINE และอีเมลใช้ช่องทางติดต่อในหน้าตั้งค่าระบบ)', { area: true }]] },
   ] },
 };
-let current = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
+// แท็บเอกสารดาวน์โหลดไม่ใช่หน้าเนื้อหา (ไฟล์แยกตาราง มี API ของตัวเอง) แต่อยู่ในหน้าเดียวกันให้หาเจอง่าย
+const TABS = { ...Object.fromEntries(Object.entries(PAGES).map(([k, p]) => [k, p.label])), docs: 'เอกสารดาวน์โหลด' };
+let current = TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
+const tabBar = () => h('div', { class: 'tabs', role: 'tablist' }, Object.entries(TABS).map(([k, label]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(k === current), onclick: () => { if (k !== current) { current = k; history.replaceState(null, '', `#${k}`); load(); } } }, label)));
+
+// ---------- เอกสารดาวน์โหลด ----------
+const MAX_DOCS = 10;
+const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${num(Math.max(1, Math.round(n / 1024)))} KB`);
+function docsView(list) {
+  const done = (msg) => (next) => { toast(msg); renderDocs(next); };
+  const fail = (err) => toast(err.message, 'error');
+  const title = h('input', { class: 'input', maxlength: 120, placeholder: 'ว่าง = ใช้ชื่อไฟล์', autocomplete: 'off' });
+  const pick = h('label', { class: 'btn btn-green' }, icon('upload'), 'เลือกไฟล์ PDF และอัปโหลด');
+  const file = h('input', { type: 'file', accept: 'application/pdf,.pdf', class: 'sr', disabled: list.length >= MAX_DOCS });
+  pick.prepend(file);
+  pick.classList.toggle('is-disabled', list.length >= MAX_DOCS);
+  file.onchange = () => { const f = file.files[0]; file.value = ''; if (!f) return; busy(pick, async () => {
+    if (f.size > 10 * 1048576) { toast('ไฟล์ใหญ่เกิน 10 MB กรุณาลดขนาดไฟล์แล้วลองใหม่', 'error'); return; }
+    const fd = new FormData(); fd.append('title', title.value.trim()); fd.append('file', f, f.name);
+    try { await upload('/admin/site/documents', fd); toast('อัปโหลดเอกสารแล้ว'); renderDocs(await get('/admin/site/documents')); } catch (err) { fail(err); }
+  }); };
+  const order = (ids, btn) => busy(btn, () => send('PUT', '/admin/site/documents/order', { ids }).then(done('บันทึกลำดับแล้ว'), fail));
+  const rows = list.map((d, i) => {
+    const name = h('input', { class: 'input', maxlength: 120, value: d.title, 'aria-label': `ชื่อที่แสดงของไฟล์ที่ ${i + 1}` });
+    const btn = (ic, label, fn, off) => h('button', { class: 'btn btn-sm', type: 'button', title: label, 'aria-label': `${label} ${d.title}`, disabled: off, onclick: fn }, icon(ic));
+    const swap = (to) => (e) => { const ids = list.map((x) => x.id); [ids[i], ids[to]] = [ids[to], ids[i]]; order(ids, e.currentTarget); };
+    return h('div', { class: 'fld wide', style: { padding: '12px', border: '1px solid var(--lilac-4)', 'border-radius': '14px' } },
+      h('span', {}, `ไฟล์ที่ ${i + 1} · ${kb(d.sizeBytes)} · `, h('a', { href: `/site/docs/${d.id}` }, 'ดาวน์โหลด')), name,
+      h('div', { class: 'bar-actions' },
+        h('button', { class: 'btn btn-sm btn-green', type: 'button', onclick: (e) => busy(e.currentTarget, () => send('PATCH', `/admin/site/documents/${d.id}`, { title: name.value.trim() }).then(done('บันทึกชื่อแล้ว'), fail)) }, icon('check2'), 'บันทึกชื่อ'),
+        btn('arrow-up', 'เลื่อนขึ้น', swap(i - 1), i === 0), btn('arrow-down', 'เลื่อนลง', swap(i + 1), i === list.length - 1),
+        btn('trash3', 'ลบ', async (e) => {
+          const b = e.currentTarget;
+          if (await confirmDialog({ title: `ลบ "${d.title}"?`, text: 'ลิงก์ดาวน์โหลดเดิมจะใช้ไม่ได้', confirm: 'ลบ', danger: true })) busy(b, () => send('DELETE', `/admin/site/documents/${d.id}`).then(done('ลบเอกสารแล้ว'), fail));
+        })));
+  });
+  return h('div', {}, tabBar(),
+    h('section', { class: 'box' },
+      h('p', { class: 'legal-warn', role: 'note' }, icon('exclamation-triangle-fill'), h('span', {}, 'ไฟล์นี้ทุกคนโหลดได้ ห้ามใส่ข้อมูลส่วนบุคคลของผู้สมัคร')),
+      h('p', { class: 'muted', style: { margin: '10px 0' } }, `รับเฉพาะ PDF ไฟล์ละไม่เกิน 10 MB ได้สูงสุด ${MAX_DOCS} ไฟล์ (ตอนนี้ ${list.length}) เมื่อมีไฟล์ ทุกหน้ามีแถบ "ดาวน์โหลดเอกสารการอบรม" ด้านบน`),
+      h('div', { class: 'fgrid' }, h('label', { class: 'fld wide' }, h('span', {}, 'ชื่อที่แสดง'), title, h('small', { class: 'muted' }, 'ไม่เกิน 120 ตัวอักษร ผู้ใช้ได้ไฟล์ชื่อนี้'))),
+      h('div', { class: 'bar-actions', style: { 'margin-top': '10px' } }, pick, list.length ? h('a', { class: 'btn btn-sm', href: '/downloads.html', target: '_blank', rel: 'noopener' }, icon('box-arrow-up-right'), 'ดูหน้านี้') : '')),
+    h('section', { class: 'box', style: { 'margin-top': '16px' } }, h('h2', {}, 'ไฟล์ตามลำดับที่แสดง'), list.length ? h('div', { style: { display: 'grid', gap: '12px' } }, rows) : h('p', { class: 'muted' }, 'ยังไม่มีเอกสาร')));
+}
+function renderDocs(list) { main.replaceChildren(docsView(list)); }
 
 /** ย่อภาพในเบราว์เซอร์แล้วอัปโหลด คืน { file } ที่ใช้ใส่ในเนื้อหา */
 async function sendImage(f, kind) {
@@ -145,7 +189,7 @@ function view(d) {
   const data = structuredClone(d.content);
   const errs = {};
   const save = h('button', { class: 'btn btn-green', type: 'submit' }, icon('check2'), 'บันทึก');
-  const tabs = h('div', { class: 'tabs', role: 'tablist' }, Object.entries(PAGES).map(([k, p]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(k === current), onclick: () => { if (k !== current) { current = k; history.replaceState(null, '', `#${k}`); load(); } } }, p.label)));
+  const tabs = tabBar();
   const seo = page.seo && h('section', { class: 'box', style: { 'margin-top': '16px' } }, h('h2', {}, 'คำอธิบายสำหรับ Google'), h('div', { class: 'fgrid' }, input(data, ['seo', 'คำอธิบาย', 160, 'แสดงใต้ชื่อเว็บในผลค้นหาและตอนแชร์ลิงก์ ว่าง = ใช้คำอธิบายจากหน้าแบรนด์'], 'seo', errs)));
   return h('form', { novalidate: true, onsubmit: (e) => { e.preventDefault(); busy(save, async () => {
     for (const x of Object.values(errs)) x.textContent = '';
@@ -168,6 +212,9 @@ function view(d) {
 function render(d) { main.replaceChildren(view(d)); }
 async function load() {
   main.replaceChildren(...skeleton(3));
-  try { render(await get(`/admin/site/pages/${current}`)); } catch (err) { main.replaceChildren(failed(err, load)); }
+  try {
+    if (current === 'docs') renderDocs(await get('/admin/site/documents'));
+    else render(await get(`/admin/site/pages/${current}`));
+  } catch (err) { main.replaceChildren(failed(err, load)); }
 }
 load();

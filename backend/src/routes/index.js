@@ -9,7 +9,7 @@ import { apiLimiter, authLimiter, chatLimiter, checkOrigin, lineLimiter, submitL
 import * as ai from '../controllers/aiController.js';
 import * as lineAdmin from '../controllers/lineController.js';
 import * as att from '../controllers/attendanceController.js';
-import { uploadBrandAsset, uploadCertImage, uploadDocuments, uploadKnowledge, uploadRichMenu, uploadSiteAsset } from '../middleware/upload.js';
+import { uploadBrandAsset, uploadCertImage, uploadDocuments, uploadKnowledge, uploadRichMenu, uploadSiteAsset, uploadSiteDocument } from '../middleware/upload.js';
 import { apiNotFound } from '../middleware/errorHandler.js';
 
 export const api = Router();
@@ -160,6 +160,11 @@ admin.post('/chat/:id/suggest', chat.suggest);
 admin.get('/site/pages/:key', can('site.manage'), adm.getSitePage);
 admin.put('/site/pages/:key', can('site.manage'), adm.saveSitePage);
 admin.post('/site/assets', can('site.manage'), uploadSiteAsset, adm.saveSiteAsset);
+admin.get('/site/documents', can('site.manage'), adm.listSiteDocuments);
+admin.post('/site/documents', can('site.manage'), uploadSiteDocument, adm.createSiteDocument);
+admin.put('/site/documents/order', can('site.manage'), adm.orderSiteDocuments);
+admin.patch('/site/documents/:id', can('site.manage'), adm.renameSiteDocument);
+admin.delete('/site/documents/:id', can('site.manage'), adm.deleteSiteDocument);
 admin.get('/brand', can('branding.manage'), adm.getBrand);
 admin.put('/brand', can('branding.manage'), adm.saveBrand);
 admin.post('/brand/assets/:kind', can('branding.manage'), uploadBrandAsset, adm.saveBrandAsset);

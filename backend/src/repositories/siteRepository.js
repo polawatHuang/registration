@@ -16,3 +16,13 @@ export const findAssetByPrefix = async (prefix) => (await query('SELECT sha256, 
 export const insertAsset = (a, conn) => query(`INSERT INTO site_assets (sha256, mime, width, height, data) VALUES (:sha256, :mime, :width, :height, :data)
   ON DUPLICATE KEY UPDATE created_at = CURRENT_TIMESTAMP`, a, conn);
 export const deleteAssets = async (shas, conn) => (shas.length ? (await query('DELETE FROM site_assets WHERE sha256 IN (:shas)', { shas }, conn)).affectedRows : 0);
+
+// ---------- เอกสารดาวน์โหลด ----------
+/** รายการไม่รวมเนื้อไฟล์ เรียงตามที่ Admin ตั้ง */
+export const listDocuments = (conn) => query('SELECT id, title, filename, size_bytes, sort_order, created_at FROM site_documents ORDER BY sort_order, id', {}, conn);
+export const findDocument = async (id) => (await query('SELECT id, title, size_bytes, data FROM site_documents WHERE id = :id', { id }))[0] ?? null;
+export const insertDocument = async (d, conn) => (await query(`INSERT INTO site_documents (title, filename, size_bytes, sha256, data, sort_order, created_by)
+  SELECT :title, :filename, :size, :sha256, :data, COALESCE(MAX(sort_order), 0) + 1, :adminId FROM site_documents`, d, conn)).insertId;
+export const updateDocumentTitle = async (id, title, conn) => (await query('UPDATE site_documents SET title = :title WHERE id = :id', { id, title }, conn)).affectedRows;
+export const setDocumentOrder = (id, order, conn) => query('UPDATE site_documents SET sort_order = :order WHERE id = :id', { id, order }, conn);
+export const deleteDocument = async (id, conn) => (await query('DELETE FROM site_documents WHERE id = :id', { id }, conn)).affectedRows;

@@ -30,6 +30,7 @@
 | `GET /catalog`, `POST/PUT/DELETE /catalog/{universities,options,sessions}` | catalog.manage |
 | `GET/PUT /settings`, `GET/PUT /legal` | settings.manage |
 | `GET/PUT /site/pages/:key` (key = `home`, `about`, `course`, `steps`, `network`, `footer`; ชั่วโมงในตารางหลักสูตรเป็นตัวเลข 0–99 ทศนิยม 1 ตำแหน่ง · `steps` › `faq.items` (≤20, q ≤200, a ≤1,000) เก็บที่ `brand_faq_json` GET คืนคำถามปัจจุบันให้; PUT `{revision, content}` content ตามโครงใน `utils/siteSchemas.js` ข้อความทุกช่องเป็นตัวอักษรธรรมดา revision ไม่ตรงได้ 409 `STALE_REVISION` หน้าไม่มีได้ 404 ภาพ `{file, alt}` ต้องอัปโหลดแล้วและมี alt) | `site.manage` |
+| `GET/POST /site/documents` (POST multipart `file` PDF ≤ 10 MB ตรวจ `%PDF-` + `title` ≤ 120 ว่าง = ชื่อไฟล์ ได้สูงสุด 10 ไฟล์ ตอบ 201) · `PATCH /site/documents/:id` `{title}` · `DELETE /site/documents/:id` · `PUT /site/documents/order` `{ids}` (ต้องครบทุกไฟล์) ทุกการกระทำลง Audit `site.document.*` | `site.manage` |
 | `POST /site/assets` (multipart `file` PNG/JPG/WebP ≤ 2 MB กว้าง ≤ 2000px ตรวจจาก header เกินได้ "ภาพใหญ่เกินไป ลองภาพที่เล็กลง" ตอบ 201 `{file, url, width, height}` ภาพเดิมซ้ำได้ file เดิม หน้า Admin ย่อเป็น WebP ให้ก่อนส่ง) | `site.manage` |
 | `GET/PUT /brand` (`{name, fullName, org, courseName, aiName, logoBuiltin, colorPrimary, colorSecondary, agriArt, seoDescription}` seoDescription ≤ 160 ข้อความเป็นตัวอักษรธรรมดา · ไม่รับ/ไม่คืน `heroTitle` `heroText` `faq` แล้ว (แก้ที่ `/site/pages`) · สีต้องเป็น #rrggbb และตัวอักษรขาวบนสีต้องได้ contrast ≥ 4.5:1 ส่งเฉพาะช่องที่แก้ได้ GET คืน `values` และ `defaults`) | branding.manage (Super Admin) |
 | `POST /brand/assets/:kind` (multipart `file`; kind = `logo`, `share`, `icon-32`, `icon-180`, `icon-192`, `icon-512`; PNG/JPG/WebP ≤ 2 MB ตรวจขนาดภาพ ไอคอนต้องเป็น PNG), `DELETE /brand/assets/:kind` (`icon` ลบทุกขนาด) | branding.manage |
@@ -87,3 +88,4 @@
 
 ## ภาพเนื้อหาเว็บ (นอก `/api`)
 `GET /site/<sha8>.<webp|png|jpg>` ภาพที่ Admin อัปโหลดในหน้าเนื้อหาเว็บ แคช 1 ปี (`immutable`) ไม่มีหรือนามสกุลไม่ตรงชนิดจริงได้ 404
+`GET /site/docs/<id>` เอกสารดาวน์โหลด `application/pdf` + `Content-Disposition: attachment` ชื่อไฟล์ = ชื่อที่แสดง (`filename*` UTF-8) ไม่มีได้ 404 · หน้า `/downloads.html` ได้ 404 เมื่อไม่มีเอกสาร
