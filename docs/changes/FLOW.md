@@ -2,6 +2,44 @@
 
 > สร้างอัตโนมัติด้วย `npm run tickets:flow` อย่าแก้ไฟล์นี้เอง
 
+## project-website · เสร็จ 0/8
+
+**Can start now:** 01 ย้ายฟอร์มไป /apply.html และใช้เมนูบน/ท้ายเว็บชุดเดียวทุกหน้า · 07 ใช้ได้ทั้งโดเมนเก่าและโดเมนใหม่ (canonical และ LINE Login ตามโดเมน)
+
+| # | งาน | สถานะ | ต้องเสร็จก่อน | ไฟล์ |
+|---|---|---|---|---|
+| 01 | ย้ายฟอร์มไป /apply.html และใช้เมนูบน/ท้ายเว็บชุดเดียวทุกหน้า | ○ todo | — | [01-apply-page-and-site-menu.md](project-website/issues/01-apply-page-and-site-menu.md) |
+| 02 | Admin แก้เนื้อหาหน้าแรกและท้ายเว็บได้ (สิทธิ์จัดการเนื้อหาเว็บ) | ○ todo | 01 | [02-site-content-editor.md](project-website/issues/02-site-content-editor.md) |
+| 03 | อัปโหลดภาพเนื้อหาเว็บและแบนเนอร์สลับภาพหน้าแรก | ○ todo | 02 | [03-images-and-banner.md](project-website/issues/03-images-and-banner.md) |
+| 04 | หน้ารู้จักมูลนิธิ และหน้าเครือข่ายการจัดอบรม | ○ todo | 03 | [04-about-and-network-pages.md](project-website/issues/04-about-and-network-pages.md) |
+| 05 | หน้าหลักสูตรอบรม และหน้าขั้นตอนการสมัคร (ย้ายคำถามที่พบบ่อยมาที่นี่) | ○ todo | 03 | [05-course-and-steps-pages.md](project-website/issues/05-course-and-steps-pages.md) |
+| 06 | เอกสารดาวน์โหลดการอบรม | ○ todo | 01 | [06-download-documents.md](project-website/issues/06-download-documents.md) |
+| 07 | ใช้ได้ทั้งโดเมนเก่าและโดเมนใหม่ (canonical และ LINE Login ตามโดเมน) | ○ todo | — | [07-two-domains.md](project-website/issues/07-two-domains.md) |
+| 08 | ระบบเดิมได้เนื้อหาและภาพตามเอกสารลูกค้าตอนอัปเดต | ○ todo | 04, 05, 06 | [08-legacy-content-and-images.md](project-website/issues/08-legacy-content-and-images.md) |
+
+```mermaid
+flowchart LR
+  t01["01 ย้ายฟอร์มไป /apply.html และใช้เมนูบน/ท้ายเว็บชุดเดียวทุกหน้า"]:::todo
+  t02["02 Admin แก้เนื้อหาหน้าแรกและท้ายเว็บได้ (สิทธิ์จัดการเนื้อหาเว็บ)"]:::todo
+  t03["03 อัปโหลดภาพเนื้อหาเว็บและแบนเนอร์สลับภาพหน้าแรก"]:::todo
+  t04["04 หน้ารู้จักมูลนิธิ และหน้าเครือข่ายการจัดอบรม"]:::todo
+  t05["05 หน้าหลักสูตรอบรม และหน้าขั้นตอนการสมัคร (ย้ายคำถามที่พบบ่อยมาที่นี่)"]:::todo
+  t06["06 เอกสารดาวน์โหลดการอบรม"]:::todo
+  t07["07 ใช้ได้ทั้งโดเมนเก่าและโดเมนใหม่ (canonical และ LINE Login ตามโดเมน)"]:::todo
+  t08["08 ระบบเดิมได้เนื้อหาและภาพตามเอกสารลูกค้าตอนอัปเดต"]:::todo
+  t01 --> t02
+  t02 --> t03
+  t03 --> t04
+  t03 --> t05
+  t01 --> t06
+  t04 --> t08
+  t05 --> t08
+  t06 --> t08
+  classDef done fill:#d3f0dd,stroke:#168447
+  classDef doing fill:#fff1d6,stroke:#f5821f
+  classDef todo fill:#fff,stroke:#49378a
+```
+
 ## white-label-branding · เสร็จ 8/8
 
 **Can start now:** เสร็จครบแล้ว
