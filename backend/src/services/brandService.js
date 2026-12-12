@@ -92,9 +92,12 @@ export async function brandStatus() {
   return { named: values.name !== defaults.name, image: list.some((a) => a.kind === 'logo' || a.kind.startsWith('icon-')) };
 }
 
+// หัวข้อหน้าแรกและคำถามที่พบบ่อยย้ายไปแก้ที่หน้าเนื้อหาเว็บ (site.manage) หน้าแบรนด์จึงไม่เห็นและไม่รับค่าเหล่านี้
+const SITE_OWNED = ['heroTitle', 'heroText', 'faq'];
+const brandOnly = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !SITE_OWNED.includes(k)));
 export async function adminView() {
   const { values, defaults, version, assets: list, img } = await load();
-  return { values, defaults, version, assets: list, images: img };
+  return { values: brandOnly(values), defaults: brandOnly(defaults), version, assets: list, images: img };
 }
 
 export async function saveBrand(input, { adminId, ip }) {

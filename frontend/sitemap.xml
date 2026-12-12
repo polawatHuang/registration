@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>{{app.url}}/</loc><lastmod>2026-12-12</lastmod></url>
+  {{html.sitemapPages}}
   <url><loc>{{app.url}}/apply.html</loc><lastmod>2026-12-12</lastmod></url>
   <url><loc>{{app.url}}/privacy.html</loc><lastmod>2026-11-25</lastmod></url>
   <url><loc>{{app.url}}/policy.html</loc><lastmod>2026-11-25</lastmod></url>

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { env } from '../config/env.js';
 import { getBrand } from '../services/brandService.js';
 import { getSite } from '../services/siteService.js';
-import { BRAND_TYPES as TYPES, pagePath, renderBrand } from '../utils/brandRender.js';
+import { BRAND_TYPES as TYPES, CONTENT_PAGES, livePages, pagePath, renderBrand } from '../utils/brandRender.js';
 
 // เติมค่าแบรนด์ลงไฟล์หน้าเว็บก่อนส่ง เพื่อให้ Google และภาพแชร์ลิงก์เห็นชื่อจริงตั้งแต่แรก (ไม่ใช่ JS เติมทีหลัง)
 const MIME = { html: 'text/html; charset=utf-8', xml: 'application/xml; charset=utf-8', text: 'text/plain; charset=utf-8', json: 'application/manifest+json; charset=utf-8' };
@@ -12,7 +12,7 @@ const cache = new Map();
 async function page(file, type, name) {
   const st = await fs.stat(file).catch(() => null);
   if (!st?.isFile()) return null;
-  const [brand, site] = await Promise.all([getBrand(), type === 'html' ? getSite() : null]);
+  const [brand, site] = await Promise.all([getBrand(), type === 'html' || type === 'xml' ? getSite() : null]);
   const key = `${st.mtimeMs}:${brand.version}:${site?.version}`;
   const hit = cache.get(file);
   if (hit?.key === key) return hit.body;
@@ -23,6 +23,12 @@ async function page(file, type, name) {
 
 /** ส่งไฟล์พร้อม no-cache และ ETag ตามเนื้อหา เพื่อให้เปลี่ยนชื่อแล้วเห็นทันที แต่คำขอซ้ำยังได้ 304 */
 export async function sendBrandPage(req, res, name, status = 200) {
+  // หน้าเนื้อหาที่ยังไม่มีหมวดแสดง (ชุดติดตั้งใหม่) ตอบ 404 ไม่ให้เห็นหน้าว่างหรือไฟล์ต้นแบบที่ยังมี token
+  const at = pagePath(name);
+  if (CONTENT_PAGES.some((p) => p.path === at)) {
+    const [brand, site] = await Promise.all([getBrand(), getSite()]);
+    if (!livePages(brand, site).some((p) => p.path === at)) return sendBrandPage(req, res, '404.html', 404);
+  }
   const type = TYPES[path.extname(name)];
   const body = await page(path.join(env.frontendPath, name), type, name);
   if (body === null) return false;

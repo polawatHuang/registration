@@ -28,7 +28,8 @@ describe('เนื้อหาเว็บ: ก่อนมีเนื้อ�
     assert.equal(r.body.data.revision, 0);
     assert.equal(r.body.data.content.sections.hero.visible, true);
     assert.equal(r.body.data.content.sections.path.cards.length, 0);
-    const brand = (await sa.get(`${A}/brand`)).body.data.values;
+    const { getBrand } = await import('../src/services/brandService.js');
+    const brand = await getBrand();
     const html = await page('/');
     assert.match(html, new RegExp(`<title>${brand.heroTitle} \\|`));
     assert.equal(meta(html, 'description'), brand.seoDescription);

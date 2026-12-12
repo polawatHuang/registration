@@ -5,6 +5,8 @@ import { failed, initAdmin, skeleton } from './admin.js';
 
 const main = await initAdmin('site');
 // ช่อง: [key, ชื่อ, ความยาวสูงสุด, คำอธิบาย, { area }] ความยาวตรงกับ utils/siteSchemas.js (เซิร์ฟเวอร์ตรวจซ้ำ)
+const TITLE = ['title', 'หัวข้อ', 120, ''];
+const TEXT = ['text', 'ข้อความ', 2000, 'ขึ้นบรรทัดใหม่ได้', { area: true }];
 const PAGES = {
   home: { label: 'หน้าแรก', view: '/', seo: true, sections: [
     { key: 'hero', label: 'แบนเนอร์', fields: [['title', 'หัวข้อ', 120, 'ว่าง = ใช้หัวข้อจากหน้าแบรนด์ และแสดงชื่อเว็บแบบเดิม'], ['text', 'ข้อความรอง', 300, 'ขึ้นบรรทัดใหม่ได้', { area: true }], ['button', 'ข้อความปุ่มสมัคร', 40, 'ว่าง = "สมัครเข้ารับการอบรม" ปุ่มพาไปหน้าฟอร์มสมัครเสมอ']],
@@ -12,6 +14,33 @@ const PAGES = {
     { key: 'path', label: 'การ์ดแนะนำ', fields: [['title', 'หัวข้อ', 120, 'ไม่มีหัวข้อและไม่มีการ์ด หมวดนี้จะไม่แสดง'], ['intro', 'คำนำ', 2000, 'ขึ้นบรรทัดใหม่ได้', { area: true }], ['subtitle', 'หัวข้อย่อยเหนือการ์ด', 120, '']],
       list: { key: 'cards', label: 'การ์ด', max: 6, fields: [['image', 'ภาพการ์ด', 0, 'ไม่บังคับ ย่อกว้างไม่เกิน 800px ให้อัตโนมัติ', { image: 'card' }], ['title', 'หัวข้อการ์ด', 120, ''], ['text', 'ข้อความ', 600, '', { area: true }]] } },
     { key: 'sessions', label: 'รุ่นที่เปิดรับสมัคร', fields: [['title', 'หัวข้อ', 120, 'ว่าง = "รุ่นที่เปิดรับสมัคร" รายชื่อรุ่นดึงจากรุ่นที่เปิดรับในระบบ'], ['fee', 'ข้อความค่าอบรม', 200, 'เช่น อัตราค่าอบรมและวิธีชำระ', { area: true }]] },
+  ] },
+  about: { label: 'รู้จักมูลนิธิ', view: '/about.html', seo: true, sections: [
+    { key: 'intro', label: 'แนะนำ', fields: [['name', 'ชื่อ (หัวข้อหมวด)', 120, ''], ['nameEn', 'ชื่อภาษาอังกฤษ', 120, ''], ['motto', 'คำขวัญ', 200, ''], ['image', 'ภาพ/โลโก้', 0, 'ไม่บังคับ', { image: 'figure' }], ['text', 'ข้อความ', 2000, '', { area: true }]] },
+    { key: 'vision', label: 'วิสัยทัศน์', fields: [TITLE, TEXT] },
+    { key: 'mission', label: 'พันธกิจ', fields: [TITLE], list: { key: 'items', label: 'พันธกิจ', max: 10, fields: [['title', 'หัวข้อ', 120, ''], ['text', 'ข้อความ', 600, '', { area: true }]] } },
+    { key: 'goal', label: 'เป้าหมาย', fields: [TITLE, TEXT] },
+  ] },
+  course: { label: 'หลักสูตรอบรม', view: '/course.html', seo: true, sections: [
+    { key: 'intro', label: 'แนะนำหลักสูตร', fields: [TITLE, ['tagline', 'คำโปรย', 300, '', { area: true }], TEXT] },
+    { key: 'highlights', label: 'จุดเด่น', fields: [TITLE], list: { key: 'items', label: 'จุดเด่น', max: 10, fields: [['text', 'ข้อความ', 600, '', { area: true }]] } },
+    { key: 'goal', label: 'เป้าหมาย', fields: [TITLE, TEXT, ['motto', 'คำขวัญ', 200, '']] },
+    { key: 'format', label: 'รูปแบบการอบรม', fields: [TITLE, ['image', 'ภาพประกอบ', 0, 'ไม่บังคับ', { image: 'figure' }], TEXT] },
+    { key: 'topics', label: 'เนื้อหาหลักสูตร', fields: [['title', 'หัวข้อ (ใช้เป็นชื่อตารางด้วย)', 120, ''], ['image', 'ภาพประกอบ', 0, 'ไม่บังคับ ตารางด้านล่างเป็นข้อมูลหลักที่ Google และโปรแกรมอ่านหน้าจออ่านได้', { image: 'figure' }]],
+      list: { key: 'rows', label: 'แถว', max: 30, hint: 'แถวรวมชั่วโมงคำนวณให้อัตโนมัติ', fields: [['topic', 'หัวข้ออบรม', 200, ''], ['speaker', 'ผู้บรรยาย', 200, ''], ['hours', 'ชั่วโมง', 99, '0–99 ทศนิยม 1 ตำแหน่ง', { number: true }]] } },
+    { key: 'access', label: 'การเข้าถึงหลักสูตร', fields: [TITLE, TEXT], list: { key: 'images', label: 'ภาพ', max: 4, image: 'figure' } },
+  ] },
+  steps: { label: 'ขั้นตอนการสมัคร', view: '/steps.html', seo: true, sections: [
+    { key: 'steps', label: 'ขั้นตอน', fields: [TITLE, ['image', 'ภาพรวม (อินโฟกราฟิก)', 0, 'ไม่บังคับ', { image: 'figure' }]], list: { key: 'items', label: 'ขั้นตอน', max: 15, fields: [['title', 'หัวข้อ', 120, ''], ['text', 'คำอธิบาย', 600, '', { area: true }]] } },
+    { key: 'faq', label: 'คำถามที่พบบ่อย', fields: [['title', 'หัวข้อ', 120, 'ว่าง = "คำถามที่พบบ่อย" แสดงท้ายหน้านี้และส่งให้ Google (ถ้าหน้านี้ไม่แสดง คำถามจะอยู่ในหน้าแรก)']],
+      list: { key: 'items', label: 'คำถาม', max: 20, fields: [['q', 'คำถาม', 200, ''], ['a', 'คำตอบ', 1000, '', { area: true }]] } },
+  ] },
+  network: { label: 'เครือข่ายการจัดอบรม', view: '/network.html', seo: true, sections: [
+    { key: 'intro', label: 'แนะนำ', fields: [TITLE, TEXT] },
+    { key: 'expertise', label: 'ความเชี่ยวชาญของเรา', fields: [TITLE, ['tagline', 'คำโปรย', 300, '', { area: true }], TEXT, ['image', 'ภาพประกอบ', 0, 'ไม่บังคับ', { image: 'figure' }]],
+      list: { key: 'partners', label: 'หน่วยงาน', max: 10, fields: [['logo', 'โลโก้', 0, 'ไม่บังคับ', { image: 'logo' }], ['name', 'ชื่อหน่วยงาน', 200, ''], ['role', 'บทบาท', 120, ''], ['text', 'ข้อความ', 600, '', { area: true }]] } },
+    { key: 'together', label: 'ร่วมคิด ร่วมพัฒนา', fields: [TITLE, TEXT] },
+    { key: 'posters', label: 'โปสเตอร์ตารางรุ่น', fields: [TITLE], list: { key: 'images', label: 'โปสเตอร์', max: 4, image: 'figure' } },
   ] },
   footer: { label: 'ท้ายเว็บ', view: '/', sections: [
     { key: 'footer', label: 'ชื่อและที่อยู่หน่วยงาน', fields: [['org', 'ชื่อหน่วยงาน', 200, 'แสดงท้ายทุกหน้าของผู้สมัคร'], ['address', 'ที่อยู่', 600, 'ขึ้นบรรทัดใหม่ได้ (LINE และอีเมลใช้ช่องทางติดต่อในหน้าตั้งค่าระบบ)', { area: true }]] },
@@ -56,6 +85,12 @@ function imageField(obj, [key, label, , hint, opt], path, errs) {
 /** ช่องกรอก 1 ช่อง ผูกค่ากับ obj[key] ตรง ๆ และลงทะเบียนที่แสดงข้อผิดพลาดตาม path ของเซิร์ฟเวอร์ */
 function input(obj, [key, label, max, hint, opt = {}], path, errs) {
   if (opt.image) return imageField(obj, [key, label, max, hint, opt], path, errs);
+  if (opt.number) {
+    const el = h('input', { class: 'input', type: 'number', min: 0, max, step: 0.1, inputmode: 'decimal', oninput: (e) => { obj[key] = e.target.value === '' ? 0 : Number(e.target.value); } });
+    el.value = obj[key] ?? 0;
+    errs[path] = h('span', { class: 'e', role: 'alert' });
+    return h('label', { class: 'fld' }, h('span', {}, label), el, h('small', { class: 'muted' }, hint), errs[path]);
+  }
   const el = h(opt.area ? 'textarea' : 'input', { class: 'input', maxlength: max, autocomplete: 'off', ...(opt.area ? { rows: 3 } : {}), oninput: (e) => { obj[key] = e.target.value; recount(); } });
   el.value = obj[key] ?? '';
   const count = h('span', {});
@@ -71,7 +106,7 @@ function listView(items, spec, base, errs) {
   // รายการภาพ (แบนเนอร์): กดเพิ่มแล้วเลือกไฟล์ทันที รายการอื่นเพิ่มแถวว่าง
   const add = spec.image
     ? h('label', { class: 'btn btn-sm' }, icon('plus-lg'), `เพิ่ม${spec.label}`)
-    : h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { items.push(Object.fromEntries(spec.fields.map(([k, , , , o]) => [k, o?.image ? null : '']))); paint(); wrap.lastElementChild?.querySelector('input,textarea')?.focus(); } }, icon('plus-lg'), `เพิ่ม${spec.label}`);
+    : h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { items.push(Object.fromEntries(spec.fields.map(([k, , , , o]) => [k, o?.image ? null : o?.number ? 0 : '']))); paint(); wrap.lastElementChild?.querySelector('input,textarea')?.focus(); } }, icon('plus-lg'), `เพิ่ม${spec.label}`);
   const picker = spec.image && filePicker((f) => busy(add, async () => {
     try { const r = await sendImage(f, spec.image); items.push({ file: r.file, alt: '' }); paint(); wrap.lastElementChild?.querySelector('input.input')?.focus(); } catch (err) { toast(err.message, 'error'); }
   }));

@@ -28,21 +28,28 @@ const agriBlocks = (text, on) => text.replace(AGRI, (_m, yes, no = '') => (on ? 
 /** ข้อความใต้หัวข้อ ซ่อนทั้งบรรทัดเมื่อว่าง เพื่อไม่ให้เหลือกรอบเปล่า */
 const heroText = (brand) => (brand.heroText ? `<p class="course">${html(brand.heroText)}</p>` : '');
 /** คำถามที่พบบ่อยใช้ details/summary ทำงานได้แม้ JavaScript ยังไม่โหลด และ Google อ่านเนื้อหาได้ */
-const faq = (brand) => (brand.faq?.length
-  ? `<section aria-labelledby="faqTitle"><h2 id="faqTitle">คำถามที่พบบ่อย</h2>${brand.faq.map((f) => `<details class="faq"><summary>${html(f.q)}</summary><p>${html(f.a)}</p></details>`).join('')}</section>`
-  : '');
+const faqItems = (brand) => (brand.faq ?? []).map((f) => `<details class="faq"><summary>${html(f.q)}</summary><p>${html(f.a)}</p></details>`).join('');
+const faq = (brand) => (brand.faq?.length ? `<section aria-labelledby="faqTitle"><h2 id="faqTitle">คำถามที่พบบ่อย</h2>${faqItems(brand)}</section>` : '');
 // Google ไม่ยอมรับ FAQPage ที่ไม่มีคำถาม จึงตัดทั้งรายการออก
-const ldFaq = (brand, appUrl) => (brand.faq?.length
-  ? `,${JSON.stringify({ '@type': 'FAQPage', '@id': `${appUrl}/#faq`, mainEntity: brand.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }).replace(/[<>&]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}`
+const ldFaq = (brand, appUrl, path) => (brand.faq?.length
+  ? `,${JSON.stringify({ '@type': 'FAQPage', '@id': `${appUrl}${path}#faq`, mainEntity: brand.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }).replace(/[<>&]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}`
   : '');
 
 /**
  * เมนูบนของผู้สมัคร ทุกหน้าใช้ชุดเดียวกัน เซิร์ฟเวอร์แทรกให้เพื่อให้แก้ที่เดียวและเห็นเมนูได้แม้ JavaScript ยังไม่โหลด
  * หน้าเนื้อหาอื่นของเว็บไซต์โครงการจะเพิ่มเข้ามาเมื่อมีเนื้อหา (ชุดติดตั้งใหม่จึงไม่มีลิงก์ไปหน้าว่าง)
  */
-export const SITE_MENU = [{ path: '/', label: 'หน้าแรก' }];
-const siteHeader = (brand, current) => `<header class="site-head"><a class="mini" href="/" aria-label="หน้าแรก ${html(brand.name)}">${brandMark(brand)}</a>`
-  + `<nav class="site-nav" id="siteNav" aria-label="เมนูหลัก">${SITE_MENU.map((m) => `<a href="${m.path}"${m.path === current ? ' aria-current="page"' : ''}>${html(m.label)}</a>`).join('')}</nav>`
+export const CONTENT_PAGES = [
+  { key: 'about', path: '/about.html', label: 'รู้จักมูลนิธิ' },
+  { key: 'course', path: '/course.html', label: 'หลักสูตรอบรม' },
+  { key: 'steps', path: '/steps.html', label: 'ขั้นตอนการสมัคร' },
+  { key: 'network', path: '/network.html', label: 'เครือข่ายการจัดอบรม' },
+];
+/** หน้าเนื้อหาที่มีหมวดแสดงอย่างน้อย 1 หมวด หน้าอื่นไม่อยู่ในเมนู sitemap และเปิดตรงได้ 404 */
+export const livePages = (brand, site) => CONTENT_PAGES.filter((p) => pageSections(brand, site, p.key) !== '');
+const siteMenu = (brand, site) => [{ path: '/', label: 'หน้าแรก' }, ...livePages(brand, site)];
+const siteHeader = (brand, current, site) => `<header class="site-head"><a class="mini" href="/" aria-label="หน้าแรก ${html(brand.name)}">${brandMark(brand)}</a>`
+  + `<nav class="site-nav" id="siteNav" aria-label="เมนูหลัก">${siteMenu(brand, site).map((m) => `<a href="${m.path}"${m.path === current ? ' aria-current="page"' : ''}>${html(m.label)}</a>`).join('')}</nav>`
   + '<div class="head-actions"><a class="btn btn-login" id="loginBtn" href="/me.html"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> เข้าสู่ระบบ</a>'
   + '<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="siteNav"><i class="bi bi-list" aria-hidden="true"></i><span class="sr">เมนู</span></button></div></header>';
 // ช่องติดต่อและบรรทัดลิขสิทธิ์มาจากหน้าตั้งค่า/ข้อกฎหมายซึ่งเปลี่ยนได้โดยไม่เปลี่ยนแบรนด์ จึงให้ shell.js เติม ไม่เก็บในแคชหน้า
@@ -59,7 +66,7 @@ const siteFooter = (site) => `<footer class="foot" id="foot">${footOrg(site)}<na
 
 // ---------- หน้าแรกจากเนื้อหาเว็บ ----------
 // หน้าที่ยังไม่เคยบันทึกเนื้อหา ใช้หัวข้อ/ข้อความจากแบรนด์ หน้าตาเหมือนก่อนมีเว็บไซต์โครงการทุกตัวอักษร
-const PAGE_OF = { '/': 'home' };
+const PAGE_OF = { '/': 'home', ...Object.fromEntries(CONTENT_PAGES.map((p) => [p.path, p.key])) };
 const pageOf = (site, path) => site?.pages?.[PAGE_OF[path]];
 /** ภาพเนื้อหาเว็บพร้อม width/height จากตาราง (หน้าไม่กระโดดตอนโหลด) ภาพที่ถูกลบไปแล้วข้ามไปเงียบ ๆ ไม่มีภาพแตก */
 const siteImg = (site, im, cls, extra = '') => {
@@ -101,9 +108,69 @@ const homeSessions = (home) => {
   if (x && !x.visible) return '';
   return `<section aria-labelledby="openTitle" id="openBox"><h2 id="openTitle">${html(x?.title || 'รุ่นที่เปิดรับสมัคร')}</h2>${x?.fee ? `<p class="fee pl">${html(x.fee)}</p>` : ''}<p class="muted" id="openEmpty">ยังไม่เปิดรับสมัคร ติดตามได้ทาง LINE</p><div id="openList" class="open-list"></div></section>`;
 };
+// ---------- หน้าเนื้อหา (รู้จักมูลนิธิ หลักสูตร ขั้นตอน เครือข่าย) ----------
+// แต่ละหมวดคือรายการช่องที่แสดงตามลำดับ หัวข้อหมวดเป็น h2 หมวดที่ไม่มีเนื้อหานอกจากหัวข้อไม่แสดง (ไม่มีหัวข้อค้าง)
+const P = (v, cls = 'pl') => (v ? `<p class="${cls}">${html(v)}</p>` : '');
+const hrs = (n) => String(Math.round(n * 10) / 10);
+const gallery = (site, list) => { const x = list.map((im) => siteImg(site, im, '', ' loading="lazy"')).join(''); return x ? `<div class="gallery">${x}</div>` : ''; };
+const figure = (site, im) => { const x = siteImg(site, im, '', ' loading="lazy"'); return x ? `<figure class="fig">${x}</figure>` : ''; };
+const topicsTable = (title, rows) => (rows.length
+  ? `<div class="table-wrap" role="region" aria-label="${html(title || 'หัวข้ออบรม')}" tabindex="0"><table class="topics"><caption>${html(title || 'หัวข้ออบรม')}</caption>`
+    + '<thead><tr><th scope="col">หัวข้อ</th><th scope="col">ผู้บรรยาย</th><th scope="col">ชั่วโมง</th></tr></thead>'
+    + `<tbody>${rows.map((x) => `<tr><td>${html(x.topic)}</td><td>${html(x.speaker)}</td><td class="num">${hrs(x.hours)}</td></tr>`).join('')}</tbody>`
+    + `<tfoot><tr><th scope="row" colspan="2">รวม</th><td class="num">${hrs(rows.reduce((a, x) => a + x.hours, 0))}</td></tr></tfoot></table></div>`
+  : '');
+const titled = (items) => (items.length ? `<ol class="items">${items.map((x) => `<li><h3>${html(x.title)}</h3>${P(x.text)}</li>`).join('')}</ol>` : '');
+// แต่ละหมวด: [หัวข้อ h2, เนื้อหา] เนื้อหาว่าง = ไม่แสดงหมวด
+const SECTIONS = {
+  about: {
+    intro: (x, site) => [x.name, P(x.nameEn, 'en') + P(x.motto, 'motto') + figure(site, x.image) + P(x.text)],
+    vision: (x) => [x.title, P(x.text)],
+    mission: (x) => [x.title, titled(x.items)],
+    goal: (x) => [x.title, P(x.text)],
+  },
+  course: {
+    intro: (x) => [x.title, P(x.tagline, 'lead pl') + P(x.text)],
+    highlights: (x) => [x.title, x.items.length ? `<ul class="ticks">${x.items.map((i) => `<li class="pl">${html(i.text)}</li>`).join('')}</ul>` : ''],
+    goal: (x) => [x.title, P(x.text) + P(x.motto, 'motto')],
+    format: (x, site) => [x.title, figure(site, x.image) + P(x.text)],
+    topics: (x, site) => [x.title, topicsTable(x.title, x.rows) + figure(site, x.image)],
+    access: (x, site) => [x.title, P(x.text) + gallery(site, x.images)],
+  },
+  steps: {
+    steps: (x, site) => [x.title, figure(site, x.image) + (x.items.length ? `<ol class="steps">${x.items.map((i, n) => `<li><b aria-hidden="true">${n + 1}</b><div><h3>${html(i.title)}</h3>${P(i.text)}</div></li>`).join('')}</ol>` : '')],
+    faq: (x, _site, brand) => [x.title || 'คำถามที่พบบ่อย', faqItems(brand)],
+  },
+  network: {
+    intro: (x) => [x.title, P(x.text)],
+    expertise: (x, site) => [x.title, P(x.tagline, 'lead pl') + P(x.text) + figure(site, x.image)
+      + (x.partners.length ? `<ul class="partners">${x.partners.map((m) => `<li>${siteImg(site, m.logo, 'logo', ' loading="lazy"')}<div><h3>${html(m.name)}</h3>${P(m.role, 'role')}${P(m.text)}</div></li>`).join('')}</ul>` : '')],
+    together: (x) => [x.title, P(x.text)],
+    posters: (x, site) => [x.title, gallery(site, x.images)],
+  },
+};
+function pageSections(brand, site, key) {
+  const pg = site?.pages?.[key];
+  if (!pg) return '';
+  return Object.entries(SECTIONS[key]).map(([k, fn]) => {
+    const x = pg.sections[k];
+    if (!x?.visible) return '';
+    const [title, body] = fn(x, site, brand);
+    return body ? `<section class="block" id="${k}">${title ? `<h2>${html(title)}</h2>` : ''}${body}</section>` : '';
+  }).join('');
+}
+// คำถามที่พบบ่อยอยู่หน้าขั้นตอนการสมัครเมื่อหน้านั้นเปิดอยู่ ไม่เช่นนั้นอยู่หน้าแรกตามเดิม (ชุดติดตั้งใหม่ยังมีคำถามให้อ่าน)
+const faqOnSteps = (brand, site) => {
+  const f = site?.pages?.steps?.sections.faq;
+  return Boolean(f?.visible) && pageSections(brand, site, 'steps') !== '';
+};
+const faqHere = (brand, site, path) => (path === '/steps.html' ? faqOnSteps(brand, site) : path === '/' && !faqOnSteps(brand, site));
+
 /** ชื่อหน้าและคำอธิบายสำหรับ Google ของหน้าเนื้อหา ว่างใช้ค่าจากแบรนด์ */
 const pageValue = (brand, site, path, key) => {
   const pg = pageOf(site, path);
+  const content = CONTENT_PAGES.find((p) => p.path === path);
+  if (key === 'title' && content) return content.label;
   if (key === 'title') return pg?.sections.hero?.title || brand.heroTitle;
   if (key === 'description') return pg?.seo || brand.seoDescription;
   return undefined;
@@ -119,13 +186,15 @@ export function renderBrand(text, type, brand, appUrl, { path = '', site } = {})
     if (scope === 'html' && type === 'html' && key === 'mark') return brandMark(brand);
     if (scope === 'html' && type === 'html' && key === 'partners') return partners(brand);
     if (scope === 'html' && type === 'html' && key === 'heroText') return heroText(brand);
-    if (scope === 'html' && type === 'html' && key === 'faq') return faq(brand);
-    if (scope === 'html' && type === 'html' && key === 'siteHeader') return siteHeader(brand, path);
+    if (scope === 'html' && type === 'html' && key === 'faq') return faqHere(brand, site, path) ? faq(brand) : '';
+    if (scope === 'html' && type === 'html' && key === 'pageSections') return pageSections(brand, site, PAGE_OF[path]);
+    if (scope === 'html' && type === 'xml' && key === 'sitemapPages') return livePages(brand, site).map((p) => `<url><loc>${html(appUrl + p.path)}</loc></url>`).join('\n  ');
+    if (scope === 'html' && type === 'html' && key === 'siteHeader') return siteHeader(brand, path, site);
     if (scope === 'html' && type === 'html' && key === 'siteFooter') return siteFooter(site);
     if (scope === 'html' && type === 'html' && key === 'homeHero') return homeHero(brand, pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'homePath') return homePath(pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'homeSessions') return homeSessions(pageOf(site, path));
-    if (scope === 'ld' && esc === json && key === 'faq') return ldFaq(brand, appUrl);
+    if (scope === 'ld' && esc === json && key === 'faq') return faqHere(brand, site, path) ? ldFaq(brand, appUrl, path) : '';
     if (scope === 'html' || scope === 'ld') return m;
     const v = value(scope, key);
     return v === undefined ? m : esc(v);

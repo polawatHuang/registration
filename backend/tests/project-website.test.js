@@ -32,12 +32,10 @@ describe('เว็บไซต์โครงการ: หน้าแรก�
   });
 
   test('คำถามที่พบบ่อยและ FAQPage ไม่อยู่ในหน้าฟอร์ม', async () => {
-    const sa = await s.adminClient();
-    assert.equal((await sa.put(`${A}/brand`, { faq: [{ q: 'ต้องเตรียมอะไร', a: 'บัตรประชาชน' }] })).status, 200);
     const apply = (await page('/apply.html')).text;
     assert.doesNotMatch(apply, /class="faq"|FAQPage/);
     const home = (await page('/')).text;
-    assert.match(home, /<summary>ต้องเตรียมอะไร<\/summary>/);
+    assert.match(home, /<summary>สมัครอบรมต้องใช้เอกสารอะไรบ้าง<\/summary>/, 'หน้าขั้นตอนยังไม่เปิด คำถามอยู่หน้าแรก');
     assert.match(home, /"FAQPage"/);
   });
 

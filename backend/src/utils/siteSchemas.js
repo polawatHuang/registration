@@ -14,6 +14,9 @@ const list = (item, n, label) => z.array(item).max(n, `${label}ได้ไม�
 /** ภาพที่อัปโหลดแล้ว: ชื่อไฟล์ /site/<sha8>.<ext> และคำอธิบายภาพ (บังคับ เพื่อโปรแกรมอ่านหน้าจอและ Google) */
 export const SITE_FILE = /^[0-9a-f]{8}\.(webp|png|jpg)$/;
 const image = z.object({ file: z.string().regex(SITE_FILE, 'ภาพไม่ถูกต้อง อัปโหลดใหม่'), alt: required(200) }).strict();
+const optImage = image.nullable().default(null);
+// ชั่วโมงอบรม 0–99 ทศนิยม 1 ตำแหน่ง (เช่น 1.5) แถวรวมคำนวณเองตอนแสดง
+const hours = z.number({ error: 'กรอกเป็นตัวเลข' }).min(0, 'ต้องไม่ติดลบ').max(99, 'ไม่เกิน 99 ชั่วโมง').refine((v) => Math.abs(v * 10 - Math.round(v * 10)) < 1e-9, 'ทศนิยมได้ 1 ตำแหน่ง').default(0);
 const section = (shape) => z.object({ visible: z.boolean().default(true), ...shape }).strict().prefault({});
 
 export const SITE_PAGES = {
@@ -21,8 +24,45 @@ export const SITE_PAGES = {
     seo: t(160),
     sections: z.object({
       hero: section({ title: t(120), text: t(300), button: t(40), images: list(image, 6, 'ภาพแบนเนอร์') }),
-      path: section({ title: t(120), intro: t(2000), subtitle: t(120), cards: list(z.object({ title: required(120), text: t(600), image: image.nullable().default(null) }).strict(), 6, 'การ์ด') }),
+      path: section({ title: t(120), intro: t(2000), subtitle: t(120), cards: list(z.object({ title: required(120), text: t(600), image: optImage }).strict(), 6, 'การ์ด') }),
       sessions: section({ title: t(120), fee: t(200) }),
+    }).strict().prefault({}),
+  }).strict(),
+  about: z.object({
+    seo: t(160),
+    sections: z.object({
+      intro: section({ name: t(120), nameEn: t(120), motto: t(200), image: optImage, text: t(2000) }),
+      vision: section({ title: t(120), text: t(2000) }),
+      mission: section({ title: t(120), items: list(z.object({ title: required(120), text: t(600) }).strict(), 10, 'พันธกิจ') }),
+      goal: section({ title: t(120), text: t(2000) }),
+    }).strict().prefault({}),
+  }).strict(),
+  course: z.object({
+    seo: t(160),
+    sections: z.object({
+      intro: section({ title: t(120), tagline: t(300), text: t(2000) }),
+      highlights: section({ title: t(120), items: list(z.object({ text: required(600) }).strict(), 10, 'จุดเด่น') }),
+      goal: section({ title: t(120), text: t(2000), motto: t(200) }),
+      format: section({ title: t(120), image: optImage, text: t(2000) }),
+      topics: section({ title: t(120), image: optImage, rows: list(z.object({ topic: required(200), speaker: t(200), hours }).strict(), 30, 'แถว') }),
+      access: section({ title: t(120), text: t(2000), images: list(image, 4, 'ภาพ') }),
+    }).strict().prefault({}),
+  }).strict(),
+  steps: z.object({
+    seo: t(160),
+    sections: z.object({
+      steps: section({ title: t(120), image: optImage, items: list(z.object({ title: required(120), text: t(600) }).strict(), 15, 'ขั้นตอน') }),
+      // คำถามเก็บที่ brand_faq_json ตามเดิม (siteService แยกออกตอนบันทึก) เงื่อนไขเท่าเดิม
+      faq: section({ title: t(120), items: list(z.object({ q: required(200), a: required(1000) }).strict(), 20, 'คำถามที่พบบ่อย') }),
+    }).strict().prefault({}),
+  }).strict(),
+  network: z.object({
+    seo: t(160),
+    sections: z.object({
+      intro: section({ title: t(120), text: t(2000) }),
+      expertise: section({ title: t(120), tagline: t(300), text: t(2000), image: optImage, partners: list(z.object({ name: required(200), role: t(120), text: t(600), logo: optImage }).strict(), 10, 'หน่วยงาน') }),
+      together: section({ title: t(120), text: t(2000) }),
+      posters: section({ title: t(120), images: list(image, 4, 'โปสเตอร์') }),
     }).strict().prefault({}),
   }).strict(),
   footer: z.object({

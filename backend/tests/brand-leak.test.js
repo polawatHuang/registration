@@ -86,9 +86,11 @@ describe('ไม่มีชื่อเจ้าเดิมหลงเหล�
     // หน้าเว็บทุกไฟล์ที่เซิร์ฟเวอร์ส่ง และไฟล์ที่เติมค่าแบรนด์
     const pages = (await fs.readdir(path.join(ROOT, 'frontend'), { recursive: true })).map((p) => p.split(path.sep).join('/')).filter((p) => /\.(html|webmanifest|xml|txt)$/.test(p) && !p.includes('vendor'));
     assert.ok(pages.includes('index.html') && pages.includes('admin/brand.html'));
+    // หน้าเนื้อหาของเว็บไซต์โครงการไม่มีเนื้อหาในชุดติดตั้งใหม่ จึงตอบ 404 (หน้า 404 ก็ต้องไม่มีชื่อเจ้าเดิม)
+    const empty = ['about.html', 'course.html', 'steps.html', 'network.html'];
     for (const p of pages) {
       const r = await fetch(`${s.base}/${p}`);
-      assert.equal(r.status, 200, p);
+      assert.equal(r.status, empty.includes(p) ? 404 : 200, p);
       check(p, await r.text());
     }
     assert.match(check('/', await (await fetch(`${s.base}/`)).text()), /ศูนย์ทดสอบแบรนด์/);

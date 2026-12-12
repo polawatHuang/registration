@@ -1,0 +1,145 @@
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startStack } from './helpers.js';
+
+const A = '/api/v1/admin';
+let s;
+before(async () => { s = await startStack(); });
+after(() => s?.stop());
+
+let n = 0;
+const webp = (w, h) => { const b = Buffer.alloc(48); b.write('RIFF', 0, 'latin1'); b.write('WEBP', 8, 'latin1'); b.write('VP8X', 12, 'latin1'); b.writeUIntLE(w - 1, 24, 3); b.writeUIntLE(h - 1, 27, 3); b.writeUInt32BE(++n, 40); return b; };
+const upload = async (c) => { const fd = new FormData(); fd.append('file', new Blob([webp(1200, 800)]), 'a.webp'); return (await c.request('POST', `${A}/site/assets`, { form: fd })).body.data.file; };
+const get = async (p) => { const r = await fetch(s.base + p); return { status: r.status, text: await r.text() }; };
+const ld = (html) => JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+const menu = (html) => [...html.match(/<nav class="site-nav"[\s\S]*?<\/nav>/)[0].matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+async function save(admin, key, content) {
+  const cur = (await admin.get(`${A}/site/pages/${key}`)).body.data;
+  return admin.put(`${A}/site/pages/${key}`, { revision: cur.revision, content: typeof content === 'function' ? content(cur.content) : content });
+}
+const h2s = (html) => [...html.matchAll(/<section class="block" id="(\w+)"><h2>(.*?)<\/h2>/g)].map((m) => m[1]);
+
+describe('หน้าเนื้อหา: ก่อนมีเนื้อหา', () => {
+  test('หน้าที่ยังไม่มีหมวดแสดง ไม่อยู่ในเมนู sitemap และเปิดตรงได้ 404', async () => {
+    for (const p of ['/about.html', '/course.html', '/steps.html', '/network.html', '/about']) {
+      const r = await get(p);
+      assert.equal(r.status, 404, p);
+      assert.doesNotMatch(r.text, /\{\{/, 'ไม่ส่งไฟล์ต้นแบบที่ยังมี token');
+    }
+    assert.deepEqual(menu((await get('/')).text), ['/']);
+    assert.doesNotMatch((await get('/sitemap.xml')).text, /about\.html|course\.html|steps\.html|network\.html/);
+  });
+});
+
+describe('หน้าเนื้อหา: รู้จักมูลนิธิ และเครือข่าย', () => {
+  test('บันทึกแล้วหน้าเปิดได้ อยู่ในเมนู sitemap หมวดเรียงตามลำดับ และหมวดว่าง/ซ่อนไม่แสดงหัวข้อ', async () => {
+    const admin = await s.adminClient('admin');
+    const logo = await upload(admin);
+    const r = await save(admin, 'about', (c) => {
+      c.seo = 'รู้จักมูลนิธิของเรา';
+      Object.assign(c.sections.intro, { name: 'มูลนิธิทดสอบ', nameEn: 'Test Foundation', motto: 'ร่วมกันพัฒนา', image: { file: logo, alt: 'โลโก้มูลนิธิ' }, text: 'บรรทัดแรก\nบรรทัดสอง <script>' });
+      Object.assign(c.sections.vision, { title: 'วิสัยทัศน์', text: '' }); // มีแต่หัวข้อ = ไม่แสดง
+      Object.assign(c.sections.mission, { title: 'พันธกิจ', items: [{ title: 'ข้อหนึ่ง', text: 'ก' }, { title: 'ข้อสอง', text: '' }] });
+      Object.assign(c.sections.goal, { visible: false, title: 'เป้าหมาย', text: 'ซ่อนไว้' });
+      return c;
+    });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const page = await get('/about.html');
+    assert.equal(page.status, 200);
+    assert.deepEqual(h2s(page.text), ['intro', 'mission']);
+    assert.match(page.text, /<h1 class="page-title">รู้จักมูลนิธิ<\/h1>/);
+    assert.match(page.text, /<h2>มูลนิธิทดสอบ<\/h2><p class="en">Test Foundation<\/p><p class="motto">ร่วมกันพัฒนา<\/p>/);
+    assert.match(page.text, new RegExp(`<img src="/site/${logo}" width="1200" height="800" alt="โลโก้มูลนิธิ" loading="lazy">`));
+    assert.match(page.text, /บรรทัดแรก\nบรรทัดสอง &#60;script&#62;/);
+    assert.ok(page.text.indexOf('ข้อหนึ่ง') < page.text.indexOf('ข้อสอง'));
+    assert.doesNotMatch(page.text, /วิสัยทัศน์|ซ่อนไว้/);
+    assert.match(page.text, /<meta name="description" content="รู้จักมูลนิธิของเรา">/);
+    assert.match(page.text, /<link rel="canonical" href="[^"]+\/about\.html">/);
+    assert.match(page.text, /<a href="\/about\.html" aria-current="page">รู้จักมูลนิธิ<\/a>/);
+    assert.deepEqual(menu((await get('/apply.html')).text), ['/', '/about.html']);
+    assert.match((await get('/sitemap.xml')).text, /<loc>[^<]+\/about\.html<\/loc>/);
+    const [audit] = await s.query("SELECT metadata_json m FROM admin_audit_logs WHERE action = 'site.page.update' AND entity_id = 'about' ORDER BY id DESC LIMIT 1");
+    assert.ok(audit);
+  });
+
+  test('เครือข่าย: หน่วยงานพร้อมโลโก้ โปสเตอร์ไม่เกิน 4 ภาพ และซ่อนทุกหมวดแล้วหน้ากลับเป็น 404', async () => {
+    const admin = await s.adminClient('admin');
+    const [logo, poster] = [await upload(admin), await upload(admin)];
+    const content = (c) => {
+      Object.assign(c.sections.expertise, { title: 'ความเชี่ยวชาญของเรา', tagline: 'คำโปรย', partners: [{ name: 'หน่วยงาน ก', role: 'ผู้จัด', text: '', logo: { file: logo, alt: 'โลโก้ ก' } }, { name: 'หน่วยงาน ข', role: '', text: 'ข้อความ', logo: null }] });
+      Object.assign(c.sections.posters, { title: 'ตารางรุ่น', images: [{ file: poster, alt: 'โปสเตอร์รุ่น 1' }] });
+      return c;
+    };
+    assert.equal((await save(admin, 'network', content)).status, 200);
+    const page = await get('/network.html');
+    assert.deepEqual(h2s(page.text), ['expertise', 'posters']);
+    assert.match(page.text, /<ul class="partners"><li><img class="logo" src="\/site\/[0-9a-f]{8}\.webp"[^>]*alt="โลโก้ ก" loading="lazy">/);
+    const tooMany = await save(admin, 'network', (c) => { c.sections.posters.images = Array.from({ length: 5 }, () => ({ file: poster, alt: 'x' })); return c; });
+    assert.equal(tooMany.body.meta.errors[0].field, 'content.sections.network'.replace('network', 'posters.images'));
+    await save(admin, 'network', (c) => { for (const x of Object.values(c.sections)) x.visible = false; return c; });
+    assert.equal((await get('/network.html')).status, 404);
+    assert.ok(!menu((await get('/')).text).includes('/network.html'));
+  });
+});
+
+describe('หน้าเนื้อหา: หลักสูตร และขั้นตอนการสมัคร', () => {
+  test('ตารางหัวข้ออบรมเป็น table มี caption และแถวรวมชั่วโมงคำนวณเอง', async () => {
+    const admin = await s.adminClient('admin');
+    const rows = [{ topic: 'กฎหมาย', speaker: 'อ.ก', hours: 1.5 }, { topic: 'ความปลอดภัย <b>', speaker: '', hours: 2 }, { topic: 'ฝึกปฏิบัติ', speaker: 'อ.ข', hours: 0.2 }];
+    const r = await save(admin, 'course', (c) => { Object.assign(c.sections.topics, { title: 'เนื้อหาหลักสูตร', rows }); Object.assign(c.sections.highlights, { title: 'จุดเด่น', items: [{ text: 'เรียนออนไลน์' }] }); return c; });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const page = await get('/course.html');
+    assert.deepEqual(h2s(page.text), ['highlights', 'topics']);
+    assert.match(page.text, /<div class="table-wrap" role="region" aria-label="เนื้อหาหลักสูตร" tabindex="0"><table class="topics"><caption>เนื้อหาหลักสูตร<\/caption>/);
+    assert.match(page.text, /<td>ความปลอดภัย &#60;b&#62;<\/td><td><\/td><td class="num">2<\/td>/);
+    assert.match(page.text, /<tfoot><tr><th scope="row" colspan="2">รวม<\/th><td class="num">3\.7<\/td><\/tr><\/tfoot>/);
+    const errs = async (hours) => (await save(admin, 'course', (c) => { c.sections.topics.rows = [{ topic: 'ก', speaker: '', hours }]; return c; })).body.meta?.errors?.[0]?.field;
+    for (const bad of [-1, 100, 1.25, '2']) assert.equal(await errs(bad), 'content.sections.topics.rows.0.hours', String(bad));
+  });
+
+  test('ขั้นตอนเป็น ol คำถามที่พบบ่อยย้ายจากหน้าแรกมาท้ายหน้าขั้นตอน พร้อม FAQPage', async () => {
+    const admin = await s.adminClient('admin');
+    // ก่อนเปิดหน้าขั้นตอน คำถามอยู่หน้าแรก
+    assert.ok(ld((await get('/')).text).some((x) => x['@type'] === 'FAQPage'));
+    const faq = [{ q: 'ต้องเตรียมอะไร <b>', a: 'บัตรประชาชน\nและปากกา </script><script>alert(1)</script>' }, { q: 'เรียนกี่วัน', a: '2 วัน & 1 คืน "ครบ"' }];
+    const r = await save(admin, 'steps', (c) => {
+      assert.equal(c.sections.faq.items.length, 5, 'ตัวแก้เห็นคำถามเดิมจาก brand_faq_json');
+      Object.assign(c.sections.steps, { title: 'ขั้นตอนการสมัคร', items: [{ title: 'สมัคร', text: 'กรอกแบบฟอร์ม' }, { title: 'ชำระเงิน', text: '' }] });
+      c.sections.faq.items = faq;
+      return c;
+    });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.deepEqual(r.body.data.content.sections.faq.items, faq);
+    const [row] = await s.query("SELECT setting_value v FROM system_settings WHERE setting_key = 'brand_faq_json'");
+    assert.deepEqual(JSON.parse(row.v), faq, 'เก็บที่ key เดิม');
+    const page = await get('/steps.html');
+    assert.deepEqual(h2s(page.text), ['steps', 'faq']);
+    assert.match(page.text, /<ol class="steps"><li><b aria-hidden="true">1<\/b><div><h3>สมัคร<\/h3><p class="pl">กรอกแบบฟอร์ม<\/p><\/div><\/li>/);
+    assert.match(page.text, /<summary>ต้องเตรียมอะไร &#60;b&#62;<\/summary>/);
+    assert.doesNotMatch(page.text, /<script>alert/);
+    assert.ok(page.text.indexOf('เรียนกี่วัน') > page.text.indexOf('ต้องเตรียมอะไร'));
+    const f = ld(page.text).find((x) => x['@type'] === 'FAQPage');
+    assert.deepEqual(f.mainEntity.map((q) => [q.name, q.acceptedAnswer.text]), faq.map((x) => [x.q, x.a]));
+    assert.match(f['@id'], /\/steps\.html#faq$/);
+    const home = (await get('/')).text;
+    assert.doesNotMatch(home, /class="faq"|FAQPage/, 'ออกจากหน้าแรกแล้ว');
+    const [audit] = await s.query("SELECT metadata_json m FROM admin_audit_logs WHERE action = 'site.page.update' AND entity_id = 'steps' ORDER BY id DESC LIMIT 1");
+    assert.ok(JSON.parse(audit.m).sections.includes('faq'));
+
+    // เงื่อนไขเดิมของคำถาม
+    const field = async (items) => (await save(admin, 'steps', (c) => { c.sections.faq.items = items; return c; })).body.meta?.errors?.[0]?.field;
+    assert.equal(await field(Array.from({ length: 21 }, () => ({ q: 'ก', a: 'ข' }))), 'content.sections.faq.items');
+    assert.equal(await field([{ q: 'ก'.repeat(201), a: 'ข' }]), 'content.sections.faq.items.0.q');
+    assert.equal(await field([{ q: 'ก', a: 'ข'.repeat(1001) }]), 'content.sections.faq.items.0.a');
+    // 20 ข้อยาวสุดภาษาไทยต้องบันทึกได้
+    const big = Array.from({ length: 20 }, (_x, i) => ({ q: `${i}`.padEnd(200, 'ก'), a: 'ข'.repeat(1000) }));
+    assert.equal((await save(admin, 'steps', (c) => { c.sections.faq.items = big; return c; })).status, 200);
+    assert.equal(ld((await get('/steps.html')).text).find((x) => x['@type'] === 'FAQPage').mainEntity.length, 20);
+
+    // ไม่มีคำถาม: ซ่อนหมวดและไม่มี FAQPage
+    await save(admin, 'steps', (c) => { c.sections.faq.items = []; return c; });
+    const empty = (await get('/steps.html')).text;
+    assert.deepEqual(h2s(empty), ['steps']);
+    assert.ok(!ld(empty).some((x) => x['@type'] === 'FAQPage'));
+  });
+});

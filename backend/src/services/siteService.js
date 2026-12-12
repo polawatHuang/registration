@@ -3,6 +3,8 @@ import { withTransaction } from '../config/db.js';
 import { logger } from '../config/logger.js';
 import * as repo from '../repositories/siteRepository.js';
 import { insertAudit } from '../repositories/auditRepository.js';
+import { setSetting } from '../repositories/catalogRepository.js';
+import { forgetBrand, getBrand } from './brandService.js';
 import { SITE_FILE, SITE_PAGES, sitePageSaveSchema } from '../utils/siteSchemas.js';
 import { imageInfo } from '../utils/imageInfo.js';
 import { badRequest, conflict, notFound } from '../utils/errors.js';
@@ -61,7 +63,10 @@ export async function getSite() {
 export async function adminPage(key) {
   assertKey(key);
   const row = await repo.findPage(key);
-  return { key, content: row ? contentOf(key, row.content_json) : SITE_PAGES[key].parse({}), revision: row?.revision ?? 0, updatedAt: row?.updated_at ?? null };
+  const content = row ? contentOf(key, row.content_json) : SITE_PAGES[key].parse({});
+  // คำถามที่พบบ่อยอยู่ที่ brand_faq_json (key เดิม ไม่ต้องย้ายข้อมูล) ตัวแก้อยู่ในหน้าขั้นตอนการสมัคร
+  if (key === 'steps') content.sections.faq.items = (await getBrand()).faq ?? [];
+  return { key, content, revision: row?.revision ?? 0, updatedAt: row?.updated_at ?? null };
 }
 
 /** ชื่อหมวดที่เปลี่ยน (และ seo) ใช้ใน Audit แทนการเก็บข้อความทั้งก้อน */
@@ -102,15 +107,19 @@ export async function savePage(key, { revision, content }, { adminId, ip }) {
   const used = new Set([content, ...others].flatMap((c) => imageRefs(c).map((r) => r.file)));
   const removed = unusedAssets(meta, used, new Set(imageRefs(before.content).map((r) => r.file)));
   const sections = changedSections(before.content, content);
-  const p = { key, json: JSON.stringify(content), adminId, revision };
+  const faq = key === 'steps' ? content.sections.faq.items : null;
+  const stored = faq ? { ...content, sections: { ...content.sections, faq: { ...content.sections.faq, items: [] } } } : content;
+  const p = { key, json: JSON.stringify(stored), adminId, revision };
   await withTransaction(async (conn) => {
     if (revision === 0) {
       try { await repo.insertPage(p, conn); } catch (err) { if (err.code === 'ER_DUP_ENTRY') throw conflict('STALE_REVISION', STALE); throw err; }
     } else if (!(await repo.updatePage(p, conn))) throw conflict('STALE_REVISION', STALE);
+    if (faq && sections.includes('faq')) await setSetting('brand_faq_json', JSON.stringify(faq), conn);
     await repo.deleteAssets(removed, conn);
     await insertAudit({ adminId, action: 'site.page.update', entityType: 'site_page', entityId: key, ip, metadata: { sections, ...(removed.length ? { removedImages: removed.length } : {}) } }, conn);
   });
   forgetSite();
+  if (faq) forgetBrand();
   return adminPage(key);
 }
 
