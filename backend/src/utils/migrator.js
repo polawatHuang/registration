@@ -76,10 +76,11 @@ async function runStatement(sql, where, conn, log) {
 }
 
 /**
- * DDL ของ MySQL ย้อนไม่ได้ จึงจดทุกคำสั่งที่สำเร็จ เพื่อให้รันซ้ำแล้วทำต่อจากจุดที่ค้าง
- * ฐานข้อมูลที่ค้างโดยไม่มีบันทึกจะใช้ของเดิมต่อเมื่อโครงสร้างตรงเท่านั้น และไม่มีการลบตารางในทุกกรณี
+ * ล็อกต่อฐานข้อมูล ใช้ทั้ง migrate และ seed: Passenger เริ่มหลายโปรเซสพร้อมกันได้
+ * seed ลบแล้วใส่สิทธิ์ของบทบาทใหม่ ถ้าสองโปรเซสทำพร้อมกันจะชน primary key
+ * งานทั้งหมดใช้ connection ที่ถือล็อก (DB_POOL_SIZE = 1 ก็ไม่ค้าง)
  */
-export async function migrate(log = () => {}) {
+async function withLock(fn) {
   const conn = await pool.getConnection();
   let locked = false;
   try {
@@ -88,6 +89,19 @@ export async function migrate(log = () => {}) {
     const [{ ok }] = await query('SELECT GET_LOCK(:lock, 10) AS ok', { lock }, conn);
     if (Number(ok) !== 1) throw new Error('มีการรัน db:migrate อีกชุดกำลังทำงานอยู่ รอให้เสร็จแล้วรันใหม่ครั้งเดียว');
     locked = lock;
+    return await fn(conn);
+  } finally {
+    if (locked) await query('SELECT RELEASE_LOCK(:lock)', { lock: locked }, conn).catch(() => {});
+    conn.release();
+  }
+}
+
+/**
+ * DDL ของ MySQL ย้อนไม่ได้ จึงจดทุกคำสั่งที่สำเร็จ เพื่อให้รันซ้ำแล้วทำต่อจากจุดที่ค้าง
+ * ฐานข้อมูลที่ค้างโดยไม่มีบันทึกจะใช้ของเดิมต่อเมื่อโครงสร้างตรงเท่านั้น และไม่มีการลบตารางในทุกกรณี
+ */
+export function migrate(log = () => {}) {
+  return withLock(async (conn) => {
     await conn.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
       filename VARCHAR(150) PRIMARY KEY, checksum CHAR(64) NOT NULL,
       applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
@@ -111,10 +125,7 @@ export async function migrate(log = () => {}) {
       await query('DELETE FROM schema_migration_steps WHERE filename = :file', { file }, conn);
       log(`applied ${file}`);
     }
-  } finally {
-    if (locked) await query('SELECT RELEASE_LOCK(:lock)', { lock: locked }, conn).catch(() => {});
-    conn.release();
-  }
+  });
 }
 
 /** อ่านอย่างเดียว ไม่มีข้อมูลส่วนบุคคลหรือความลับในผลลัพธ์ */
@@ -137,15 +148,19 @@ export async function migrationStatus() {
 /** ข้อมูลตั้งต้นที่ไม่ใช่ข้อมูลธุรกิจ: สิทธิ์และบทบาท (รันซ้ำได้)
  * ไม่ใส่หลักสูตร เพราะชุดติดตั้งของลูกค้าใหม่ต้องไม่มีหลักสูตรของเจ้าเดิม ระบบเดิมยังมีหลักสูตรที่ใส่ไว้แล้ว
  * เนื้อหาเว็บไซต์โครงการใส่เฉพาะระบบเดิมครั้งเดียว (siteSeedService) */
-export async function seed() {
+export function seed() {
+  return withLock(seedRoles);
+}
+
+async function seedRoles(conn) {
   for (const [key, name] of Object.entries(PERMISSIONS)) {
-    await query('INSERT INTO permissions (permission_key, name) VALUES (:key, :name) ON DUPLICATE KEY UPDATE name = :name', { key, name });
+    await query('INSERT INTO permissions (permission_key, name) VALUES (:key, :name) ON DUPLICATE KEY UPDATE name = :name', { key, name }, conn);
   }
   for (const [key, role] of Object.entries(ROLES)) {
-    await query('INSERT INTO roles (role_key, name) VALUES (:key, :name) ON DUPLICATE KEY UPDATE name = :name', { key, name: role.name });
-    await query('DELETE rp FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.role_key = :key', { key });
+    await query('INSERT INTO roles (role_key, name) VALUES (:key, :name) ON DUPLICATE KEY UPDATE name = :name', { key, name: role.name }, conn);
+    await query('DELETE rp FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.role_key = :key', { key }, conn);
     await query(`INSERT INTO role_permissions (role_id, permission_id)
-      SELECT r.id, p.id FROM roles r JOIN permissions p ON p.permission_key IN (:perms) WHERE r.role_key = :key`, { key, perms: role.permissions });
+      SELECT r.id, p.id FROM roles r JOIN permissions p ON p.permission_key IN (:perms) WHERE r.role_key = :key`, { key, perms: role.permissions }, conn);
   }
-  await seedLegacySite();
+  await seedLegacySite(conn);
 }

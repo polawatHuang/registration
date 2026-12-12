@@ -20,6 +20,11 @@ async function reseed() {
 }
 
 describe('เนื้อหาเว็บตั้งต้น', () => {
+  test('หลายโปรเซสเริ่มพร้อมกัน seed ไม่ชนกัน (ใช้ล็อกเดียวกับ migrate)', async () => {
+    const { seed } = await import('../src/utils/migrator.js');
+    await Promise.all(Array.from({ length: 4 }, () => seed()));
+  });
+
   test('ชุดติดตั้งใหม่: ไม่มีเนื้อหาของมูลนิธิ ไม่มีภาพ และหน้าเนื้อหาไม่อยู่ในเมนู', async () => {
     await reseed();
     assert.equal(await setting('site_seeded'), undefined);

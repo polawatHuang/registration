@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { query, withTransaction } from '../config/db.js';
+import { query } from '../config/db.js';
 import { ROOT } from '../config/env.js';
 import * as repo from '../repositories/siteRepository.js';
 import { setSetting } from '../repositories/catalogRepository.js';
@@ -28,8 +28,9 @@ function mapImages(node, names) {
 
 const settingsOf = async (keys, conn) => Object.fromEntries((await query('SELECT setting_key k, setting_value v FROM system_settings WHERE setting_key IN (:keys)', { keys }, conn)).map((r) => [r.k, r.v ?? '']));
 
-export async function seedLegacySite() {
-  const s = await settingsOf(['brand_legacy', 'site_seeded']);
+/** conn คือ connection ที่ถือล็อกของ migrator ทำงานในนั้นทั้งหมด */
+export async function seedLegacySite(conn) {
+  const s = await settingsOf(['brand_legacy', 'site_seeded'], conn);
   if (s.brand_legacy !== '1' || s.site_seeded) return false;
   const content = JSON.parse(await fs.readFile(path.join(DIR, 'content.json'), 'utf8'));
   const files = (await fs.readdir(DIR)).filter((f) => f.endsWith('.webp')).sort();
@@ -41,10 +42,11 @@ export async function seedLegacySite() {
   }));
   const names = new Map(images.map((im) => [im.name, `${im.sha256.slice(0, 8)}.${im.info.ext}`]));
 
-  return withTransaction(async (conn) => {
-    // จองธงก่อนในธุรกรรมเดียวกัน หลายโปรเซสเริ่มพร้อมกันจะมีแค่ตัวเดียวที่ใส่เนื้อหา
+  await conn.beginTransaction();
+  try {
+    // ตั้งธงในธุรกรรมเดียวกับเนื้อหา ล้มกลางทางแล้วรันใหม่ได้ครบ
     const claim = await query("INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES ('site_seeded', '1')", {}, conn);
-    if (!claim.affectedRows) return false;
+    if (!claim.affectedRows) { await conn.rollback(); return false; }
     const old = await settingsOf(['brand_hero_title', 'brand_hero_text', 'contact_line_url'], conn);
     for (const im of images) await repo.insertAsset({ sha256: im.sha256, mime: im.info.mime, width: im.info.width, height: im.info.height, data: im.data }, conn);
     const pages = mapImages(content, names);
@@ -55,9 +57,13 @@ export async function seedLegacySite() {
     for (const [key, raw] of Object.entries(pages)) {
       const json = JSON.stringify(SITE_PAGES[key].parse(raw));
       // หน้าที่ Admin บันทึกเองไปแล้วไม่ทับ
-      if (!(await repo.findPage(key))) await repo.insertPage({ key, json, adminId: null }, conn);
+      if (!(await query('SELECT 1 FROM site_pages WHERE page_key = :key', { key }, conn)).length) await repo.insertPage({ key, json, adminId: null }, conn);
     }
     if (!old.contact_line_url) await setSetting('contact_line_url', LINE_URL, conn);
+    await conn.commit();
     return true;
-  });
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
 }
