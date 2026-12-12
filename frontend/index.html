@@ -4,29 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="application-name" content="{{brand.name}}" data-org="{{brand.org}}" data-logo="{{brand.logoUrl}}" data-leaf="{{brand.leaf}}">
-<title>{{brand.heroTitle}} | {{brand.name}}</title>
-<meta name="description" content="{{brand.seoDescription}}">
+<title>{{page.title}} | {{brand.name}}</title>
+<meta name="description" content="{{page.description}}">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="{{app.url}}/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{{brand.name}}">
 <meta property="og:locale" content="th_TH">
 <meta property="og:url" content="{{app.url}}/">
-<meta property="og:title" content="{{brand.heroTitle}}">
-<meta property="og:description" content="{{brand.seoDescription}}">
+<meta property="og:title" content="{{page.title}}">
+<meta property="og:description" content="{{page.description}}">
 <meta property="og:image" content="{{app.url}}{{brand.shareUrl}}">
 <meta property="og:image:type" content="{{brand.shareType}}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{{brand.heroTitle}} {{brand.name}}">
+<meta property="og:image:alt" content="{{page.title}} {{brand.name}}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{{brand.heroTitle}}">
-<meta name="twitter:description" content="{{brand.seoDescription}}">
+<meta name="twitter:title" content="{{page.title}}">
+<meta name="twitter:description" content="{{page.description}}">
 <meta name="twitter:image" content="{{app.url}}{{brand.shareUrl}}">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="apple-touch-icon" href="{{brand.icon180}}">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"{{app.url}}/#org","name":"{{brand.name}}","url":"{{app.url}}/","logo":"{{app.url}}{{brand.icon512}}"},{"@type":"WebSite","@id":"{{app.url}}/#website","url":"{{app.url}}/","name":"{{brand.name}}","alternateName":"{{brand.fullName}}","inLanguage":"th-TH","publisher":{"@id":"{{app.url}}/#org"}},{"@type":"WebPage","@id":"{{app.url}}/#page","url":"{{app.url}}/","name":"{{brand.heroTitle}} | {{brand.name}}","description":"{{brand.seoDescription}}","inLanguage":"th-TH","isPartOf":{"@id":"{{app.url}}/#website"},"primaryImageOfPage":"{{app.url}}{{brand.shareUrl}}"},{"@type":"Course","@id":"{{app.url}}/#course","name":"{{brand.courseName}}","description":"{{brand.seoDescription}}","url":"{{app.url}}/","inLanguage":"th","provider":{"@id":"{{app.url}}/#org"}}{{ld.faq}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"{{app.url}}/#org","name":"{{brand.name}}","url":"{{app.url}}/","logo":"{{app.url}}{{brand.icon512}}"},{"@type":"WebSite","@id":"{{app.url}}/#website","url":"{{app.url}}/","name":"{{brand.name}}","alternateName":"{{brand.fullName}}","inLanguage":"th-TH","publisher":{"@id":"{{app.url}}/#org"}},{"@type":"WebPage","@id":"{{app.url}}/#page","url":"{{app.url}}/","name":"{{page.title}} | {{brand.name}}","description":"{{page.description}}","inLanguage":"th-TH","isPartOf":{"@id":"{{app.url}}/#website"},"primaryImageOfPage":"{{app.url}}{{brand.shareUrl}}"},{"@type":"Course","@id":"{{app.url}}/#course","name":"{{brand.courseName}}","description":"{{brand.seoDescription}}","url":"{{app.url}}/","inLanguage":"th","provider":{"@id":"{{app.url}}/#org"}}{{ld.faq}}]}</script>
 <meta name="theme-color" content="{{brand.colorPrimary}}">
 <!-- preload -->
 <script async src="/api/v1/warm.js"></script>
@@ -50,15 +50,12 @@
 <main class="sheet home">
   <div id="announce"></div>
   <div class="brand">
-    {{html.partners}}
-    <h1>{{html.mark}}<span class="sr"> {{brand.heroTitle}}</span></h1>
-    <p class="sub">{{brand.fullName}}</p>
-    {{html.heroText}}
-    <p class="cta"><a class="btn btn-green btn-lg" href="/apply.html"><i class="bi bi-pencil-square" aria-hidden="true"></i> สมัครเข้ารับการอบรม</a></p>
+    {{html.homeHero}}
   </div>
   <!-- agri --><div class="scene"><img src="/assets/images/scene-student.svg" width="1000" height="400" alt=""></div><!-- /agri -->
+  {{html.homePath}}
   <div class="about" id="about">
-    <section aria-labelledby="openTitle" id="openBox"><h2 id="openTitle">รุ่นที่เปิดรับสมัคร</h2><p class="muted" id="openEmpty">ยังไม่เปิดรับสมัคร ติดตามได้ทาง LINE</p><div id="openList" class="open-list"></div></section>
+    {{html.homeSessions}}
     <section aria-labelledby="howTitle"><h2 id="howTitle">ขั้นตอนสมัครอบรมออนไลน์</h2><ol class="how"><li><b>1</b><div><h3>กรอกแบบฟอร์ม</h3><p>เลือกมหาวิทยาลัยและรุ่น กรอกข้อมูลผู้สมัครและร้านค้า</p></div></li><li><b>2</b><div><h3>แนบเอกสาร</h3><p>อัปโหลดภาพบัตร สลิป และภาพหน้าตรง</p></div></li><li><b>3</b><div><h3>ติดตามสถานะ</h3><p>เจ้าหน้าที่ตรวจเอกสารและแจ้งผล</p></div></li><li><b>4</b><div><h3>เข้าอบรมและรับใบประกาศ</h3><p>เช็กชื่อด้วย QR และดาวน์โหลดใบประกาศ</p></div></li></ol></section>
     {{html.faq}}
   </div>

@@ -4,7 +4,7 @@
  * {{html.mark}} คือ markup ที่ประกอบจากค่าที่ escape แล้วเท่านั้น (โลโก้ หรือชื่อ + ใบไม้)
  * {{ld.faq}} คือรายการ FAQPage ใน JSON-LD (มีจุลภาคนำหน้า) ว่างเมื่อไม่มีคำถาม
  */
-const TOKEN = /\{\{(brand|app|html|ld)\.(\w+)\}\}/g;
+const TOKEN = /\{\{(brand|app|html|ld|page)\.(\w+)\}\}/g;
 const LD = /(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/g;
 export const BRAND_TYPES = { '.html': 'html', '.xml': 'xml', '.txt': 'text', '.webmanifest': 'json' };
 
@@ -46,24 +46,66 @@ const siteHeader = (brand, current) => `<header class="site-head"><a class="mini
   + '<div class="head-actions"><a class="btn btn-login" id="loginBtn" href="/me.html"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> เข้าสู่ระบบ</a>'
   + '<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="siteNav"><i class="bi bi-list" aria-hidden="true"></i><span class="sr">เมนู</span></button></div></header>';
 // ช่องติดต่อและบรรทัดลิขสิทธิ์มาจากหน้าตั้งค่า/ข้อกฎหมายซึ่งเปลี่ยนได้โดยไม่เปลี่ยนแบรนด์ จึงให้ shell.js เติม ไม่เก็บในแคชหน้า
-const siteFooter = () => '<footer class="foot" id="foot"><nav aria-label="ติดต่อ" id="footContact"></nav>'
+// ชื่อและที่อยู่หน่วยงานมาจากเนื้อหาเว็บ (หน้า "ท้ายเว็บ")
+const footOrg = (site) => {
+  const f = site?.pages?.footer?.sections.footer;
+  if (!f?.visible || !(f.org || f.address)) return '';
+  return `<div class="foot-org">${f.org ? `<b>${html(f.org)}</b>` : ''}${f.address ? `<p class="pl">${html(f.address)}</p>` : ''}</div>`;
+};
+const siteFooter = (site) => `<footer class="foot" id="foot">${footOrg(site)}<nav aria-label="ติดต่อ" id="footContact"></nav>`
   + '<nav aria-label="ลิงก์ด่วน"><a href="/apply.html">สมัครอบรม</a><a href="/tracking.html">ติดตามสถานะ</a><a href="/me.html">พื้นที่ของฉัน</a></nav>'
   + '<nav aria-label="ข้อกฎหมาย"><a href="/privacy.html">ประกาศความเป็นส่วนตัว</a><a href="/policy.html">เงื่อนไขการใช้งานและนโยบายเว็บไซต์</a><a href="/policy.html#cookies">คุกกี้</a><a href="/policy.html#copyright">ลิขสิทธิ์</a></nav>'
   + '<p class="copy-line" id="copyLine"></p></footer>';
 
+// ---------- หน้าแรกจากเนื้อหาเว็บ ----------
+// หน้าที่ยังไม่เคยบันทึกเนื้อหา ใช้หัวข้อ/ข้อความจากแบรนด์ หน้าตาเหมือนก่อนมีเว็บไซต์โครงการทุกตัวอักษร
+const PAGE_OF = { '/': 'home' };
+const pageOf = (site, path) => site?.pages?.[PAGE_OF[path]];
+const homeHero = (brand, home) => {
+  const hero = home?.sections.hero;
+  const title = hero?.title || brand.heroTitle;
+  if (hero && !hero.visible) return `<h1 class="sr">${html(title)}</h1>`;
+  const cta = `<p class="cta"><a class="btn btn-green btn-lg" href="/apply.html"><i class="bi bi-pencil-square" aria-hidden="true"></i> ${html(hero?.button || 'สมัครเข้ารับการอบรม')}</a></p>`;
+  if (!hero?.title) return `${partners(brand)}<h1>${brandMark(brand)}<span class="sr"> ${html(title)}</span></h1><p class="sub">${html(brand.fullName)}</p>${heroText(brand)}${cta}`;
+  return `${partners(brand)}<p class="hero-mark">${brandMark(brand)}</p><h1 class="hero-title">${html(hero.title)}</h1>${hero.text ? `<p class="course">${html(hero.text)}</p>` : ''}${cta}`;
+};
+const homePath = (home) => {
+  const p = home?.sections.path;
+  if (!p?.visible || !(p.title || p.cards.length)) return '';
+  const head = `${p.title ? `<h2>${html(p.title)}</h2>` : ''}${p.intro ? `<p class="pl">${html(p.intro)}</p>` : ''}${p.subtitle ? `<h3>${html(p.subtitle)}</h3>` : ''}`;
+  const cards = p.cards.length ? `<ol class="cards">${p.cards.map((c) => `<li><h4>${html(c.title)}</h4>${c.text ? `<p class="pl">${html(c.text)}</p>` : ''}</li>`).join('')}</ol>` : '';
+  return `<section class="path">${head}${cards}</section>`;
+};
+// ข้อความ "ยังไม่เปิดรับสมัคร" อยู่ใน HTML ตั้งแต่แรก home.js ซ่อนเมื่อมีรุ่นจริง
+const homeSessions = (home) => {
+  const x = home?.sections.sessions;
+  if (x && !x.visible) return '';
+  return `<section aria-labelledby="openTitle" id="openBox"><h2 id="openTitle">${html(x?.title || 'รุ่นที่เปิดรับสมัคร')}</h2>${x?.fee ? `<p class="fee pl">${html(x.fee)}</p>` : ''}<p class="muted" id="openEmpty">ยังไม่เปิดรับสมัคร ติดตามได้ทาง LINE</p><div id="openList" class="open-list"></div></section>`;
+};
+/** ชื่อหน้าและคำอธิบายสำหรับ Google ของหน้าเนื้อหา ว่างใช้ค่าจากแบรนด์ */
+const pageValue = (brand, site, path, key) => {
+  const pg = pageOf(site, path);
+  if (key === 'title') return pg?.sections.hero?.title || brand.heroTitle;
+  if (key === 'description') return pg?.seo || brand.seoDescription;
+  return undefined;
+};
+
 /** path ของหน้าที่กำลังเติม ใช้ทำเครื่องหมายเมนูหน้าปัจจุบัน */
 export const pagePath = (file) => `/${file.replace(/\\/g, '/').replace(/(^|\/)index\.html$/, '$1')}`;
 
-export function renderBrand(text, type, brand, appUrl, { path = '' } = {}) {
+export function renderBrand(text, type, brand, appUrl, { path = '', site } = {}) {
   if (type === 'html') text = agriBlocks(text, Boolean(brand.agriArt));
-  const value = (scope, key) => (scope === 'app' ? (key === 'url' ? appUrl : undefined) : scope === 'brand' ? brand[key] : undefined);
+  const value = (scope, key) => (scope === 'app' ? (key === 'url' ? appUrl : undefined) : scope === 'brand' ? brand[key] : scope === 'page' ? pageValue(brand, site, path, key) : undefined);
   const fill = (s, esc) => s.replace(TOKEN, (m, scope, key) => {
     if (scope === 'html' && type === 'html' && key === 'mark') return brandMark(brand);
     if (scope === 'html' && type === 'html' && key === 'partners') return partners(brand);
     if (scope === 'html' && type === 'html' && key === 'heroText') return heroText(brand);
     if (scope === 'html' && type === 'html' && key === 'faq') return faq(brand);
     if (scope === 'html' && type === 'html' && key === 'siteHeader') return siteHeader(brand, path);
-    if (scope === 'html' && type === 'html' && key === 'siteFooter') return siteFooter();
+    if (scope === 'html' && type === 'html' && key === 'siteFooter') return siteFooter(site);
+    if (scope === 'html' && type === 'html' && key === 'homeHero') return homeHero(brand, pageOf(site, path));
+    if (scope === 'html' && type === 'html' && key === 'homePath') return homePath(pageOf(site, path));
+    if (scope === 'html' && type === 'html' && key === 'homeSessions') return homeSessions(pageOf(site, path));
     if (scope === 'ld' && esc === json && key === 'faq') return ldFaq(brand, appUrl);
     if (scope === 'html' || scope === 'ld') return m;
     const v = value(scope, key);

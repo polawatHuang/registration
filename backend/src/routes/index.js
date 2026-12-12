@@ -157,6 +157,8 @@ admin.post('/chat/:id/messages/:messageId/retry', chat.retry);
 admin.get('/chat/:id/messages/:messageId/media', chat.media);
 admin.post('/chat/:id/update', chat.update);
 admin.post('/chat/:id/suggest', chat.suggest);
+admin.get('/site/pages/:key', can('site.manage'), adm.getSitePage);
+admin.put('/site/pages/:key', can('site.manage'), adm.saveSitePage);
 admin.get('/brand', can('branding.manage'), adm.getBrand);
 admin.put('/brand', can('branding.manage'), adm.saveBrand);
 admin.post('/brand/assets/:kind', can('branding.manage'), uploadBrandAsset, adm.saveBrandAsset);

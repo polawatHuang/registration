@@ -2,14 +2,14 @@
 
 > สร้างอัตโนมัติด้วย `npm run tickets:flow` อย่าแก้ไฟล์นี้เอง
 
-## project-website · เสร็จ 1/8
+## project-website · เสร็จ 2/8
 
-**Can start now:** 02 Admin แก้เนื้อหาหน้าแรกและท้ายเว็บได้ (สิทธิ์จัดการเนื้อหาเว็บ) · 06 เอกสารดาวน์โหลดการอบรม · 07 ใช้ได้ทั้งโดเมนเก่าและโดเมนใหม่ (canonical และ LINE Login ตามโดเมน)
+**Can start now:** 03 อัปโหลดภาพเนื้อหาเว็บและแบนเนอร์สลับภาพหน้าแรก · 06 เอกสารดาวน์โหลดการอบรม · 07 ใช้ได้ทั้งโดเมนเก่าและโดเมนใหม่ (canonical และ LINE Login ตามโดเมน)
 
 | # | งาน | สถานะ | ต้องเสร็จก่อน | ไฟล์ |
 |---|---|---|---|---|
 | 01 | ย้ายฟอร์มไป /apply.html และใช้เมนูบน/ท้ายเว็บชุดเดียวทุกหน้า | ✓ done | — | [01-apply-page-and-site-menu.md](project-website/issues/01-apply-page-and-site-menu.md) |
-| 02 | Admin แก้เนื้อหาหน้าแรกและท้ายเว็บได้ (สิทธิ์จัดการเนื้อหาเว็บ) | ○ todo | 01 | [02-site-content-editor.md](project-website/issues/02-site-content-editor.md) |
+| 02 | Admin แก้เนื้อหาหน้าแรกและท้ายเว็บได้ (สิทธิ์จัดการเนื้อหาเว็บ) | ✓ done | 01 | [02-site-content-editor.md](project-website/issues/02-site-content-editor.md) |
 | 03 | อัปโหลดภาพเนื้อหาเว็บและแบนเนอร์สลับภาพหน้าแรก | ○ todo | 02 | [03-images-and-banner.md](project-website/issues/03-images-and-banner.md) |
 | 04 | หน้ารู้จักมูลนิธิ และหน้าเครือข่ายการจัดอบรม | ○ todo | 03 | [04-about-and-network-pages.md](project-website/issues/04-about-and-network-pages.md) |
 | 05 | หน้าหลักสูตรอบรม และหน้าขั้นตอนการสมัคร (ย้ายคำถามที่พบบ่อยมาที่นี่) | ○ todo | 03 | [05-course-and-steps-pages.md](project-website/issues/05-course-and-steps-pages.md) |
@@ -20,7 +20,7 @@
 ```mermaid
 flowchart LR
   t01["01 ย้ายฟอร์มไป /apply.html และใช้เมนูบน/ท้ายเว็บชุดเดียวทุกหน้า"]:::done
-  t02["02 Admin แก้เนื้อหาหน้าแรกและท้ายเว็บได้ (สิทธิ์จัดการเนื้อหาเว็บ)"]:::todo
+  t02["02 Admin แก้เนื้อหาหน้าแรกและท้ายเว็บได้ (สิทธิ์จัดการเนื้อหาเว็บ)"]:::done
   t03["03 อัปโหลดภาพเนื้อหาเว็บและแบนเนอร์สลับภาพหน้าแรก"]:::todo
   t04["04 หน้ารู้จักมูลนิธิ และหน้าเครือข่ายการจัดอบรม"]:::todo
   t05["05 หน้าหลักสูตรอบรม และหน้าขั้นตอนการสมัคร (ย้ายคำถามที่พบบ่อยมาที่นี่)"]:::todo

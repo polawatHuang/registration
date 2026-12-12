@@ -17,10 +17,11 @@ export const PERMISSIONS = {
   'settings.manage': 'ตั้งค่าเว็บไซต์',
   'integrations.manage': 'ตั้งค่า API key ของ LINE และ MiniMax',
   'branding.manage': 'จัดการแบรนด์ (ชื่อ โลโก้ สี)',
+  'site.manage': 'จัดการเนื้อหาเว็บ',
 };
 export const ROLES = {
   super_admin: { name: 'Super Admin', permissions: Object.keys(PERMISSIONS) },
-  admin: { name: 'Admin', permissions: ['applicants.view', 'applicants.review', 'documents.view', 'applicants.export', 'attendance.manage', 'attendance.result', 'certificates.manage', 'chat.reply', 'chat.manage', 'notifications.manage', 'catalog.manage', 'ai.manage', 'audit.view', 'settings.manage'] },
+  admin: { name: 'Admin', permissions: ['applicants.view', 'applicants.review', 'documents.view', 'applicants.export', 'attendance.manage', 'attendance.result', 'certificates.manage', 'chat.reply', 'chat.manage', 'notifications.manage', 'catalog.manage', 'ai.manage', 'audit.view', 'settings.manage', 'site.manage'] },
   training_staff: { name: 'Training Staff', permissions: ['applicants.view', 'applicants.review', 'documents.view', 'attendance.manage', 'attendance.result', 'certificates.manage', 'chat.reply'] },
   attendance_staff: { name: 'Attendance Staff', permissions: ['applicants.view', 'attendance.manage'] },
 };

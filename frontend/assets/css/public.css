@@ -215,6 +215,13 @@ textarea.input,.row textarea{min-height:76px;resize:vertical;line-height:1.5}
   .site-nav{position:static;display:flex;flex-direction:row;gap:4px;padding:0;background:none;box-shadow:none}
   .site-nav a{min-height:44px;padding:0 1em;border-radius:999px}.site-nav a[aria-current]{background:#fff;box-shadow:var(--shadow-sm)}
 }
+.pl{white-space:pre-line}
+.hero-mark{margin-bottom:6px}.hero-title{font-size:clamp(1.6rem,5vw,2.6rem);line-height:1.25;color:var(--purple-deep);text-wrap:balance}
+.path{margin:18px 0;padding:22px 18px;border-radius:22px;background:rgba(255,255,255,.88);box-shadow:var(--shadow-sm)}.path h2{margin-bottom:8px}.path h3{margin:18px 0 10px;color:var(--purple)}
+.cards{list-style:none;margin:0;padding:0;display:grid;gap:12px}.cards li{padding:16px;border-radius:16px;background:var(--lilac)}.cards h4{margin-bottom:4px;color:var(--purple-deep)}
+@media (min-width:820px){.cards{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
+.fee{margin:-4px 0 10px;font-weight:600;color:var(--green-deep,#11663a)}
+.foot-org{margin-bottom:10px}.foot-org b{display:block;font-size:1.02rem}.foot-org p{margin-top:2px;opacity:.92}
 .home .cta{margin:18px 0 4px;text-align:center}.btn-lg{font-size:1.12rem;padding:.8em 1.6em}
 @media (min-width:1180px){.shop-art{right:-34px;top:6px;width:250px}}
 /* ตรวจสอบใบประกาศ */

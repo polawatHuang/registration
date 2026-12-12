@@ -26,3 +26,9 @@ Migration อยู่ที่ `backend/database/migrations` รันด้ว
 - `brand_hero_title`, `brand_hero_text`, `brand_seo_description` ข้อความหน้าแรกและคำอธิบายสำหรับ Google, `brand_faq_json` คำถามที่พบบ่อยเป็น JSON `[{q,a}]` (migration 015 ขยาย `system_settings.setting_value` เป็น MEDIUMTEXT เพื่อให้ 20 ข้อภาษาไทยเต็มความยาวบันทึกได้) ค่าตั้งต้นอยู่ใน `config/brandDefaults.js`
 - `brand_legacy` = `1` เมื่อ migrate บนระบบที่มี `applications` หรือ `training_sessions` อยู่แล้ว (ลูกค้าเจ้าเดิม ได้ค่าเดิม "E-Training") ส่วน `0` คือชุดติดตั้งใหม่ ได้ค่ากลาง
 - `brand_assets` เก็บภาพแบรนด์ (โลโก้ ไอคอน ภาพแชร์) เป็น MEDIUMBLOB หนึ่งแถวต่อ `kind` เพื่อให้ระบบสำรองข้อมูลพาไปด้วย
+
+## เนื้อหาเว็บไซต์โครงการ (016)
+- `site_pages` หน้าละหนึ่งแถว (`page_key` = `home`, `footer` …) `content_json` เป็น JSON ตามโครงใน `backend/src/utils/siteSchemas.js` หมวดตายตัว ทุกช่องมีค่าตั้งต้น จึงเพิ่มช่องได้โดยไม่ต้องย้ายข้อมูล ค่าที่อ่านไม่ได้ใช้ค่าตั้งต้นแทน (หน้าเว็บไม่ล่ม)
+- `revision` เริ่ม 1 เพิ่มทุกครั้งที่บันทึก บันทึกได้เฉพาะเมื่อ revision ที่ส่งมาตรงกัน (กัน Admin สองคนทับกัน) `updated_by` อ้าง `admin_users` (ลบผู้ใช้แล้วเป็น NULL)
+- หน้าที่ยังไม่มีแถว หน้าเว็บใช้หัวข้อ/คำอธิบายจากค่าแบรนด์ (`brand_hero_*`, `brand_seo_description`)
+

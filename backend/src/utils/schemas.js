@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { CATEGORIES } from '../services/knowledgeService.js';
 import { isValidThaiId, toAsciiDigits } from './thai.js';
 
-const clean = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, '').trim() : v);
+export const clean = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, '').trim() : v);
 export const text = (max, min = 1) => z.preprocess(clean, z.string().min(min, 'กรุณากรอกข้อมูล').max(max, `ยาวได้ไม่เกิน ${max} ตัวอักษร`));
 export const optionalText = (max) => z.preprocess((v) => clean(v) || null, z.string().max(max, `ยาวได้ไม่เกิน ${max} ตัวอักษร`).nullable());
 const filter = (schema) => z.preprocess((v) => (v === '' ? undefined : v), schema.optional());

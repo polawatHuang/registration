@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="application-name" content="{{brand.name}}" data-org="{{brand.org}}" data-logo="{{brand.logoUrl}}" data-leaf="{{brand.leaf}}">
+<meta name="robots" content="noindex,nofollow">
+<title>เนื้อหาเว็บ | {{brand.name}} Admin</title>
+<!-- preload -->
+<script async src="/api/v1/warm.js"></script>
+<link rel="preload" href="/assets/fonts/prompt-thai-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="/assets/js/admin-site.js">
+<link rel="modulepreload" href="/assets/js/admin.js">
+<link rel="modulepreload" href="/assets/js/api.js">
+<link rel="modulepreload" href="/assets/js/config.js">
+<link rel="modulepreload" href="/assets/js/ui.js">
+<!-- /preload -->
+<link rel="icon" href="{{brand.favicon}}" type="{{brand.faviconType}}">
+<link rel="stylesheet" href="/assets/vendor/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/assets/css/base.css">
+<link rel="stylesheet" href="/brand/theme.css?v={{brand.themeVersion}}">
+<link rel="stylesheet" href="/assets/css/admin.css">
+</head>
+<body class="{{brand.agriClass}}">
+<script type="module" src="/assets/js/admin-site.js"></script>
+</body>
+</html>

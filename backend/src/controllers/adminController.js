@@ -5,6 +5,7 @@ import * as email from '../services/emailService.js';
 import * as integrations from '../services/integrationService.js';
 import * as legal from '../services/legalService.js';
 import * as brand from '../services/brandService.js';
+import * as site from '../services/siteService.js';
 import { kick as notify } from '../services/notificationService.js';
 import { readiness } from '../services/readinessService.js';
 import { runBackup } from '../services/backupService.js';
@@ -94,6 +95,8 @@ export const saveSettings = (req, res) => saved(res, catalog.saveSettings(parse(
 export const system = async (_req, res) => ok(res, await readiness());
 export const backupNow = async (req, res) => { const b = await runBackup(actor(req)); ok(res, { name: b.name, bytes: b.bytes, rows: b.rows }, { message: 'สำรองแล้ว' }); };
 export const getSiteSettings = async (_req, res) => ok(res, await catalog.siteSettings());
+export const getSitePage = async (req, res) => ok(res, await site.adminPage(req.params.key));
+export const saveSitePage = async (req, res) => ok(res, await site.savePage(req.params.key, parse(site.saveSchema(req.params.key), req.body), actor(req)), { message: 'บันทึกแล้ว' });
 export const getBrand = async (_req, res) => ok(res, await brand.adminView());
 export const saveBrand = async (req, res) => ok(res, await brand.saveBrand(parse(s.brandSchema, req.body), actor(req)), { message: 'บันทึกแล้ว' });
 export const saveBrandAsset = async (req, res) => ok(res, await brand.saveAsset(req.params.kind, req.file, actor(req)), { message: 'บันทึกภาพแล้ว' });

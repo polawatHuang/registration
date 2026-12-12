@@ -1,0 +1,10 @@
+-- เนื้อหาเว็บไซต์โครงการ หน้าละหนึ่งแถว (หมวดตายตัวจึงเก็บเป็น JSON ที่ตรวจด้วย zod ตามชนิดหน้า)
+-- revision กัน Admin สองคนบันทึกทับกัน: บันทึกได้เฉพาะเมื่อ revision ที่ส่งมาตรงกับในฐานข้อมูล
+CREATE TABLE site_pages (
+  page_key VARCHAR(30) NOT NULL PRIMARY KEY,
+  content_json MEDIUMTEXT NOT NULL,
+  revision INT UNSIGNED NOT NULL DEFAULT 1,
+  updated_by INT UNSIGNED NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_site_pages_admin FOREIGN KEY (updated_by) REFERENCES admin_users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

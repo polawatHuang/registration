@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { env } from '../config/env.js';
 import { getBrand } from '../services/brandService.js';
+import { getSite } from '../services/siteService.js';
 import { BRAND_TYPES as TYPES, pagePath, renderBrand } from '../utils/brandRender.js';
 
 // เติมค่าแบรนด์ลงไฟล์หน้าเว็บก่อนส่ง เพื่อให้ Google และภาพแชร์ลิงก์เห็นชื่อจริงตั้งแต่แรก (ไม่ใช่ JS เติมทีหลัง)
@@ -11,11 +12,11 @@ const cache = new Map();
 async function page(file, type, name) {
   const st = await fs.stat(file).catch(() => null);
   if (!st?.isFile()) return null;
-  const brand = await getBrand();
-  const key = `${st.mtimeMs}:${brand.version}`;
+  const [brand, site] = await Promise.all([getBrand(), type === 'html' ? getSite() : null]);
+  const key = `${st.mtimeMs}:${brand.version}:${site?.version}`;
   const hit = cache.get(file);
   if (hit?.key === key) return hit.body;
-  const body = renderBrand(await fs.readFile(file, 'utf8'), type, brand, env.APP_URL, { path: pagePath(name) });
+  const body = renderBrand(await fs.readFile(file, 'utf8'), type, brand, env.APP_URL, { path: pagePath(name), site });
   cache.set(file, { key, body });
   return body;
 }

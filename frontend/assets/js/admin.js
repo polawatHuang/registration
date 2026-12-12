@@ -21,6 +21,7 @@ export const GROUPS = [
   ]],
   ['ดูแลระบบ', [
     ['settings', 'gear-fill', 'ตั้งค่าระบบ', 'settings.manage', 'ความพร้อม สำรองข้อมูล backup'],
+    ['site', 'window-stack', 'เนื้อหาเว็บ', 'site.manage', 'หน้าแรก แบนเนอร์ การ์ด ค่าอบรม ท้ายเว็บ ที่อยู่ seo google เว็บไซต์โครงการ'],
     ['brand', 'palette-fill', 'แบรนด์', 'branding.manage', 'ชื่อเว็บ โลโก้ สี หน่วยงาน white label'],
     ['users', 'person-badge-fill', 'ผู้ใช้และสิทธิ์', 'users.manage', 'เจ้าหน้าที่ รหัสผ่าน admin role'],
     ['retention', 'trash3-fill', 'ลบข้อมูล (PDPA)', 'retention.manage', 'คำขอลบ ระยะเวลาเก็บ'],
