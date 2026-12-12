@@ -101,12 +101,16 @@ describe('QR ประจำตัวและเช็กชื่อ', () => {
   test('เช็กชื่อเอง แก้บันทึก เกณฑ์ชั่วโมง/เช็กเอาต์ และประกาศผล', async () => {
     const session = await s.newSession();
     const p = await ready(session); const q = await ready(session);
-    await startNow(session);
-    await s.query('UPDATE training_sessions SET require_checkout = 1, min_minutes = 30 WHERE id = :session', { session });
+    // บันทึกเช็กชื่อผูกกับ "วันตามเวลาไทย" ถ้าใช้ now-40 นาที ช่วง 00:00–01:00 เวลาเข้า-ออกจะตกคนละวัน
+    // แล้วเช็กเอาต์หาบันทึกไม่เจอ (not_in) จึงยึดเที่ยงวันของเมื่อวานตามเวลาไทย ซึ่งอยู่ในอดีตเสมอและห่างเที่ยงคืนทั้งสองฝั่ง
+    const BKK = 7 * 3_600_000; const DAY = 86_400_000;
+    const noon = Math.floor((Date.now() + BKK) / DAY) * DAY - DAY + 12 * 3_600_000 - BKK;
+    const at = (min) => new Date(noon + min * 60_000);
+    await s.query('UPDATE training_sessions SET starts_at = :starts, ends_at = :ends, require_checkout = 1, min_minutes = 30 WHERE id = :session', { session, starts: at(-60), ends: new Date(Date.now() + 3_600_000) });
     const admin = await s.adminClient('training_staff');
     const base = `${A}/attendance/sessions/${session}`;
     assert.equal((await admin.post(`${base}/people/${p.id}`, { action: 'in' })).status, 400, 'ต้องมีเหตุผล');
-    const inAt = new Date(Date.now() - 40 * 60_000).toISOString();
+    const inAt = at(0).toISOString();
     assert.equal((await admin.post(`${base}/people/${p.id}`, { action: 'in', note: 'กล้องเสีย', at: new Date(Date.now() + 3_600_000).toISOString() })).body.meta.code, 'BAD_TIME');
     assert.equal((await admin.post(`${base}/people/${p.id}`, { action: 'in', note: 'กล้องเสีย', at: inAt })).body.data.result, 'ok');
     let roster = (await admin.get(`${base}/roster`)).body.data;
@@ -116,13 +120,13 @@ describe('QR ประจำตัวและเช็กชื่อ', () => {
     const early = await admin.post(`${base}/announce`, { ids: [p.id, q.id] });
     assert.equal(early.body.data.passed, 0);
     assert.equal(early.body.data.skipped.length, 2);
-    assert.equal((await admin.post(`${base}/people/${p.id}`, { action: 'out', note: 'กลับบ้าน', at: new Date(Date.now() - 60 * 60_000).toISOString() })).status, 400, 'ออกก่อนเข้า');
-    assert.equal((await admin.post(`${base}/people/${p.id}`, { action: 'out', note: 'กลับบ้าน' })).body.data.result, 'ok');
+    assert.equal((await admin.post(`${base}/people/${p.id}`, { action: 'out', note: 'กลับบ้าน', at: at(-20).toISOString() })).status, 400, 'ออกก่อนเข้า');
+    assert.equal((await admin.post(`${base}/people/${p.id}`, { action: 'out', note: 'กลับบ้าน', at: at(40).toISOString() })).body.data.result, 'ok');
     const person = (await admin.get(`${base}/people/${p.id}`)).body.data;
     assert.equal(person.records.length, 1);
     assert.equal((await admin.post(`${A}/attendance/records/${person.records[0].id}/undo`, { what: 'out', reason: 'กดผิด' })).status, 200);
     assert.equal((await admin.get(`${base}/people/${p.id}`)).body.data.records[0].check_out_at, null);
-    await admin.post(`${base}/people/${p.id}`, { action: 'out', note: 'กลับบ้าน' });
+    await admin.post(`${base}/people/${p.id}`, { action: 'out', note: 'กลับบ้าน', at: at(40).toISOString() });
     roster = (await admin.get(`${base}/roster?filter=ready`)).body.data;
     assert.deepEqual(roster.items.map((x) => x.id), [p.id]);
     assert.equal((await admin.post(`${base}/announce`, { ids: [p.id] })).body.data.passed, 1);
