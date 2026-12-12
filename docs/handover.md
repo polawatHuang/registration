@@ -10,7 +10,7 @@
 - งานที่กำลังทำ: ดู [changes/FLOW.md](changes/FLOW.md)
 
 ## เริ่มรับช่วงต่อ
-1. `npm install` แล้ว `npm run dev:local` เปิด http://localhost:3000 (ไม่ต้องมี MySQL)
+1. `npm install` แล้ว `npm run dev:local` เปิด http://localhost:3000 (ไม่ต้องมี MySQL) · `npm run dev:legacy` เหมือนกันแต่จำลองระบบของมูลนิธิ ได้เนื้อหาเว็บและภาพตั้งต้นครบทุกเมนู
 2. `npm test` ต้องผ่านทั้งหมด
 3. อ่าน `AGENTS.md`, [requirements](requirements.md), [GLOSSARY](GLOSSARY.md), [architecture](architecture.md)
 4. `npm run tickets:flow` ดูว่างานไหนเริ่มได้
@@ -18,6 +18,7 @@
 
 ## หลังอัปเดตระบบเดิมเป็นรุ่นที่มีเว็บไซต์โครงการ
 ครั้งแรกที่รัน migrate ระบบใส่เนื้อหาและภาพตามเอกสารลูกค้าให้ (ครั้งเดียว ธง `site_seeded`) ใส่ลิงก์ LINE `https://lin.ee/ynr6r8G` เมื่อช่องนี้ยังว่าง
+0. Plesk > Node.js: เปลี่ยน Document root จาก `frontend` เป็น `public` แล้วกด Restart App (ไม่อย่างนั้นหน้าเว็บขึ้น `{{html.siteHeader}}` แทนเมนู) → NPM install → Run script `db:migrate` ต้องลงท้ายด้วย `database is up to date`
 1. หน้า LINE OA: กด "เผยแพร่" Rich Menu ใหม่ ให้ปุ่มสมัครชี้ `/apply.html`
 2. เปิดทุกหน้าบนมือถือและคอมพิวเตอร์ เทียบกับ `docs/mockup/project-website/` ให้ลูกค้าตรวจข้อความ โดยเฉพาะตารางหัวข้ออบรม (ถอดจากภาพ) และขั้นตอนที่ 1
 3. ลูกค้ายืนยันค่าอบรมแล้ว: ใส่ข้อความค่าอบรมในหน้าแรก (หมวดรุ่นที่เปิดรับสมัคร) และเปิดหมวดโปสเตอร์ตารางรุ่นในหน้าเครือข่าย

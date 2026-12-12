@@ -74,6 +74,11 @@ const { query } = await import('../src/config/db.js');
 const { migrate, seed } = await import('../src/utils/migrator.js');
 const { createAdminUser } = await import('../src/services/adminUserService.js');
 await migrate();
+// --legacy: จำลองระบบของมูลนิธิ (brand_legacy = 1) เพื่อดูเนื้อหาเว็บและภาพตั้งต้นที่ seed ใส่ให้ ไม่ใส่ก็เป็นชุดติดตั้งใหม่ (หน้าเนื้อหาว่าง)
+if (process.argv.includes('--legacy')) {
+  await query("UPDATE system_settings SET setting_value = '1' WHERE setting_key = 'brand_legacy'");
+  await query("UPDATE system_settings SET setting_value = 'E-Training' WHERE setting_key = 'brand_name'");
+}
 await seed();
 const [role] = await query("SELECT id FROM roles WHERE role_key = 'super_admin'");
 const password = crypto.randomBytes(12).toString('base64url');

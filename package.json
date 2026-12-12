@@ -12,6 +12,7 @@
     "start": "node app.cjs",
     "dev": "node --watch backend/server.js",
     "dev:local": "node backend/scripts/dev-local.js",
+    "dev:legacy": "node backend/scripts/dev-local.js --legacy",
     "db:migrate": "node backend/scripts/migrate.js",
     "db:status": "node backend/scripts/db-status.js",
     "db:backup": "node backend/scripts/backup.js",

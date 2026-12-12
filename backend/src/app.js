@@ -69,7 +69,17 @@ export function createApp() {
   });
   // หน้าเว็บต้องเติมค่าแบรนด์ก่อนส่ง ไฟล์อื่น (JS CSS ภาพ) ไปที่ static ตามเดิม
   app.use(brandPages);
-  app.use(express.static(env.frontendPath, { dotfiles: 'deny', extensions: ['html'], maxAge: env.isProd ? '1h' : 0 }));
+  // กฎแคชเดียวกับ frontend/.htaccess: Plesk ตั้ง Document root เป็นโฟลเดอร์ว่าง ทุกคำขอจึงมาที่ Node
+  // (ถ้า Apache ส่งไฟล์ใน frontend เอง หน้าเว็บจะได้ไฟล์ต้นแบบที่ยังมี {{token}})
+  // สคริปต์และสไตล์ถามก่อนใช้เสมอ อัปเดตแล้วเห็นทันที ฟอนต์และไลบรารีเก็บ 7 วัน
+  app.use(express.static(env.frontendPath, {
+    dotfiles: 'deny', extensions: ['html'],
+    setHeaders: (res, file) => {
+      if (/\.(woff2|png|umd\.js|min\.css)$/.test(file)) res.set('Cache-Control', 'public, max-age=604800');
+      else if (/\.(html|js|css|svg)$/.test(file)) res.set('Cache-Control', 'no-cache');
+      else if (env.isProd) res.set('Cache-Control', 'public, max-age=3600');
+    },
+  }));
   app.use((req, res, next) => sendBrandPage(req, res, '404.html', 404).then((sent) => sent || res.status(404).end(), next));
   app.use(errorHandler);
   return app;

@@ -19,6 +19,7 @@ npm install
 npm run dev:local
 ```
 เปิด http://localhost:3000 และ /admin/login.html (บัญชีทดสอบอยู่ใน `.local/dev-admin.txt`) ข้อมูลและ LINE เป็นของจำลอง หายเมื่อปิด
+อยากเห็นเว็บไซต์โครงการพร้อมเนื้อหาและภาพตั้งต้นทุกเมนู ใช้ `npm run dev:legacy` แทน (ต้องเปิดผ่าน localhost:3000 เสมอ เปิดไฟล์ HTML ตรง ๆ หรือ Live Server จะเห็น `{{token}}`)
 
 ## ทดสอบ
 ```bash

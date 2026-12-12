@@ -136,3 +136,14 @@ describe('เว็บไซต์โครงการ: ลิงก์สม�
     assert.equal(row.r, '/apply.html');
   });
 });
+
+describe('Plesk ตั้ง Document root เป็นโฟลเดอร์ว่าง ทุกไฟล์ส่งจาก Node', () => {
+  test('โฟลเดอร์ public ว่าง (ไม่มีไฟล์ต้นแบบที่ยังมี token) และ Node ตั้งแคชแทน .htaccess', async () => {
+    assert.deepEqual((await fs.readdir(path.join(ROOT, 'public'))).filter((f) => f !== '.gitkeep'), []);
+    const cc = async (p) => (await fetch(s.base + p)).headers.get('cache-control');
+    assert.equal(await cc('/assets/js/home.js'), 'no-cache');
+    assert.equal(await cc('/assets/css/public.css'), 'no-cache');
+    assert.equal(await cc('/assets/fonts/prompt-thai-400.woff2'), 'public, max-age=604800');
+    for (const p of ['/', '/index.html', '/apply.html']) assert.doesNotMatch((await page(p)).text, /\{\{/, p);
+  });
+});
