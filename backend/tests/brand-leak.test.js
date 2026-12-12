@@ -35,9 +35,9 @@ const ROW = { application_no: 'ET25-00000001', course_name: 'หลักสู�
 const SITE = { contact_phone: '02-000-0000', contact_email: 'info@example.com' };
 
 describe('ไม่มีชื่อเจ้าเดิมหลงเหลือ', () => {
-  test('โค้ดใต้ backend/src frontend และข้อมูลตั้งต้นไม่มีชื่อเจ้าเดิม ยกเว้นไฟล์ในรายการยกเว้น', async () => {
+  test('โค้ดใต้ backend/src backend/views frontend และข้อมูลตั้งต้นไม่มีชื่อเจ้าเดิม ยกเว้นไฟล์ในรายการยกเว้น', async () => {
     const hits = [];
-    for (const dir of ['backend/src', 'frontend', 'backend/database/seeds']) {
+    for (const dir of ['backend/src', 'backend/views', 'frontend', 'backend/database/seeds']) {
       for (const rel of await fs.readdir(path.join(ROOT, dir), { recursive: true })) {
         const p = `${dir}/${rel.split(path.sep).join('/')}`;
         if (!TEXT.test(p) || p.includes('/vendor/') || ALLOWED.has(p) || p.startsWith(ALLOWED_DIR)) continue;
@@ -86,7 +86,7 @@ describe('ไม่มีชื่อเจ้าเดิมหลงเหล�
     };
 
     // หน้าเว็บทุกไฟล์ที่เซิร์ฟเวอร์ส่ง และไฟล์ที่เติมค่าแบรนด์
-    const pages = (await fs.readdir(path.join(ROOT, 'frontend'), { recursive: true })).map((p) => p.split(path.sep).join('/')).filter((p) => /\.(html|webmanifest|xml|txt)$/.test(p) && !p.includes('vendor'));
+    const pages = (await fs.readdir(path.join(ROOT, 'backend/views'), { recursive: true })).map((p) => p.split(path.sep).join('/')).filter((p) => /\.(html|webmanifest|xml|txt)$/.test(p) && !p.includes('vendor'));
     assert.ok(pages.includes('index.html') && pages.includes('admin/brand.html'));
     // หน้าเนื้อหาของเว็บไซต์โครงการไม่มีเนื้อหาในชุดติดตั้งใหม่ จึงตอบ 404 (หน้า 404 ก็ต้องไม่มีชื่อเจ้าเดิม)
     const empty = ['about.html', 'course.html', 'steps.html', 'network.html', 'downloads.html'];

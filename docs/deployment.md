@@ -10,11 +10,11 @@
 |---|---|
 | Node.js version | 22 |
 | Application root | โฟลเดอร์ที่มี `app.cjs` |
-| Document root | โฟลเดอร์ย่อย `public` (โฟลเดอร์ว่าง) |
+| Document root | โฟลเดอร์ย่อย `frontend` |
 | Application startup file | `app.cjs` |
 | Application mode | production |
 
-> **ห้ามตั้ง Document root เป็น `frontend`:** Apache/nginx จะส่งไฟล์ในโฟลเดอร์นั้นเองโดยไม่ผ่าน Node หน้าเว็บจะขึ้น `{{html.siteHeader}}` แทนเมนูและเนื้อหา ตั้งเป็น `public` (ว่าง) แล้วทุกคำขอไปที่ Node ซึ่งเติมเนื้อหาและตั้งแคชให้เอง
+> nginx ส่งไฟล์ใน `frontend` (JS CSS ภาพ) เองโดยไม่ผ่าน Node หน้าเว็บอยู่ที่ `backend/views/` nginx หาไม่เจอจึงส่งต่อให้ Node เติมเนื้อหา ถ้าหน้าเว็บขึ้น `{{html.siteHeader}}` แปลว่ายังมีไฟล์ `.html` เก่าค้างใน `frontend/` บนเครื่อง ให้ลบไฟล์ `.html` `sitemap.xml` `robots.txt` `site.webmanifest` และโฟลเดอร์ `admin` ใน `frontend/` ออก (ไฟล์จริงอยู่ที่ `backend/views/`)
 
 กด **NPM install** แล้วสร้าง `.env` ใน Application root จาก `.env.example` กุญแจสร้างด้วย `npm run keys:generate`
 
@@ -52,7 +52,7 @@ curl -fsS -m 240 -o /dev/null -X POST -H "X-Jobs-Secret: ค่าใน.env" ht
 วัดเมื่อ 25 พ.ย. 2569: โฮสต์นี้ปิดแอปเมื่อว่างเพียง 4–10 วินาที (ค่าปกติของ Passenger คือ 5 นาที) คำขอแรกหลังว่างจึงรอแอปเปิดใหม่ แจ้งผู้ให้บริการ: **ตั้ง `PassengerMinInstances 1` หรือเพิ่ม `PassengerPoolIdleTime` เป็น 300 วินาทีให้ register.cipacmeeting.com**
 - ระบบลดเวลาเปิดแอปด้วยแคชโค้ดที่คอมไพล์แล้วใน `tmp/compile-cache` (ลบได้ สร้างใหม่เอง) และโหลดไลบรารีใหญ่เมื่อใช้
 - ก่อนปิดโปรเซส ระบบรองานเบื้องหลังจบสูงสุด 50 วินาที
-- แคชของไฟล์ตั้งใน Node (หน้า สคริปต์ สไตล์ `no-cache` ฟอนต์และไลบรารี 7 วัน) `frontend/.htaccess` ใช้เฉพาะเครื่องที่ยังตั้ง Document root เป็น `frontend` แบบเดิม
+- แคชของไฟล์ตั้งใน Node (หน้า สคริปต์ สไตล์ `no-cache` ฟอนต์และไลบรารี 7 วัน) `frontend/.htaccess` ตั้งแบบเดียวกันสำหรับไฟล์ที่ Apache ส่งเอง
 - วัดเอง: `npm run test:perf` (API กับข้อมูลมาก) · แก้ import ในหน้าแล้วรัน `npm run pages`
 
 ## 5. Security headers

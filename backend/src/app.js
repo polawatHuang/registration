@@ -69,11 +69,10 @@ export function createApp() {
   });
   // หน้าเว็บต้องเติมค่าแบรนด์ก่อนส่ง ไฟล์อื่น (JS CSS ภาพ) ไปที่ static ตามเดิม
   app.use(brandPages);
-  // กฎแคชเดียวกับ frontend/.htaccess: Plesk ตั้ง Document root เป็นโฟลเดอร์ว่าง ทุกคำขอจึงมาที่ Node
-  // (ถ้า Apache ส่งไฟล์ใน frontend เอง หน้าเว็บจะได้ไฟล์ต้นแบบที่ยังมี {{token}})
-  // สคริปต์และสไตล์ถามก่อนใช้เสมอ อัปเดตแล้วเห็นทันที ฟอนต์และไลบรารีเก็บ 7 วัน
+  // หน้าเว็บมาจาก backend/views (brandPages) frontend เหลือเฉพาะ JS CSS ภาพ ฟอนต์
+  // กฎแคชเดียวกับ frontend/.htaccess (ใช้เมื่อ nginx ส่งไฟล์เอง) สคริปต์และสไตล์ถามก่อนใช้เสมอ ฟอนต์และไลบรารีเก็บ 7 วัน
   app.use(express.static(env.frontendPath, {
-    dotfiles: 'deny', extensions: ['html'],
+    dotfiles: 'deny',
     setHeaders: (res, file) => {
       if (/\.(woff2|png|umd\.js|min\.css)$/.test(file)) res.set('Cache-Control', 'public, max-age=604800');
       else if (/\.(html|js|css|svg)$/.test(file)) res.set('Cache-Control', 'no-cache');

@@ -569,7 +569,7 @@ describe('กฎหมายและความยินยอม', () => {
   test('ทุกช่องในหน้ากฎหมายมีข้อมูลจริงรองรับ', async () => {
     const { LEGAL_FIELDS } = await import('../src/services/legalService.js');
     for (const f of ['privacy.html', 'policy.html']) {
-      const html = await fs.readFile(path.join(import.meta.dirname, '../../frontend', f), 'utf8');
+      const html = await fs.readFile(path.join(import.meta.dirname, '../views', f), 'utf8');
       for (const [, k] of html.matchAll(/data-legal="([^"]+)"/g)) assert.ok(k === 'version' || k === 'basis_text' || k in LEGAL_FIELDS, k);
     }
   });

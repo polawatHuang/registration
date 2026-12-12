@@ -81,7 +81,7 @@ describe('เว็บไซต์โครงการ: เมนูบนแ�
       const src = await fs.readFile(path.join(dir, f), 'utf8');
       assert.doesNotMatch(src, /href: '\/'/, `${f} มีลิงก์ไป / (ปุ่มสมัครต้องชี้ /apply.html)`);
     }
-    assert.match(await fs.readFile(path.join(ROOT, 'frontend/404.html'), 'utf8'), /href="\/apply\.html"/);
+    assert.match(await fs.readFile(path.join(ROOT, 'backend/views/404.html'), 'utf8'), /href="\/apply\.html"/);
   });
 });
 
@@ -137,13 +137,19 @@ describe('เว็บไซต์โครงการ: ลิงก์สม�
   });
 });
 
-describe('Plesk ตั้ง Document root เป็นโฟลเดอร์ว่าง ทุกไฟล์ส่งจาก Node', () => {
-  test('โฟลเดอร์ public ว่าง (ไม่มีไฟล์ต้นแบบที่ยังมี token) และ Node ตั้งแคชแทน .htaccess', async () => {
-    assert.deepEqual((await fs.readdir(path.join(ROOT, 'public'))).filter((f) => f !== '.gitkeep'), []);
+describe('nginx ของ Plesk ส่งไฟล์ใน Document root (frontend) เอง', () => {
+  test('frontend ไม่มีไฟล์ต้นแบบหน้าเว็บ ทุกหน้าจึงมาจาก Node ที่เติม token แล้ว และ Node ตั้งแคชแทน .htaccess', async () => {
+    // ไฟล์ใน assets เป็นไฟล์ static จริง (เช่น licenses.txt) ไม่ใช่หน้าที่มี token
+    const left = (await fs.readdir(path.join(ROOT, 'frontend'), { recursive: true })).filter((p) => /\.(html|xml|txt|webmanifest)$/.test(p) && !p.startsWith('assets'));
+    assert.deepEqual(left, [], 'ไฟล์ต้นแบบหน้าเว็บอยู่ที่ backend/views');
     const cc = async (p) => (await fetch(s.base + p)).headers.get('cache-control');
     assert.equal(await cc('/assets/js/home.js'), 'no-cache');
     assert.equal(await cc('/assets/css/public.css'), 'no-cache');
     assert.equal(await cc('/assets/fonts/prompt-thai-400.woff2'), 'public, max-age=604800');
-    for (const p of ['/', '/index.html', '/apply.html']) assert.doesNotMatch((await page(p)).text, /\{\{/, p);
+    for (const p of ['/', '/index.html', '/index', '/apply.html', '/admin/login.html', '/sitemap.xml', '/robots.txt', '/site.webmanifest']) {
+      const r = await page(p);
+      assert.equal(r.status, 200, p);
+      assert.doesNotMatch(r.text, /\{\{/, p);
+    }
   });
 });

@@ -11,9 +11,9 @@ describe('ความเร็วการโหลดหน้า', () => {
   test('ทุกหน้ามีรายการโหลดล่วงหน้าตรงกับโค้ด และไม่มีไลบรารีใหญ่ขวางการแสดงผล', async () => {
     const { stamp } = await import('../scripts/stamp-pages.js');
     assert.deepEqual(await stamp(false), [], 'รัน npm run pages หลังแก้ import');
-    for (const dir of ['', 'admin/']) for (const f of await fs.readdir(path.join(ROOT, 'frontend', dir))) {
+    for (const dir of ['', 'admin/']) for (const f of await fs.readdir(path.join(ROOT, 'backend/views', dir))) {
       if (!f.endsWith('.html')) continue;
-      const html = await fs.readFile(path.join(ROOT, 'frontend', dir, f), 'utf8');
+      const html = await fs.readFile(path.join(ROOT, 'backend/views', dir, f), 'utf8');
       assert.ok(!/<script(?![^>]*(?:async|defer|type="module"))[^>]*src=/.test(html), `${dir}${f} มี script ที่ขวางการแสดงผล`);
     }
   });
@@ -21,7 +21,7 @@ describe('ความเร็วการโหลดหน้า', () => {
     const src = await fs.readFile(path.join(ROOT, 'frontend/assets/js/admin.js'), 'utf8');
     const block = src.slice(src.indexOf('export const GROUPS'), src.indexOf('export const MENU'));
     const linked = new Set([...block.matchAll(/^\s*(?:\['', \[)?\['([a-z-]+)', '[a-z0-9-]+', '/gm)].map((m) => m[1]).concat([...block.matchAll(/\[\['(dashboard)'/g)].map((m) => m[1])));
-    const pages = (await fs.readdir(path.join(ROOT, 'frontend/admin'))).map((f) => f.replace('.html', '')).filter((p) => p !== 'login');
+    const pages = (await fs.readdir(path.join(ROOT, 'backend/views/admin'))).map((f) => f.replace('.html', '')).filter((p) => p !== 'login');
     assert.deepEqual([...linked].sort(), pages.sort());
     const { PERMISSIONS } = await import('../src/config/permissions.js');
     for (const [, key] of block.matchAll(/'([a-z]+\.[a-z]+)'/g)) assert.ok(PERMISSIONS[key], key);
@@ -50,7 +50,7 @@ describe('SEO หน้าแรก', () => {
     const brand = { ...DEFAULTS.legacy, name: 'E-Training', fullName: 'ระบบการอบรมออนไลน์', org: '', logoUrl: '', leaf: '1', legacy: '1', agriArt: '1', agriClass: '', favicon: '/assets/images/leaf.svg', faviconType: 'image/svg+xml',
       icon180: '/assets/images/icon-180.png', icon192: '/assets/images/icon-192.png', icon512: '/assets/images/icon-512.png', shareUrl: '/assets/images/og-cover.jpg', shareType: 'image/jpeg', themeVersion: 'x', colorPrimary: '#49378a', lilac: '#f4f0fc' };
     const f = async (p) => {
-      const out = renderBrand(await fs.readFile(path.join(ROOT, 'frontend', p), 'utf8'), BRAND_TYPES[path.extname(p)], brand, 'https://example.test', { path: pagePath(p) });
+      const out = renderBrand(await fs.readFile(path.join(ROOT, 'backend/views', p), 'utf8'), BRAND_TYPES[path.extname(p)], brand, 'https://example.test', { path: pagePath(p) });
       assert.doesNotMatch(out, /\{\{\w+\.\w+\}\}/, `${p} มี token ที่ไม่รู้จัก`);
       return out;
     };
@@ -73,8 +73,10 @@ describe('SEO หน้าแรก', () => {
     for (const icon of JSON.parse(await f('site.webmanifest')).icons) await fs.access(path.join(ROOT, 'frontend', icon.src));
   });
   test('ไม่มีชื่อโดเมนหรือชื่อแบรนด์ของลูกค้ารายใดเขียนตายในหน้าเว็บ', async () => {
-    const files = (await fs.readdir(path.join(ROOT, 'frontend'), { recursive: true })).filter((p) => /\.(html|js|xml|txt|webmanifest)$/.test(p) && !p.includes('vendor'));
-    for (const p of files) assert.doesNotMatch(await fs.readFile(path.join(ROOT, 'frontend', p), 'utf8'), /cipacmeeting|E-Training/, p);
+    for (const dir of ['frontend', 'backend/views']) {
+      const files = (await fs.readdir(path.join(ROOT, dir), { recursive: true })).filter((p) => /\.(html|js|xml|txt|webmanifest)$/.test(p) && !p.includes('vendor'));
+      for (const p of files) assert.doesNotMatch(await fs.readFile(path.join(ROOT, dir, p), 'utf8'), /cipacmeeting|E-Training/, p);
+    }
   });
 });
 describe('งานเบื้องหลัง', () => {

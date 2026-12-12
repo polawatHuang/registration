@@ -89,6 +89,9 @@ if (e.NODE_ENV === 'production') {
 
 const storagePath = path.resolve(ROOT, e.STORAGE_PATH);
 const frontendPath = path.join(ROOT, 'frontend');
+// ไฟล์ต้นแบบหน้าเว็บอยู่นอก frontend: Plesk ให้ nginx ส่งไฟล์ใน Document root เองโดยไม่ผ่าน Node
+// ถ้าอยู่ใน frontend ผู้ใช้จะได้ไฟล์ที่ยังมี {{token}} แทนเมนูและเนื้อหา เมื่อหาไฟล์ไม่เจอ nginx จึงส่งต่อให้ Node
+const viewsPath = path.join(ROOT, 'backend/views');
 if (storagePath === frontendPath || storagePath.startsWith(frontendPath + path.sep)) {
   throw new Error('STORAGE_PATH ต้องอยู่นอก frontend/');
 }
@@ -99,6 +102,7 @@ export const env = Object.freeze({
   isTest: e.NODE_ENV === 'test',
   storagePath,
   frontendPath,
+  viewsPath,
   secureCookies: e.APP_URL.startsWith('https://'),
   maxUploadBytes: Math.floor(e.MAX_UPLOAD_MB * 1024 * 1024),
   lineCallbackUrl: `${e.APP_URL}/api/v1/auth/line/callback`,

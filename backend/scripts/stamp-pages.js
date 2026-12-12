@@ -3,11 +3,12 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../frontend');
+const assets = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../frontend');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../views');
 async function deps(file, seen = new Set()) {
   if (seen.has(file)) return seen;
   seen.add(file);
-  const src = await fs.readFile(path.join(root, 'assets/js', file), 'utf8');
+  const src = await fs.readFile(path.join(assets, 'assets/js', file), 'utf8');
   for (const m of src.matchAll(/(?:from|import)\s+'\.\/([\w-]+\.js)'/g)) await deps(m[1], seen);
   return seen;
 }

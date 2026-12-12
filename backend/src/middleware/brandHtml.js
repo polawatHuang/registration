@@ -31,14 +31,14 @@ export async function sendBrandPage(req, res, name, status = 200) {
     if (!livePages(brand, site).some((p) => p.path === at)) return sendBrandPage(req, res, '404.html', 404);
   }
   const type = TYPES[path.extname(name)];
-  const body = await page(path.join(env.frontendPath, name), type, name);
+  const body = await page(path.join(env.viewsPath, name), type, name);
   if (body === null) return false;
   res.status(status).set({ 'Content-Type': MIME[type], 'Cache-Control': 'no-cache' });
   res.send(body);
   return true;
 }
 
-/** หาไฟล์แบบเดียวกับ express.static (/ → index.html, ไม่มีนามสกุล → .html) แต่ไม่ออกนอกโฟลเดอร์ frontend */
+/** หาไฟล์แบบเดียวกับ express.static (/ → index.html, ไม่มีนามสกุล → .html) แต่ไม่ออกนอกโฟลเดอร์ backend/views */
 function resolve(urlPath) {
   let p;
   try { p = decodeURIComponent(urlPath); } catch { return null; }
