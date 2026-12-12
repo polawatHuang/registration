@@ -41,7 +41,7 @@ async function startSmtpMock() {
 async function startLineMock() {
   const codes = new Map();
   const tokens = new Map();
-  const mock = { fx: { rate: 34.5, fail: false, hits: 0 }, overrides: {}, codes, tokens, rich: { menus: new Map(), default: null, status: {} }, aiReply: null, aiRequests: [], aiDelay: null, chat: { sent: [], keys: new Set(), status: { reply: [], push: [] }, quota: { type: 'limited', value: 1000 }, used: 0, loading: 0, strangers: new Set(), content: PNG } };
+  const mock = { tokenRedirects: [], fx: { rate: 34.5, fail: false, hits: 0 }, overrides: {}, codes, tokens, rich: { menus: new Map(), default: null, status: {} }, aiReply: null, aiRequests: [], aiDelay: null, chat: { sent: [], keys: new Set(), status: { reply: [], push: [] }, quota: { type: 'limited', value: 1000 }, used: 0, loading: 0, strangers: new Set(), content: PNG } };
   const server = http.createServer(async (req, res) => {
     let body = '';
     for await (const c of req) body += c;
@@ -50,6 +50,9 @@ async function startLineMock() {
     if (req.url === '/oauth2/v2.1/token') {
       const c = codes.get(f.get('code'));
       codes.delete(f.get('code'));
+      mock.tokenRedirects.push(f.get('redirect_uri'));
+      // LINE ไม่ยอมแลก token ถ้า redirect_uri ไม่ตรงกับตอนขอ code
+      if (c?.redirect && c.redirect !== f.get('redirect_uri')) return json(400, {});
       if (!c || crypto.createHash('sha256').update(f.get('code_verifier')).digest('base64url') !== c.challenge) return json(400, {});
       const t = crypto.randomUUID();
       tokens.set(t, c);
@@ -122,7 +125,7 @@ export async function startStack() {
   const { port } = probe.address();
   await new Promise((r) => probe.close(r));
   Object.assign(process.env, {
-    NODE_ENV: 'test', PORT: String(port), APP_URL: `http://127.0.0.1:${port}`, TRUST_PROXY: '0', DB_HOST: '127.0.0.1', DB_PORT: String(db.port), DB_NAME: db.dbName, DB_USER: db.username, DB_PASSWORD: '',
+    NODE_ENV: 'test', PORT: String(port), APP_URL: `http://127.0.0.1:${port}`, APP_ALT_URLS: `http://localhost:${port}`, TRUST_PROXY: '0', DB_HOST: '127.0.0.1', DB_PORT: String(db.port), DB_NAME: db.dbName, DB_USER: db.username, DB_PASSWORD: '',
     DATA_ENCRYPTION_KEY: crypto.randomBytes(32).toString('base64'), DATA_HASH_KEY: crypto.randomBytes(32).toString('base64'), JOBS_SECRET: crypto.randomBytes(24).toString('hex'), BACKUP_AUTO: '0',
     STORAGE_PATH: storage, MAX_UPLOAD_MB: '1', LINE_LOGIN_CHANNEL_ID: '1234567890', LINE_LOGIN_CHANNEL_SECRET: crypto.randomBytes(16).toString('hex'), LINE_API_URL: line.url, LINE_DATA_URL: line.url, LINE_CHANNEL_SECRET: crypto.randomBytes(16).toString('hex'), LINE_CHANNEL_ACCESS_TOKEN: 'test-channel-access-token', MINIMAX_TEST_URL: line.url, FX_TEST_URL: `${line.url}/fx`, SMTP_HOST: '127.0.0.1', SMTP_PORT: String(smtp.port), SMTP_FROM_EMAIL: 'noreply@example.com', SMTP_ALLOW_INSECURE: '1', LOG_LEVEL: 'silent',
   });

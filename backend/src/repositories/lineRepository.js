@@ -1,7 +1,7 @@
 import { query, queryOne } from '../config/db.js';
 
-export const insertState = (s) => query(`INSERT INTO line_login_states (state_hash, browser_hash, nonce, code_verifier, return_to, expires_at)
-  VALUES (:stateHash, :browserHash, :nonce, :codeVerifier, :returnTo, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 10 MINUTE))`, s);
+export const insertState = (s) => query(`INSERT INTO line_login_states (state_hash, browser_hash, nonce, code_verifier, return_to, redirect_uri, expires_at)
+  VALUES (:stateHash, :browserHash, :nonce, :codeVerifier, :returnTo, :redirectUri, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 10 MINUTE))`, s);
 export const lockState = (stateHash, conn) => queryOne(
   'SELECT *, expires_at > UTC_TIMESTAMP() AS is_valid FROM line_login_states WHERE state_hash = :stateHash FOR UPDATE', { stateHash }, conn);
 export const deleteState = (stateHash, conn) => query('DELETE FROM line_login_states WHERE state_hash = :stateHash', { stateHash }, conn);

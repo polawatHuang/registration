@@ -38,7 +38,8 @@ export const authLimiter = limiter(30, 15);
 export function checkOrigin(req, _res, next) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   const origin = req.get('origin');
-  if (origin && origin !== new URL(env.APP_URL).origin) return next(forbidden('คำขอมาจากเว็บไซต์อื่น'));
+  // โดเมนรอง (APP_ALT_URLS) เป็นเว็บเดียวกัน ฟอร์มที่ส่งจากโดเมนนั้นต้องผ่าน
+  if (origin && !env.appOrigins.includes(origin)) return next(forbidden('คำขอมาจากเว็บไซต์อื่น'));
   if (!origin && req.get('sec-fetch-site') === 'cross-site') return next(forbidden('คำขอมาจากเว็บไซต์อื่น'));
   return next();
 }

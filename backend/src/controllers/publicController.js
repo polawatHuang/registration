@@ -87,7 +87,7 @@ export async function logout(req, res) {
 
 const STATE_COOKIE = env.secureCookies ? '__Host-lst_line_state' : 'lst_line_state';
 export async function lineStart(req, res) {
-  const { url, browser } = await line.startLogin(req.query.returnTo);
+  const { url, browser } = await line.startLogin(req.query.returnTo, req.get('host'));
   res.cookie(STATE_COOKIE, browser, { ...cookieOptions, maxAge: 600_000 });
   res.redirect(302, url);
 }

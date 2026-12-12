@@ -14,19 +14,19 @@ async function post(path, form) {
   return res.json().catch(() => { throw fail(); });
 }
 
-export function buildAuthorizeUrl(config, { state, nonce, codeChallenge }) {
+export function buildAuthorizeUrl(config, { state, nonce, codeChallenge, redirectUri = env.lineCallbackUrl }) {
   const url = new URL(env.LINE_AUTHORIZE_URL);
   url.search = new URLSearchParams({
-    response_type: 'code', client_id: config.channelId, redirect_uri: env.lineCallbackUrl, state, nonce,
+    response_type: 'code', client_id: config.channelId, redirect_uri: redirectUri, state, nonce,
     scope: 'profile openid', code_challenge: codeChallenge, code_challenge_method: 'S256', bot_prompt: 'normal', ui_locales: 'th',
   });
   return url.toString();
 }
 
 const tokenSchema = z.object({ id_token: z.string().min(1) });
-export async function exchangeCode(config, code, codeVerifier) {
+export async function exchangeCode(config, code, codeVerifier, redirectUri = env.lineCallbackUrl) {
   const body = await post('/oauth2/v2.1/token', {
-    grant_type: 'authorization_code', code, redirect_uri: env.lineCallbackUrl, code_verifier: codeVerifier,
+    grant_type: 'authorization_code', code, redirect_uri: redirectUri, code_verifier: codeVerifier,
     client_id: config.channelId, client_secret: config.channelSecret,
   });
   const r = tokenSchema.safeParse(body);

@@ -72,7 +72,7 @@ export async function describe() {
       return { key, group: f.group, label: f.label, secret: Boolean(f.secret), options: f.options ?? null, isSet: Boolean(v.value), source: v.source, updatedAt: v.updatedAt ?? null,
         value: f.secret ? (v.value ? mask(v.value) : '') : v.value ?? '' };
     }),
-    callbackUrl: env.lineCallbackUrl, webhookUrl: env.lineWebhookUrl,
+    callbackUrl: env.lineCallbackUrl, callbackUrls: env.appOrigins.map((o) => `${o}/api/v1/auth/line/callback`), webhookUrl: env.lineWebhookUrl,
   };
 }
 

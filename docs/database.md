@@ -32,6 +32,7 @@ Migration อยู่ที่ `backend/database/migrations` รันด้ว
 - `revision` เริ่ม 1 เพิ่มทุกครั้งที่บันทึก บันทึกได้เฉพาะเมื่อ revision ที่ส่งมาตรงกัน (กัน Admin สองคนทับกัน) `updated_by` อ้าง `admin_users` (ลบผู้ใช้แล้วเป็น NULL)
 - หน้าที่ยังไม่มีแถว หน้าเว็บใช้หัวข้อ/คำอธิบายจากค่าแบรนด์ (`brand_hero_*`, `brand_seo_description`)
 - หน้า `steps` ไม่เก็บคำถามที่พบบ่อยใน `content_json` (เก็บ `[]`) คำถามอยู่ที่ `system_settings.brand_faq_json` ตามเดิม
+- `line_login_states.redirect_uri` (016) callback ที่ใช้ตอนเริ่ม LINE Login ขั้นแลก token ต้องส่งค่าเดียวกัน (NULL = โดเมนหลัก)
 - `site_documents` เอกสารดาวน์โหลดสาธารณะ (PDF ตรวจ `%PDF-`) ไม่เกิน 10 ไฟล์ ไฟล์ละ 10 MB `sort_order` เรียงตามที่ Admin ตั้ง `created_by` อ้าง `admin_users` (ลบผู้ใช้แล้วเป็น NULL) ห้ามใส่ข้อมูลผู้สมัคร
 - `site_assets` ภาพเนื้อหาเว็บ (MEDIUMBLOB เหมือน `brand_assets`) `sha256` UNIQUE อัปโหลดภาพเดิมซ้ำได้แถวเดิม เสิร์ฟที่ `/site/<sha256 8 ตัวแรก>.<ext>` เนื้อหาอ้างภาพด้วย `{file, alt}`
   - ลบภาพตอนบันทึกหน้า: ภาพที่หน้านั้นเคยใช้แต่ไม่มีหน้าไหนใช้แล้ว และภาพที่อัปโหลดค้างไว้เกิน 1 วันโดยไม่มีหน้าไหนใช้ (ภาพที่เพิ่งอัปโหลดรอกดบันทึกจึงไม่หาย)

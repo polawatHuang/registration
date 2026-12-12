@@ -6,6 +6,7 @@ import { insertAudit } from '../repositories/auditRepository.js';
 import { randomToken, safeEqual, sha256 } from '../utils/crypto.js';
 import { AppError, badRequest, forbidden } from '../utils/errors.js';
 import crypto from 'node:crypto';
+import { env } from '../config/env.js';
 
 const RETURN_PATHS = new Set(['/', '/apply.html', '/tracking.html', '/me.html']);
 
@@ -15,14 +16,25 @@ async function ensureEnabled() {
   return config;
 }
 
-export async function startLogin(returnTo) {
+/**
+ * callback ของโดเมนที่ผู้ใช้เข้ามา คุกกี้ผูกกับโดเมน ถ้ากลับโดเมนอื่นผู้ใช้จะหลุดระบบ
+ * Host ที่ไม่อยู่ใน APP_URL/APP_ALT_URLS (รวม Host ปลอม) ใช้โดเมนหลัก จึงพาไปเว็บอื่นไม่ได้
+ */
+export function callbackFor(host) {
+  const h = String(host ?? '').toLowerCase();
+  const origin = env.appOrigins.find((o) => new URL(o).host === h) ?? env.appOrigins[0];
+  return `${origin}/api/v1/auth/line/callback`;
+}
+
+export async function startLogin(returnTo, host) {
   const config = await ensureEnabled();
   const [state, browser, nonce, codeVerifier] = [randomToken(), randomToken(), randomToken(), randomToken()];
+  const redirectUri = callbackFor(host);
   await repo.insertState({
-    stateHash: sha256(state), browserHash: sha256(browser), nonce, codeVerifier, returnTo: RETURN_PATHS.has(returnTo) ? returnTo : '/tracking.html',
+    stateHash: sha256(state), browserHash: sha256(browser), nonce, codeVerifier, returnTo: RETURN_PATHS.has(returnTo) ? returnTo : '/tracking.html', redirectUri,
   });
   const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
-  return { url: line.buildAuthorizeUrl(config, { state, nonce, codeChallenge }), browser };
+  return { url: line.buildAuthorizeUrl(config, { state, nonce, codeChallenge, redirectUri }), browser };
 }
 
 export async function finishLogin({ code, state, browser, ip }) {
@@ -36,7 +48,8 @@ export async function finishLogin({ code, state, browser, ip }) {
   if (!saved || !saved.is_valid || !safeEqual(saved.browser_hash, sha256(browser))) {
     throw badRequest('LOGIN_EXPIRED', 'การเข้าสู่ระบบหมดอายุ กรุณาลองใหม่');
   }
-  const claims = await line.verifyIdToken(config, await line.exchangeCode(config, code, saved.code_verifier), saved.nonce);
+  // LINE ต้องได้ redirect_uri เดียวกับตอนขอ code (แถวที่สร้างก่อนอัปเดตไม่มีค่า ใช้โดเมนหลัก)
+  const claims = await line.verifyIdToken(config, await line.exchangeCode(config, code, saved.code_verifier, saved.redirect_uri ?? undefined), saved.nonce);
   const lineUserId = await signIn(claims, 'line.login', ip);
   return { lineUserId, returnTo: saved.return_to };
 }

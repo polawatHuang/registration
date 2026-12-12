@@ -11,7 +11,7 @@
 | | |
 |---|---|
 | `GET /auth/session`, `POST /auth/logout` | สถานะ session |
-| `GET /auth/line/start`, `GET /auth/line/callback` | LINE Login |
+| `GET /auth/line/start`, `GET /auth/line/callback` | LINE Login (redirect_uri เป็น callback ของโดเมนที่ผู้ใช้เข้ามาเมื่ออยู่ใน `APP_URL`/`APP_ALT_URLS` ไม่เช่นนั้นใช้โดเมนหลัก จำไว้ใน state แล้วใช้ค่าเดียวกันตอนแลก token) |
 | `POST /line/link-account`, `POST /line/unlink-account` | ผูก/ยกเลิก (ต้องล็อกอิน LINE) |
 | `POST /applications/access` | ยืนยันด้วยเลขที่ใบสมัคร + เลขบัตร + มือถือ |
 | `GET /applications/me/status` | ใบสมัครที่มีสิทธิ์เห็น |

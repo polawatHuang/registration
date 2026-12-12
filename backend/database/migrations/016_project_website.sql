@@ -36,3 +36,6 @@ CREATE TABLE site_documents (
   KEY idx_site_documents_order (sort_order, id),
   CONSTRAINT fk_site_documents_admin FOREIGN KEY (created_by) REFERENCES admin_users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- LINE Login จากโดเมนรอง: จำ redirect_uri ตอนเริ่ม เพราะขั้นแลก token ต้องส่งค่าเดียวกัน (แถวเก่าเป็น NULL = โดเมนหลัก)
+ALTER TABLE line_login_states ADD COLUMN redirect_uri VARCHAR(300) NULL AFTER return_to;

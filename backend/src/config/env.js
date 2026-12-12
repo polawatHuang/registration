@@ -13,6 +13,7 @@ const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.string().default('3000'),
   APP_URL: z.url().transform((u) => u.replace(/\/+$/, '')),
+  APP_ALT_URLS: opt,
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
   DB_HOST: z.string().default('localhost'),
   DB_PORT: z.coerce.number().default(3306),
@@ -57,15 +58,32 @@ const schema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
+/**
+ * โดเมนรอง (เช่นโดเมนเก่าที่ QR ใบประกาศเดิมชี้อยู่) คั่นด้วยจุลภาค เปิดหน้าเดียวกันโดยไม่ redirect
+ * รับเฉพาะ http(s)://host[:port] ไม่มี path เพราะใช้เทียบ Origin และสร้าง callback ของ LINE
+ */
+export function parseAltUrls(raw = '') {
+  return raw.split(',').map((x) => x.trim()).filter(Boolean).map((x) => {
+    let u;
+    try { u = new URL(x); } catch { u = null; }
+    if (!u || !['http:', 'https:'].includes(u.protocol) || !u.hostname || u.pathname.replace(/\/+$/, '') !== '' || u.search || u.hash) {
+      throw new Error(`APP_ALT_URLS ไม่ถูกต้อง: "${x}" ต้องเป็น https://โดเมน (ไม่มี path) คั่นหลายโดเมนด้วยจุลภาค`);
+    }
+    return u.origin;
+  });
+}
+
 const parsed = schema.safeParse(process.env);
 if (!parsed.success) {
   const detail = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
   throw new Error(`ค่าใน .env ไม่ถูกต้อง:\n${detail}`);
 }
 const e = parsed.data;
+const altUrls = parseAltUrls(e.APP_ALT_URLS).filter((u) => u !== new URL(e.APP_URL).origin);
 if (e.DATA_ENCRYPTION_KEY === e.DATA_HASH_KEY) throw new Error('DATA_ENCRYPTION_KEY และ DATA_HASH_KEY ต้องไม่ซ้ำกัน');
 if (e.NODE_ENV === 'production') {
   if (!e.APP_URL.startsWith('https://')) throw new Error('production ต้องใช้ APP_URL แบบ https');
+  if (altUrls.some((u) => !u.startsWith('https://'))) throw new Error('production ต้องใช้ APP_ALT_URLS แบบ https ทุกโดเมน');
   if (process.env.LINE_AUTHORIZE_URL || process.env.LINE_API_URL || process.env.LINE_DATA_URL || process.env.MINIMAX_TEST_URL || process.env.FX_TEST_URL || process.env.SMTP_ALLOW_INSECURE) throw new Error('ห้ามใช้ค่าทดสอบ (LINE_*_URL, MINIMAX_TEST_URL, FX_TEST_URL, SMTP_ALLOW_INSECURE) ใน production');
 }
 
@@ -84,5 +102,7 @@ export const env = Object.freeze({
   secureCookies: e.APP_URL.startsWith('https://'),
   maxUploadBytes: Math.floor(e.MAX_UPLOAD_MB * 1024 * 1024),
   lineCallbackUrl: `${e.APP_URL}/api/v1/auth/line/callback`,
+  // โดเมนหลักก่อนเสมอ ลิงก์ในอีเมล LINE และ QR ใช้ APP_URL ส่วนรายการนี้ใช้เทียบ Origin และเลือก callback ของ LINE Login
+  appOrigins: Object.freeze([new URL(e.APP_URL).origin, ...altUrls]),
   lineWebhookUrl: `${e.APP_URL}/api/v1/line/webhook`,
 });

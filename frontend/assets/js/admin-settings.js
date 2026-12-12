@@ -61,7 +61,8 @@ function card(key, d, reload) {
   return h('section', { class: 'box intg', style: { '--c': color } },
     h('header', {}, h('i', { class: `bi bi-${ic}` }), h('div', {}, h('h2', {}, title), h('p', { class: 'muted' }, desc)), h('span', { class: `badge ${n === fields.length ? 'ok' : n ? 'warn' : ''}` }, n === fields.length ? 'ครบแล้ว' : `${n}/${fields.length}`)),
     h('dl', { class: 'kv' }, fields.map((f) => h('div', {}, h('dt', {}, f.label), h('dd', { class: f.secret ? 'mono' : '' }, f.isSet ? (f.options?.find((o) => o[0] === f.value)?.[1] ?? f.value) : '— ยังไม่ตั้ง —'), f.source && h('small', { class: 'muted' }, SOURCE[f.source], f.updatedAt && ` · ${fmtDateTime(f.updatedAt)}`)))),
-    key === 'line_login' && copyRow('Callback URL (ใส่ใน LINE Developers > LINE Login)', d.callbackUrl),
+    // ตั้ง APP_ALT_URLS แล้วต้องใส่ callback ทุกโดเมน ผู้ใช้จึงเข้าสู่ระบบจากโดเมนไหนก็ได้
+    ...(key === 'line_login' ? (d.callbackUrls ?? [d.callbackUrl]).map((u, i, all) => copyRow(`Callback URL${all.length > 1 ? ` ${i + 1}/${all.length}` : ''} (ใส่ใน LINE Developers > LINE Login${all.length > 1 ? ' ใส่ครบทุกบรรทัด' : ''})`, u)) : []),
     key === 'line_messaging' && copyRow('Webhook URL (ใส่ใน LINE Developers > Messaging API แล้วเปิด Use webhook)', d.webhookUrl),
     h('div', { class: 'bar-actions', style: { margin: '14px 0 0' } }, h('button', { class: 'btn btn-green', type: 'button', onclick: () => edit(key, d, reload) }, icon('pencil-fill'), 'แก้ไข'),
       h('button', { class: 'btn', type: 'button', onclick: (e) => busy(e.currentTarget, async () => {
