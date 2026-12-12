@@ -1,0 +1,91 @@
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startStack } from './helpers.js';
+
+let s;
+before(async () => { s = await startStack(); });
+after(() => s?.stop());
+
+const A = '/api/v1/admin';
+const PAGES = ['/about.html', '/course.html', '/steps.html', '/network.html'];
+const get = async (p) => { const r = await fetch(s.base + p); return { status: r.status, text: await r.text() }; };
+const menu = (html) => [...html.match(/<nav class="site-nav"[\s\S]*?<\/nav>/)[0].matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+const setting = async (k) => (await s.query('SELECT setting_value v FROM system_settings WHERE setting_key = :k', { k }))[0]?.v;
+const pages = async () => Object.fromEntries((await s.query('SELECT page_key k, content_json j FROM site_pages')).map((r) => [r.k, JSON.parse(r.j)]));
+async function reseed() {
+  const { seed } = await import('../src/utils/migrator.js');
+  const { forgetSite } = await import('../src/services/siteService.js');
+  await seed();
+  forgetSite();
+}
+
+describe('เนื้อหาเว็บตั้งต้น', () => {
+  test('ชุดติดตั้งใหม่: ไม่มีเนื้อหาของมูลนิธิ ไม่มีภาพ และหน้าเนื้อหาไม่อยู่ในเมนู', async () => {
+    await reseed();
+    assert.equal(await setting('site_seeded'), undefined);
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 0);
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_pages'))[0].n), 0);
+    assert.deepEqual(menu((await get('/')).text), ['/']);
+    for (const p of PAGES) assert.equal((await get(p)).status, 404, p);
+  });
+
+  test('ระบบเดิม: ได้ทุกหน้า ภาพครบ หัวข้อแบนเนอร์เดิมไม่หาย และลิงก์ LINE เมื่อยังว่าง', async () => {
+    await s.query("UPDATE system_settings SET setting_value = '1' WHERE setting_key = 'brand_legacy'");
+    await s.query("INSERT INTO system_settings (setting_key, setting_value) VALUES ('brand_hero_title', 'หัวข้อที่ Admin เคยตั้ง') ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)");
+    await s.query("DELETE FROM system_settings WHERE setting_key = 'contact_line_url'");
+    await reseed();
+
+    assert.equal(await setting('site_seeded'), '1');
+    assert.equal(await setting('contact_line_url'), 'https://lin.ee/ynr6r8G');
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 17);
+    const p = await pages();
+    assert.deepEqual(Object.keys(p).sort(), ['about', 'course', 'footer', 'home', 'network', 'steps']);
+    const h = p.home.sections;
+    assert.equal(h.hero.title, 'หัวข้อที่ Admin เคยตั้ง');
+    assert.ok(h.hero.text, 'ข้อความรองที่ไม่เคยตั้งใช้ของเอกสารลูกค้า');
+    assert.equal(h.hero.images.length, 5);
+    assert.equal(h.path.cards.length, 3);
+    assert.equal(h.sessions.fee, '', 'ค่าอบรมรอลูกค้ายืนยัน');
+    assert.equal(p.about.sections.mission.items.length, 5);
+    assert.equal(p.course.sections.highlights.items.length, 5);
+    assert.equal(p.course.sections.topics.rows.length, 14, 'กล่าวเปิด + 13 หัวข้อ');
+    assert.equal(p.course.sections.access.images.length, 2);
+    assert.equal(p.steps.sections.steps.items.length, 10);
+    assert.equal(p.network.sections.expertise.partners.length, 3);
+    assert.equal(p.network.sections.posters.visible, false);
+    assert.equal(p.network.sections.posters.images.length, 2);
+    assert.ok(p.footer.sections.footer.org);
+
+    // ทุกภาพที่อ้างในเนื้อหามีอยู่จริงและเปิดได้
+    const files = [...JSON.stringify(p).matchAll(/"file":"([0-9a-f]{8}\.webp)"/g)].map((m) => m[1]);
+    assert.equal(new Set(files).size, 17);
+    for (const f of new Set(files)) assert.equal((await fetch(`${s.base}/site/${f}`)).status, 200, f);
+
+    const home = (await get('/')).text;
+    assert.deepEqual(menu(home), ['/', ...PAGES]);
+    assert.match(home, /หัวข้อที่ Admin เคยตั้ง/);
+    for (const x of PAGES) assert.equal((await get(x)).status, 200, x);
+    const course = (await get('/course.html')).text;
+    assert.match(course, /<th scope="col">จำนวนบท<\/th>/);
+    assert.match(course, /<tfoot><tr><th scope="row" colspan="2">รวม<\/th><td class="num">44<\/td>/);
+    assert.doesNotMatch((await get('/network.html')).text, /ตารางรุ่นการอบรม/, 'โปสเตอร์ซ่อนอยู่');
+  });
+
+  test('อัปเดตรอบถัดไปไม่ทับเนื้อหาที่ Admin แก้ และไม่แตะลิงก์ LINE ที่มีค่าแล้ว', async () => {
+    const admin = await s.adminClient('admin');
+    const cur = (await admin.get(`${A}/site/pages/about`)).body.data;
+    cur.content.sections.vision.text = 'วิสัยทัศน์ที่ Admin แก้';
+    assert.equal((await admin.put(`${A}/site/pages/about`, { revision: cur.revision, content: cur.content })).status, 200);
+    await s.query("UPDATE system_settings SET setting_value = 'https://line.me/R/ti/p/@example' WHERE setting_key = 'contact_line_url'");
+
+    await reseed();
+    assert.equal((await pages()).about.sections.vision.text, 'วิสัยทัศน์ที่ Admin แก้');
+    assert.equal(await setting('contact_line_url'), 'https://line.me/R/ti/p/@example');
+
+    // แม้ธงหายไป (เช่นกู้ฐานข้อมูลบางส่วน) หน้าที่มีอยู่แล้วก็ไม่ถูกทับ
+    await s.query("DELETE FROM system_settings WHERE setting_key = 'site_seeded'");
+    await reseed();
+    assert.equal((await pages()).about.sections.vision.text, 'วิสัยทัศน์ที่ Admin แก้');
+    assert.equal(await setting('contact_line_url'), 'https://line.me/R/ti/p/@example');
+  });
+});

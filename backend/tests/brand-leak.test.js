@@ -9,6 +9,8 @@ const LEFTOVER = /E-Training|cipacmeeting|วัตถุอันตราย�
 const ROOT = path.resolve(import.meta.dirname, '../..');
 // ไฟล์ที่ต้องมีชื่อเจ้าเดิมโดยตั้งใจ: ค่าตั้งต้นของระบบเดิม (ลูกค้าเจ้าแรกต้องเห็นเหมือนก่อนอัปเดต)
 const ALLOWED = new Set(['backend/src/config/brandDefaults.js']);
+// เนื้อหาตั้งต้นของเว็บไซต์โครงการ ใส่ให้เฉพาะระบบเดิม (siteSeedService) ชุดติดตั้งใหม่ไม่ได้รับ
+const ALLOWED_DIR = 'backend/database/seeds/project-website/';
 const TEXT = /\.(js|mjs|cjs|html|css|json|xml|txt|webmanifest|svg|md)$/;
 
 let s;
@@ -33,12 +35,12 @@ const ROW = { application_no: 'ET25-00000001', course_name: 'หลักสู�
 const SITE = { contact_phone: '02-000-0000', contact_email: 'info@example.com' };
 
 describe('ไม่มีชื่อเจ้าเดิมหลงเหลือ', () => {
-  test('โค้ดใต้ backend/src และ frontend ไม่มีชื่อเจ้าเดิม ยกเว้นไฟล์ในรายการยกเว้น', async () => {
+  test('โค้ดใต้ backend/src frontend และข้อมูลตั้งต้นไม่มีชื่อเจ้าเดิม ยกเว้นไฟล์ในรายการยกเว้น', async () => {
     const hits = [];
-    for (const dir of ['backend/src', 'frontend']) {
+    for (const dir of ['backend/src', 'frontend', 'backend/database/seeds']) {
       for (const rel of await fs.readdir(path.join(ROOT, dir), { recursive: true })) {
         const p = `${dir}/${rel.split(path.sep).join('/')}`;
-        if (!TEXT.test(p) || p.includes('/vendor/') || ALLOWED.has(p)) continue;
+        if (!TEXT.test(p) || p.includes('/vendor/') || ALLOWED.has(p) || p.startsWith(ALLOWED_DIR)) continue;
         if (LEFTOVER.test(await fs.readFile(path.join(ROOT, p), 'utf8'))) hits.push(p);
       }
     }

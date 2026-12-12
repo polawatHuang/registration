@@ -15,8 +15,8 @@ const list = (item, n, label) => z.array(item).max(n, `${label}ได้ไม�
 export const SITE_FILE = /^[0-9a-f]{8}\.(webp|png|jpg)$/;
 const image = z.object({ file: z.string().regex(SITE_FILE, 'ภาพไม่ถูกต้อง อัปโหลดใหม่'), alt: required(200) }).strict();
 const optImage = image.nullable().default(null);
-// ชั่วโมงอบรม 0–99 ทศนิยม 1 ตำแหน่ง (เช่น 1.5) แถวรวมคำนวณเองตอนแสดง
-const hours = z.number({ error: 'กรอกเป็นตัวเลข' }).min(0, 'ต้องไม่ติดลบ').max(99, 'ไม่เกิน 99 ชั่วโมง').refine((v) => Math.abs(v * 10 - Math.round(v * 10)) < 1e-9, 'ทศนิยมได้ 1 ตำแหน่ง').default(0);
+// จำนวนบทของแต่ละหัวข้อ (ตารางของลูกค้านับเป็นบท ไม่ใช่ชั่วโมง) ชื่อช่องยังเป็น hours 0–99 ทศนิยม 1 ตำแหน่ง แถวรวมคำนวณเองตอนแสดง
+const hours = z.number({ error: 'กรอกเป็นตัวเลข' }).min(0, 'ต้องไม่ติดลบ').max(99, 'ไม่เกิน 99').refine((v) => Math.abs(v * 10 - Math.round(v * 10)) < 1e-9, 'ทศนิยมได้ 1 ตำแหน่ง').default(0);
 const section = (shape) => z.object({ visible: z.boolean().default(true), ...shape }).strict().prefault({});
 
 export const SITE_PAGES = {

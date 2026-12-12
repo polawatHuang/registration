@@ -27,7 +27,7 @@ const PAGES = {
     { key: 'goal', label: 'เป้าหมาย', fields: [TITLE, TEXT, ['motto', 'คำขวัญ', 200, '']] },
     { key: 'format', label: 'รูปแบบการอบรม', fields: [TITLE, ['image', 'ภาพประกอบ', 0, 'ไม่บังคับ', { image: 'figure' }], TEXT] },
     { key: 'topics', label: 'เนื้อหาหลักสูตร', fields: [['title', 'หัวข้อ (ใช้เป็นชื่อตารางด้วย)', 120, ''], ['image', 'ภาพประกอบ', 0, 'ไม่บังคับ ตารางด้านล่างเป็นข้อมูลหลักที่ Google และโปรแกรมอ่านหน้าจออ่านได้', { image: 'figure' }]],
-      list: { key: 'rows', label: 'แถว', max: 30, hint: 'แถวรวมชั่วโมงคำนวณให้อัตโนมัติ', fields: [['topic', 'หัวข้ออบรม', 200, ''], ['speaker', 'ผู้บรรยาย', 200, ''], ['hours', 'ชั่วโมง', 99, '0–99 ทศนิยม 1 ตำแหน่ง', { number: true }]] } },
+      list: { key: 'rows', label: 'แถว', max: 30, hint: 'แถวรวมจำนวนบทคำนวณให้อัตโนมัติ', fields: [['topic', 'หัวข้ออบรม', 200, ''], ['speaker', 'ผู้บรรยาย', 200, ''], ['hours', 'จำนวนบท', 99, '0–99 ทศนิยม 1 ตำแหน่ง', { number: true }]] } },
     { key: 'access', label: 'การเข้าถึงหลักสูตร', fields: [TITLE, TEXT], list: { key: 'images', label: 'ภาพ', max: 4, image: 'figure' } },
   ] },
   steps: { label: 'ขั้นตอนการสมัคร', view: '/steps.html', seo: true, sections: [

@@ -36,4 +36,5 @@ Migration อยู่ที่ `backend/database/migrations` รันด้ว
 - `site_documents` เอกสารดาวน์โหลดสาธารณะ (PDF ตรวจ `%PDF-`) ไม่เกิน 10 ไฟล์ ไฟล์ละ 10 MB `sort_order` เรียงตามที่ Admin ตั้ง `created_by` อ้าง `admin_users` (ลบผู้ใช้แล้วเป็น NULL) ห้ามใส่ข้อมูลผู้สมัคร
 - `site_assets` ภาพเนื้อหาเว็บ (MEDIUMBLOB เหมือน `brand_assets`) `sha256` UNIQUE อัปโหลดภาพเดิมซ้ำได้แถวเดิม เสิร์ฟที่ `/site/<sha256 8 ตัวแรก>.<ext>` เนื้อหาอ้างภาพด้วย `{file, alt}`
   - ลบภาพตอนบันทึกหน้า: ภาพที่หน้านั้นเคยใช้แต่ไม่มีหน้าไหนใช้แล้ว และภาพที่อัปโหลดค้างไว้เกิน 1 วันโดยไม่มีหน้าไหนใช้ (ภาพที่เพิ่งอัปโหลดรอกดบันทึกจึงไม่หาย)
+- เนื้อหาตั้งต้นของระบบเดิม: `seed()` (หลัง migrate) ใส่ `site_pages` และ `site_assets` จาก `backend/database/seeds/project-website/` เฉพาะเมื่อ `brand_legacy = 1` และยังไม่มี setting `site_seeded` แล้วตั้ง `site_seeded = 1` หน้าที่มีอยู่แล้วไม่ทับ ชุดติดตั้งใหม่ไม่ได้รับ
 

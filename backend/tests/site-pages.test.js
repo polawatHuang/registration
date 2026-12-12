@@ -83,7 +83,7 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
 });
 
 describe('หน้าเนื้อหา: หลักสูตร และขั้นตอนการสมัคร', () => {
-  test('ตารางหัวข้ออบรมเป็น table มี caption และแถวรวมชั่วโมงคำนวณเอง', async () => {
+  test('ตารางหัวข้ออบรมเป็น table มี caption และแถวรวมจำนวนบทคำนวณเอง', async () => {
     const admin = await s.adminClient('admin');
     const rows = [{ topic: 'กฎหมาย', speaker: 'อ.ก', hours: 1.5 }, { topic: 'ความปลอดภัย <b>', speaker: '', hours: 2 }, { topic: 'ฝึกปฏิบัติ', speaker: 'อ.ข', hours: 0.2 }];
     const r = await save(admin, 'course', (c) => { Object.assign(c.sections.topics, { title: 'เนื้อหาหลักสูตร', rows }); Object.assign(c.sections.highlights, { title: 'จุดเด่น', items: [{ text: 'เรียนออนไลน์' }] }); return c; });
