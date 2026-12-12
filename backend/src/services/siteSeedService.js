@@ -28,10 +28,13 @@ function mapImages(node, names) {
 
 const settingsOf = async (keys, conn) => Object.fromEntries((await query('SELECT setting_key k, setting_value v FROM system_settings WHERE setting_key IN (:keys)', { keys }, conn)).map((r) => [r.k, r.v ?? '']));
 
-/** conn คือ connection ที่ถือล็อกของ migrator ทำงานในนั้นทั้งหมด */
-export async function seedLegacySite(conn) {
+/**
+ * conn คือ connection ที่ถือล็อกของ migrator ทำงานในนั้นทั้งหมด
+ * force: สั่งเองด้วย npm run site:seed บนเครื่องของมูลนิธิที่ brand_legacy เป็น 0 (migrate ตอนยังไม่มีใบสมัคร)
+ */
+export async function seedLegacySite(conn, { force = false } = {}) {
   const s = await settingsOf(['brand_legacy', 'site_seeded'], conn);
-  if (s.brand_legacy !== '1' || s.site_seeded) return false;
+  if ((!force && s.brand_legacy !== '1') || s.site_seeded) return false;
   const content = JSON.parse(await fs.readFile(path.join(DIR, 'content.json'), 'utf8'));
   const files = (await fs.readdir(DIR)).filter((f) => f.endsWith('.webp')).sort();
   const images = await Promise.all(files.map(async (name) => {

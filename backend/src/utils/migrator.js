@@ -148,6 +148,11 @@ export async function migrationStatus() {
 /** ข้อมูลตั้งต้นที่ไม่ใช่ข้อมูลธุรกิจ: สิทธิ์และบทบาท (รันซ้ำได้)
  * ไม่ใส่หลักสูตร เพราะชุดติดตั้งของลูกค้าใหม่ต้องไม่มีหลักสูตรของเจ้าเดิม ระบบเดิมยังมีหลักสูตรที่ใส่ไว้แล้ว
  * เนื้อหาเว็บไซต์โครงการใส่เฉพาะระบบเดิมครั้งเดียว (siteSeedService) */
+/** ใส่เนื้อหาเว็บของมูลนิธิแม้ brand_legacy เป็น 0 (ครั้งเดียว ไม่ทับหน้าที่ Admin บันทึกแล้ว) */
+export function seedSiteContent() {
+  return withLock((conn) => seedLegacySite(conn, { force: true }));
+}
+
 export function seed() {
   return withLock(seedRoles);
 }

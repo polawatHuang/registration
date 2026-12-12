@@ -93,4 +93,21 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal((await pages()).about.sections.vision.text, 'วิสัยทัศน์ที่ Admin แก้');
     assert.equal(await setting('contact_line_url'), 'https://line.me/R/ti/p/@example');
   });
+
+  test('npm run site:seed ใส่เนื้อหาให้เครื่องของมูลนิธิที่ brand_legacy เป็น 0 ได้ ครั้งเดียว', async () => {
+    await s.query("DELETE FROM system_settings WHERE setting_key IN ('site_seeded', 'brand_hero_title')");
+    await s.query('DELETE FROM site_pages');
+    await s.query('DELETE FROM site_assets');
+    await s.query("UPDATE system_settings SET setting_value = '0' WHERE setting_key = 'brand_legacy'");
+    await reseed();
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_pages'))[0].n), 0, 'migrate ไม่ใส่ให้ชุดติดตั้งใหม่');
+    const { seedSiteContent } = await import('../src/utils/migrator.js');
+    const { forgetSite } = await import('../src/services/siteService.js');
+    assert.equal(await seedSiteContent(), true);
+    forgetSite();
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 17);
+    assert.deepEqual(menu((await get('/')).text), ['/', ...PAGES]);
+    assert.equal(await seedSiteContent(), false, 'รันซ้ำไม่ทำอะไร');
+  });
 });
+

@@ -18,6 +18,7 @@
     "db:backup": "node backend/scripts/backup.js",
     "db:restore": "node backend/scripts/restore.js",
     "db:seed": "node backend/scripts/seed.js",
+    "site:seed": "node backend/scripts/site-seed.js",
     "admin:create": "node backend/scripts/create-admin.js",
     "keys:generate": "node backend/scripts/generate-keys.js",
     "knowledge:import": "node backend/scripts/import-knowledge.js",
