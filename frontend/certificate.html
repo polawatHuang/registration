@@ -16,6 +16,7 @@
 <link rel="modulepreload" href="/assets/js/config.js">
 <link rel="modulepreload" href="/assets/js/fx.js">
 <link rel="modulepreload" href="/assets/js/shell.js">
+<link rel="modulepreload" href="/assets/js/site-menu.js">
 <link rel="modulepreload" href="/assets/js/ui.js">
 <!-- /preload -->
 <link rel="icon" href="{{brand.favicon}}" type="{{brand.faviconType}}">
@@ -25,13 +26,13 @@
 <link rel="stylesheet" href="/assets/css/public.css">
 </head>
 <body class="public {{brand.agriClass}}">
-<div class="topbar" id="topbar"></div>
+{{html.siteHeader}}
 <main class="sheet">
   <div class="brand"><h1>{{html.mark}}</h1><p class="sub">ตรวจสอบใบประกาศนียบัตร</p></div>
   <div id="app" aria-live="polite"><div class="panel"><div class="skel" style="height:34px;width:50%"></div><div class="skel" style="height:220px;margin-top:16px"></div></div></div>
   <!-- agri --><div class="scene"><img src="/assets/images/scene-field.svg" width="1000" height="330" alt="" data-depth="10"></div><!-- /agri -->
 </main>
-<footer class="foot" id="foot"></footer>
+{{html.siteFooter}}
 <script type="module" src="/assets/js/certificate.js"></script>
 </body>
 </html>

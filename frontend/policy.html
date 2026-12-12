@@ -20,6 +20,7 @@
 <link rel="modulepreload" href="/assets/js/fx.js">
 <link rel="modulepreload" href="/assets/js/legal.js">
 <link rel="modulepreload" href="/assets/js/shell.js">
+<link rel="modulepreload" href="/assets/js/site-menu.js">
 <link rel="modulepreload" href="/assets/js/ui.js">
 <!-- /preload -->
 <link rel="icon" href="{{brand.favicon}}" type="{{brand.faviconType}}">
@@ -29,7 +30,7 @@
 <link rel="stylesheet" href="/assets/css/public.css">
 </head>
 <body class="public {{brand.agriClass}}">
-<div class="topbar" id="topbar"></div>
+{{html.siteHeader}}
 <main class="sheet"><div id="announce"></div>
   <div class="brand"><h1>{{html.mark}}</h1><p class="sub">เงื่อนไขการใช้งานและนโยบายเว็บไซต์</p></div>
   <article class="panel prose">
@@ -54,7 +55,7 @@
     <h2>14. ติดต่อ</h2><p><span data-legal="controller_name">…</span><br><span data-legal="controller_address">…</span><br><span data-legal="controller_contact">…</span></p>
   </article>
 </main>
-<footer class="foot" id="foot"></footer>
+{{html.siteFooter}}
 <script type="module" src="/assets/js/legal.js"></script>
 </body>
 </html>

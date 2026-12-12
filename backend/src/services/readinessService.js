@@ -9,6 +9,7 @@ import { backupState } from './backupService.js';
 import { settings as notifySettings } from './notificationService.js';
 import { aiEnabled } from './chatService.js';
 import { brandStatus } from './brandService.js';
+import { menuOutdated } from './richMenuService.js';
 import { getSettings } from '../repositories/catalogRepository.js';
 import { migrationStatus } from '../utils/migrator.js';
 
@@ -27,6 +28,8 @@ export async function readiness() {
   const backupFresh = Boolean(backup.last?.okAt && Date.now() - new Date(backup.last.okAt) < 36 * 3_600_000);
   const pending = mig.migrations.filter((m) => !m.applied).length;
   const smtp = Boolean(c.smtp_host && c.smtp_port && c.smtp_from_email);
+  // ค่าที่บันทึกผิดรูปแบบไม่ควรทำให้หน้าความพร้อมทั้งหน้าล่ม
+  let richMenu = null; try { richMenu = JSON.parse(site.line_rich_menu_json || 'null'); } catch { /* ถือว่ายังไม่เผยแพร่ */ }
   const item = (level, key, ok, label, hint, href) => ({ level, key, ok: Boolean(ok), label, hint, href });
   const items = [
     item('required', 'https', env.APP_URL.startsWith('https://'), 'ใช้ https', env.APP_URL, null),
@@ -46,7 +49,7 @@ export async function readiness() {
     item('recommended', 'lineLogin', c.line_login_channel_id && c.line_login_channel_secret, 'LINE Login', 'ผู้สมัครเข้าสู่ระบบด้วย LINE', '/admin/settings.html#api'),
     item('recommended', 'lineMessaging', c.line_channel_secret && c.line_channel_access_token, 'LINE Messaging API', 'แชตและแจ้งเตือน', '/admin/settings.html#api'),
     item('recommended', 'liff', c.line_liff_id && c.line_login_channel_id && c.line_liff_id.startsWith(`${c.line_login_channel_id}-`), 'LIFF', c.line_liff_id ? 'ต้องอยู่ใน LINE Login channel เดียวกัน' : 'เปิดในแอป LINE', '/admin/line.html'),
-    item('recommended', 'richMenu', site.line_rich_menu_json, 'Rich Menu', 'เผยแพร่จากหน้า LINE OA', '/admin/line.html'),
+    item('recommended', 'richMenu', richMenu && !menuOutdated(richMenu), 'Rich Menu', menuOutdated(richMenu) ? 'เผยแพร่ Rich Menu ใหม่ เพื่อให้ปุ่มสมัครไปที่ฟอร์ม' : 'เผยแพร่จากหน้า LINE OA', '/admin/line.html'),
     item('recommended', 'notify', notify.enabled, 'เปิดระบบแจ้งเตือน', notify.enabled ? 'เปิดอยู่' : 'ปิดอยู่', '/admin/notifications.html'),
     item('recommended', 'minimax', c.minimax_api_key && c.minimax_model, 'MiniMax AI', 'ตอบแชตอัตโนมัติ', '/admin/settings.html#api'),
     item('recommended', 'knowledge', knowledge, 'คลังความรู้ AI ที่เผยแพร่', `${knowledge} รายการ`, '/admin/ai-knowledge.html'),

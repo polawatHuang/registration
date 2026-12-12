@@ -4,7 +4,7 @@ import { recolorJson } from '../utils/color.js';
 const https = env.APP_URL.startsWith('https://');
 const uri = (label, path) => (https ? [{ type: 'action', action: { type: 'uri', label, uri: `${env.APP_URL}${path}` } }] : []);
 export const HUMAN_TEXT = 'คุยกับเจ้าหน้าที่';
-const quickReply = () => ({ items: [...uri('ติดตามสถานะ', '/tracking.html'), ...uri('สมัครอบรม', '/'), { type: 'action', action: { type: 'message', label: HUMAN_TEXT, text: HUMAN_TEXT } }] });
+const quickReply = () => ({ items: [...uri('ติดตามสถานะ', '/tracking.html'), ...uri('สมัครอบรม', '/apply.html'), { type: 'action', action: { type: 'message', label: HUMAN_TEXT, text: HUMAN_TEXT } }] });
 
 /** LINE จำกัด 5000 หน่วย UTF-16 */
 export const clip = (t) => (t.length > 4900 ? `${t.slice(0, 4900)}…` : t);
@@ -30,7 +30,7 @@ export function welcome(name, { title, text, home } = {}, brand) {
       header: { type: 'box', layout: 'vertical', paddingAll: '22px', background: { type: 'linearGradient', angle: '135deg', startColor: '#168447', endColor: '#49378A' }, contents: [
         ...brandHeader(brand), { type: 'text', text: title || `ยินดีต้อนรับ${name ? `คุณ${name}` : ''}`, color: '#FFFFFF', size: 'md', margin: 'md', wrap: true }, { type: 'text', text: text || (brand.agriArt ? 'จากเมล็ดแรก สู่ใบประกาศของคุณ' : 'สมัคร ติดตามผล และรับใบประกาศได้ที่นี่'), color: '#E4F5EA', size: 'sm', wrap: true }] },
       body: { type: 'box', layout: 'vertical', spacing: 'md', contents: [line('📝', 'สมัครอบรมและแนบเอกสาร'), line('🔎', 'ติดตามสถานะใบสมัคร'), line('🎫', 'เปิด QR เข้าอบรม และดูกำหนดการ'), line('🏅', 'ดาวน์โหลดใบประกาศนียบัตร'), line('💬', 'พิมพ์ถามได้เลย มีผู้ช่วย AI และเจ้าหน้าที่คอยตอบ'), { type: 'text', text: 'โปรดอย่าส่งเลขบัตรประชาชนในแชต', size: 'xs', color: '#8a6a00', wrap: true, margin: 'lg' }] },
-      footer: { type: 'box', layout: 'vertical', spacing: 'sm', contents: https ? [...button('สมัครอบรม', '/', 'primary', '#168447'), ...(home ? [{ type: 'button', style: 'secondary', color: '#F4F0FC', height: 'sm', action: { type: 'uri', label: 'เชื่อมบัญชี / พื้นที่ของฉัน', uri: home } }] : button('ติดตามสถานะ', '/tracking.html', 'secondary', '#F4F0FC')), ...button('ประกาศความเป็นส่วนตัว', '/privacy.html', 'link')] : [{ type: 'text', text: 'พิมพ์คำถามได้เลย', size: 'sm', align: 'center' }] } },
+      footer: { type: 'box', layout: 'vertical', spacing: 'sm', contents: https ? [...button('สมัครอบรม', '/apply.html', 'primary', '#168447'), ...(home ? [{ type: 'button', style: 'secondary', color: '#F4F0FC', height: 'sm', action: { type: 'uri', label: 'เชื่อมบัญชี / พื้นที่ของฉัน', uri: home } }] : button('ติดตามสถานะ', '/tracking.html', 'secondary', '#F4F0FC')), ...button('ประกาศความเป็นส่วนตัว', '/privacy.html', 'link')] : [{ type: 'text', text: 'พิมพ์คำถามได้เลย', size: 'sm', align: 'center' }] } },
   };
   return brand.shades ? recolorJson(flex, brand.shades) : flex;
 }

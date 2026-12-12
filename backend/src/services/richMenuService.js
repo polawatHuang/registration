@@ -13,8 +13,10 @@ const SIZE = { width: 2500, height: 1686 };
 const KEY = 'line_rich_menu_json';
 export const WELCOME_KEYS = ['line_welcome_title', 'line_welcome_text'];
 /** 6 ปุ่มตาม PART 4.1 ลำดับซ้ายไปขวา บนลงล่าง */
+/** ปุ่มสมัครพาไปหน้าฟอร์มตรง ๆ (หน้าแรกเป็นเว็บไซต์โครงการแล้ว) เก็บค่านี้ไว้ตอนเผยแพร่ เพื่อรู้ว่าเมนูบน LINE ยังชี้ที่เก่าหรือไม่ */
+export const APPLY_PATH = '/apply.html';
 export const BUTTONS = [
-  { key: 'apply', label: 'สมัคร / ข้อมูลอบรม', icon: 'pencil-square', path: '/' }, { key: 'status', label: 'ติดตามสถานะ', icon: 'search-heart', view: 'status' }, { key: 'schedule', label: 'ตารางอบรม', icon: 'calendar-heart-fill', view: 'schedule' },
+  { key: 'apply', label: 'สมัคร / ข้อมูลอบรม', icon: 'pencil-square', path: APPLY_PATH }, { key: 'status', label: 'ติดตามสถานะ', icon: 'search-heart', view: 'status' }, { key: 'schedule', label: 'ตารางอบรม', icon: 'calendar-heart-fill', view: 'schedule' },
   { key: 'qr', label: 'QR ประจำตัว', icon: 'qr-code', view: 'qr' }, { key: 'certificates', label: 'ใบประกาศ', icon: 'award-fill', view: 'certificates' }, { key: 'contact', label: 'ติดต่อ / AI', icon: 'robot' },
 ];
 export const CONTACT_DATA = 'menu=contact';
@@ -31,10 +33,12 @@ async function areas() {
   })));
 }
 const current = async () => JSON.parse((await getSettings([KEY]))[KEY] || 'null');
+/** เมนูที่เผยแพร่ก่อนย้ายฟอร์มไม่มี applyPath ปุ่มสมัครบน LINE จึงยังพาไปหน้าแรก ต้องเผยแพร่ใหม่ */
+export const menuOutdated = (menu) => Boolean(menu) && menu.applyPath !== APPLY_PATH;
 export async function state() {
   const c = await getConfig();
   const [menu, ready, welcome, counts] = [await current(), await line.isReady(), await getSettings(WELCOME_KEYS), await queryOne("SELECT COUNT(*) AS users, SUM(friend_status = 'friend') AS friends, SUM(friend_status = 'blocked') AS blocked, (SELECT COUNT(*) FROM line_account_links WHERE status = 'active') AS linked FROM line_users")];
-  return { ready, liffId: c.line_liff_id ?? null, loginChannel: c.line_login_channel_id ?? null, liffMismatch: Boolean(c.line_liff_id && c.line_login_channel_id && !c.line_liff_id.startsWith(`${c.line_login_channel_id}-`)), https: env.APP_URL.startsWith('https://'), webhookUrl: env.lineWebhookUrl, liffEndpoint: `${env.APP_URL}/me.html`, menu, buttons: BUTTONS, size: SIZE, welcome: { title: welcome.line_welcome_title || '', text: welcome.line_welcome_text || '' }, counts: { users: Number(counts.users), friends: Number(counts.friends ?? 0), blocked: Number(counts.blocked ?? 0), linked: Number(counts.linked) } };
+  return { ready, liffId: c.line_liff_id ?? null, loginChannel: c.line_login_channel_id ?? null, liffMismatch: Boolean(c.line_liff_id && c.line_login_channel_id && !c.line_liff_id.startsWith(`${c.line_login_channel_id}-`)), https: env.APP_URL.startsWith('https://'), webhookUrl: env.lineWebhookUrl, liffEndpoint: `${env.APP_URL}/me.html`, menu, menuOutdated: menuOutdated(menu), buttons: BUTTONS, size: SIZE, welcome: { title: welcome.line_welcome_title || '', text: welcome.line_welcome_text || '' }, counts: { users: Number(counts.users), friends: Number(counts.friends ?? 0), blocked: Number(counts.blocked ?? 0), linked: Number(counts.linked) } };
 }
 const explain = (r, step) => new AppError(502, 'LINE_REJECTED', r.status === 401 || r.status === 403 ? 'Channel access token ไม่ถูกต้อง' : `LINE ไม่รับ${step} (${r.status || 'หมดเวลา'})${r.body?.message ? `: ${String(r.body.message).slice(0, 120)}` : ''}`);
 const jpeg = (b) => b.length > 4 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
@@ -52,7 +56,7 @@ export async function publish(file, chatBarText, { adminId, ip }) {
   await step(await line.uploadRichMenu(id, file.buffer), 'ภาพเมนู');
   await step(await line.setDefaultRichMenu(id), 'การตั้งเป็นเมนูหลัก');
   await withTransaction(async (conn) => {
-    await setSetting(KEY, JSON.stringify({ id, at: new Date().toISOString(), chatBarText }), conn);
+    await setSetting(KEY, JSON.stringify({ id, at: new Date().toISOString(), chatBarText, applyPath: APPLY_PATH }), conn);
     await insertAudit({ adminId, action: 'line.rich_menu_publish', entityType: 'rich_menu', entityId: id.slice(0, 50), ip }, conn);
   });
   if (old?.id && old.id !== id) { const r = await line.deleteRichMenu(old.id); if (r.status !== 200) logger.warn({ status: r.status }, 'old rich menu not deleted'); }

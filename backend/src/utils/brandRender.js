@@ -36,7 +36,25 @@ const ldFaq = (brand, appUrl) => (brand.faq?.length
   ? `,${JSON.stringify({ '@type': 'FAQPage', '@id': `${appUrl}/#faq`, mainEntity: brand.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }).replace(/[<>&]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}`
   : '');
 
-export function renderBrand(text, type, brand, appUrl) {
+/**
+ * เมนูบนของผู้สมัคร ทุกหน้าใช้ชุดเดียวกัน เซิร์ฟเวอร์แทรกให้เพื่อให้แก้ที่เดียวและเห็นเมนูได้แม้ JavaScript ยังไม่โหลด
+ * หน้าเนื้อหาอื่นของเว็บไซต์โครงการจะเพิ่มเข้ามาเมื่อมีเนื้อหา (ชุดติดตั้งใหม่จึงไม่มีลิงก์ไปหน้าว่าง)
+ */
+export const SITE_MENU = [{ path: '/', label: 'หน้าแรก' }];
+const siteHeader = (brand, current) => `<header class="site-head"><a class="mini" href="/" aria-label="หน้าแรก ${html(brand.name)}">${brandMark(brand)}</a>`
+  + `<nav class="site-nav" id="siteNav" aria-label="เมนูหลัก">${SITE_MENU.map((m) => `<a href="${m.path}"${m.path === current ? ' aria-current="page"' : ''}>${html(m.label)}</a>`).join('')}</nav>`
+  + '<div class="head-actions"><a class="btn btn-login" id="loginBtn" href="/me.html"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> เข้าสู่ระบบ</a>'
+  + '<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="siteNav"><i class="bi bi-list" aria-hidden="true"></i><span class="sr">เมนู</span></button></div></header>';
+// ช่องติดต่อและบรรทัดลิขสิทธิ์มาจากหน้าตั้งค่า/ข้อกฎหมายซึ่งเปลี่ยนได้โดยไม่เปลี่ยนแบรนด์ จึงให้ shell.js เติม ไม่เก็บในแคชหน้า
+const siteFooter = () => '<footer class="foot" id="foot"><nav aria-label="ติดต่อ" id="footContact"></nav>'
+  + '<nav aria-label="ลิงก์ด่วน"><a href="/apply.html">สมัครอบรม</a><a href="/tracking.html">ติดตามสถานะ</a><a href="/me.html">พื้นที่ของฉัน</a></nav>'
+  + '<nav aria-label="ข้อกฎหมาย"><a href="/privacy.html">ประกาศความเป็นส่วนตัว</a><a href="/policy.html">เงื่อนไขการใช้งานและนโยบายเว็บไซต์</a><a href="/policy.html#cookies">คุกกี้</a><a href="/policy.html#copyright">ลิขสิทธิ์</a></nav>'
+  + '<p class="copy-line" id="copyLine"></p></footer>';
+
+/** path ของหน้าที่กำลังเติม ใช้ทำเครื่องหมายเมนูหน้าปัจจุบัน */
+export const pagePath = (file) => `/${file.replace(/\\/g, '/').replace(/(^|\/)index\.html$/, '$1')}`;
+
+export function renderBrand(text, type, brand, appUrl, { path = '' } = {}) {
   if (type === 'html') text = agriBlocks(text, Boolean(brand.agriArt));
   const value = (scope, key) => (scope === 'app' ? (key === 'url' ? appUrl : undefined) : scope === 'brand' ? brand[key] : undefined);
   const fill = (s, esc) => s.replace(TOKEN, (m, scope, key) => {
@@ -44,6 +62,8 @@ export function renderBrand(text, type, brand, appUrl) {
     if (scope === 'html' && type === 'html' && key === 'partners') return partners(brand);
     if (scope === 'html' && type === 'html' && key === 'heroText') return heroText(brand);
     if (scope === 'html' && type === 'html' && key === 'faq') return faq(brand);
+    if (scope === 'html' && type === 'html' && key === 'siteHeader') return siteHeader(brand, path);
+    if (scope === 'html' && type === 'html' && key === 'siteFooter') return siteFooter();
     if (scope === 'ld' && esc === json && key === 'faq') return ldFaq(brand, appUrl);
     if (scope === 'html' || scope === 'ld') return m;
     const v = value(scope, key);

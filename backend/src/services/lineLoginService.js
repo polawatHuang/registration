@@ -7,7 +7,7 @@ import { randomToken, safeEqual, sha256 } from '../utils/crypto.js';
 import { AppError, badRequest, forbidden } from '../utils/errors.js';
 import crypto from 'node:crypto';
 
-const RETURN_PATHS = new Set(['/', '/tracking.html', '/me.html']);
+const RETURN_PATHS = new Set(['/', '/apply.html', '/tracking.html', '/me.html']);
 
 async function ensureEnabled() {
   const config = await lineLoginConfig();

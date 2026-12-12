@@ -67,6 +67,7 @@
 
 ## LINE OA (`/admin/line`, สิทธิ์ notifications.manage)
 `GET /state`, `/users` · `POST|DELETE /rich-menu` · `PUT /welcome`
+- `GET /state` คืน `menuOutdated: true` เมื่อ Rich Menu ที่เผยแพร่ไว้ยังพาปุ่มสมัครไปหน้าแรก (เผยแพร่ก่อนย้ายฟอร์มไป `/apply.html`) ให้กดเผยแพร่ใหม่
 
 ## AI (`/ai`, สิทธิ์ ai.manage)
 `GET /credit` · `POST /credit {kind: balance|topup, amount}` · `PUT /credit/options` · `POST /credit/check` · `GET /report`, `/history` · `POST /report/resolve {ids}` · `PUT /settings`

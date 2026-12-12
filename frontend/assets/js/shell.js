@@ -1,8 +1,10 @@
 import { get, send } from './api.js';
 import { API_BASE } from './config.js';
-import { $, brandMark, brandName, brandOrg, confirmDialog, h, icon, toast } from './ui.js';
+import { $, brandName, brandOrg, confirmDialog, h, icon, toast } from './ui.js';
+import './site-menu.js';
 
-const loginUrl = () => `${API_BASE}/auth/line/start?returnTo=${location.pathname.startsWith('/tracking') ? '/tracking.html' : location.pathname.startsWith('/me') ? '/me.html' : '/'}`;
+const RETURN = [['/tracking', '/tracking.html'], ['/me', '/me.html'], ['/apply', '/apply.html']];
+const loginUrl = () => `${API_BASE}/auth/line/start?returnTo=${RETURN.find(([p]) => location.pathname.startsWith(p))?.[1] ?? '/'}`;
 export const lineButton = (label = 'เข้าสู่ระบบด้วย LINE', cls = '') => h('a', { class: `btn btn-line ${cls}`, href: loginUrl() }, icon('line'), label);
 
 const LINE_ERRORS = { LOGIN_CANCELLED: 'ยกเลิกการเข้าสู่ระบบด้วย LINE', LOGIN_EXPIRED: 'การเข้าสู่ระบบหมดอายุ กรุณาลองใหม่อีกครั้ง', LINE_LOGIN_DISABLED: 'ระบบยังไม่ได้เปิดใช้ LINE Login', FORBIDDEN: 'บัญชี LINE นี้ถูกระงับการใช้งาน' };
@@ -22,11 +24,11 @@ function userMenu(session) {
   return [btn, menu];
 }
 
-/** แถบบน + ส่วนท้าย + สถานะ LINE ใช้ร่วมกันทุกหน้า คืน { session, site } */
-export async function initShell(active) {
-  const slot = h('div', {});
-  const link = (href, ic, label, key) => h('a', { href, 'aria-current': active === key ? 'page' : null, 'aria-label': label }, icon(ic), h('span', {}, label));
-  $('#topbar').append(h('a', { class: 'mini', href: '/' }, ...brandMark()), h('nav', { class: 'topnav', 'aria-label': 'เมนูหลัก' }, link('/', 'pencil-square', 'สมัครอบรม', 'apply'), link('/tracking.html', 'search-heart', 'ติดตามสถานะ', 'track'), link('/me.html', 'person-badge', 'พื้นที่ของฉัน', 'me')), slot);
+/**
+ * เมนูบนและท้ายเว็บมาจากเซิร์ฟเวอร์แล้ว ส่วนนี้เติมเฉพาะสิ่งที่ขึ้นกับผู้ใช้หรือค่าตั้งค่า:
+ * สถานะ LINE ช่องทางติดต่อ ประกาศ และบรรทัดลิขสิทธิ์ คืน { session, site }
+ */
+export async function initShell() {
   const params = new URLSearchParams(location.search);
   if (params.has('line')) {
     const r = params.get('line');
@@ -35,16 +37,15 @@ export async function initShell(active) {
     history.replaceState(null, '', location.pathname);
   }
   const [session, site] = await Promise.all([get('/auth/session').catch(() => ({ authenticated: false, lineLoginEnabled: false })), get('/catalog/site-info').catch(() => null)]);
-  if (session.line) slot.append(...userMenu(session));
-  else if (session.lineLoginEnabled) slot.append(lineButton(innerWidth < 560 ? 'LINE' : 'เข้าสู่ระบบด้วย LINE', 'btn-sm'));
+  // เข้าสู่ระบบ LINE แล้วแสดงชื่อและเมนูผู้ใช้แทนปุ่ม "เข้าสู่ระบบ"
+  if (session.line) $('#loginBtn')?.replaceWith(h('div', { class: 'user-slot' }, ...userMenu(session)));
   if (site?.announcement) $('#announce')?.append(h('div', { class: 'announce', role: 'note' }, icon('megaphone-fill'), h('span', {}, site.announcement)));
   const year = Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Bangkok' }).format()) + 543;
-  $('#foot').append(...[h('nav', { 'aria-label': 'ติดต่อ' },
+  $('#footContact')?.append(...[
     site?.contact_phone && h('a', { href: `tel:${site.contact_phone.replace(/[^\d+]/g, '')}` }, icon('telephone-fill'), ` ${site.contact_phone}`),
     site?.contact_email && h('a', { href: `mailto:${site.contact_email}` }, icon('envelope-fill'), ` ${site.contact_email}`),
-    site?.contact_line_url && h('a', { href: site.contact_line_url, rel: 'noopener', target: '_blank' }, icon('line'), ' LINE ติดต่อเจ้าหน้าที่')),
-  h('nav', { 'aria-label': 'ข้อกฎหมาย' }, h('a', { href: '/privacy.html' }, 'ประกาศความเป็นส่วนตัว'), h('a', { href: '/policy.html' }, 'เงื่อนไขการใช้งานและนโยบายเว็บไซต์'), h('a', { href: '/policy.html#cookies' }, 'คุกกี้'), h('a', { href: '/policy.html#copyright' }, 'ลิขสิทธิ์')),
-  h('p', { class: 'copy-line' }, `© ${year} ${brandOrg() || site?.copyrightOwner || brandName()} สงวนลิขสิทธิ์ตามพระราชบัญญัติลิขสิทธิ์ พ.ศ. 2537`),
-  site?.poweredBy && h('p', { class: 'copy-line powered' }, site.poweredBy.url ? h('a', { href: site.poweredBy.url, rel: 'noopener', target: '_blank' }, site.poweredBy.text) : site.poweredBy.text)]);
+    site?.contact_line_url && h('a', { href: site.contact_line_url, rel: 'noopener', target: '_blank' }, icon('line'), ' LINE ติดต่อเจ้าหน้าที่')].filter(Boolean));
+  $('#copyLine')?.replaceChildren(`© ${year} ${brandOrg() || site?.copyrightOwner || brandName()} สงวนลิขสิทธิ์ตามพระราชบัญญัติลิขสิทธิ์ พ.ศ. 2537`);
+  if (site?.poweredBy) $('#foot')?.append(h('p', { class: 'copy-line powered' }, site.poweredBy.url ? h('a', { href: site.poweredBy.url, rel: 'noopener', target: '_blank' }, site.poweredBy.text) : site.poweredBy.text));
   return { session, site };
 }
