@@ -249,3 +249,15 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 .how{list-style:none;margin:0;padding:0;display:grid;gap:14px}.how li{display:flex;gap:14px}.how b{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,#f5a742,#f5821f)}.how h3{font-size:1.02rem;margin:0}.how p{color:var(--muted)}
 .faq{border-top:1px solid var(--lilac-4)}.faq:first-of-type{border:0}.faq summary{cursor:pointer;padding:13px 0;font-weight:600;min-height:46px}.faq p{padding:0 0 14px;color:#4b475f;white-space:pre-line}.open-list .openrow{width:100%;border:0;border-top:1px solid var(--lilac-4);background:none;text-align:left;font:inherit;cursor:pointer}.open-list .openrow:first-child{border:0}.about-links{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center}.about-links a{display:inline-flex;align-items:center;min-height:44px}
 @media (min-width:760px){.how{grid-template-columns:repeat(2,1fr)}}
+/* แบนเนอร์หน้าแรก: ภาพซ้อนกันในกริดช่องเดียว ภาพที่ไม่แสดงเป็น display:none จึงไม่ถูกโหลดก่อนถึงคิว (loading=lazy) */
+.hero{display:grid;gap:16px;text-align:center}.hero-plain{padding:30px 18px 18px;border-radius:22px;background:var(--lilac)}
+.banner{position:relative;border-radius:22px;overflow:hidden;background:var(--lilac);box-shadow:var(--shadow-sm)}
+.slides{display:grid}.slides>img{grid-area:1/1;display:none;width:100%;height:auto}.slides>img.is-on{display:block;animation:slide-in .6s ease}
+@keyframes slide-in{from{opacity:.25}to{opacity:1}}
+.dots{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:2px}
+.dot{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.dot::before{content:"";width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.7);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.dot[aria-current="true"]::before{background:#fff;width:22px;border-radius:6px}
+.dot:focus-visible{outline:3px solid var(--purple);outline-offset:-3px;border-radius:8px}
+.cards li>img{display:block;width:100%;height:auto;border-radius:12px;margin-bottom:10px}
+@media (prefers-reduced-motion:reduce){.slides>img.is-on{animation:none}}

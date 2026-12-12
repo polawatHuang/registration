@@ -9,7 +9,7 @@ import { apiLimiter, authLimiter, chatLimiter, checkOrigin, lineLimiter, submitL
 import * as ai from '../controllers/aiController.js';
 import * as lineAdmin from '../controllers/lineController.js';
 import * as att from '../controllers/attendanceController.js';
-import { uploadBrandAsset, uploadCertImage, uploadDocuments, uploadKnowledge, uploadRichMenu } from '../middleware/upload.js';
+import { uploadBrandAsset, uploadCertImage, uploadDocuments, uploadKnowledge, uploadRichMenu, uploadSiteAsset } from '../middleware/upload.js';
 import { apiNotFound } from '../middleware/errorHandler.js';
 
 export const api = Router();
@@ -159,6 +159,7 @@ admin.post('/chat/:id/update', chat.update);
 admin.post('/chat/:id/suggest', chat.suggest);
 admin.get('/site/pages/:key', can('site.manage'), adm.getSitePage);
 admin.put('/site/pages/:key', can('site.manage'), adm.saveSitePage);
+admin.post('/site/assets', can('site.manage'), uploadSiteAsset, adm.saveSiteAsset);
 admin.get('/brand', can('branding.manage'), adm.getBrand);
 admin.put('/brand', can('branding.manage'), adm.saveBrand);
 admin.post('/brand/assets/:kind', can('branding.manage'), uploadBrandAsset, adm.saveBrandAsset);

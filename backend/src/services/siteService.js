@@ -3,13 +3,20 @@ import { withTransaction } from '../config/db.js';
 import { logger } from '../config/logger.js';
 import * as repo from '../repositories/siteRepository.js';
 import { insertAudit } from '../repositories/auditRepository.js';
-import { SITE_PAGES, sitePageSaveSchema } from '../utils/siteSchemas.js';
-import { conflict, notFound } from '../utils/errors.js';
+import { SITE_FILE, SITE_PAGES, sitePageSaveSchema } from '../utils/siteSchemas.js';
+import { imageInfo } from '../utils/imageInfo.js';
+import { badRequest, conflict, notFound } from '../utils/errors.js';
 
 // แคชเท่ากับค่าแบรนด์: Passenger มีหลายโปรเซส โปรเซสอื่นเห็นค่าใหม่ภายใน 10 วินาที
 const TTL_MS = 10_000;
 const STALE = 'มีคนแก้หน้านี้ไปแล้ว โหลดหน้าใหม่ก่อนบันทึก';
-const EMPTY = { pages: {}, version: 'empty' };
+const EMPTY = { pages: {}, assets: {}, version: 'empty' };
+const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+const fileOf = (a) => `${a.sha256.slice(0, 8)}.${EXT[a.mime]}`;
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const MAX_IMAGE_WIDTH = 2000;
+// ภาพที่อัปโหลดแล้วยังไม่ได้กดบันทึกหน้า เก็บไว้ 1 วัน ไม่ให้ถูกลบเพราะ Admin อีกคนบันทึกหน้าอื่นระหว่างนั้น
+const ORPHAN_MS = 24 * 3600_000;
 
 /** ค่าที่บันทึกไว้เสียหรือเป็นรุ่นเก่า ต้องไม่ทำให้หน้าเว็บล่ม จึงกลับไปใช้ค่าตั้งต้นของหน้านั้น */
 function contentOf(key, json) {
@@ -29,10 +36,13 @@ let last = EMPTY;
 export function forgetSite() { cache = null; }
 
 async function load() {
-  const rows = (await repo.listPages()).filter((r) => Object.hasOwn(SITE_PAGES, r.page_key));
+  const [all, meta] = await Promise.all([repo.listPages(), repo.listAssetMeta()]);
+  const rows = all.filter((r) => Object.hasOwn(SITE_PAGES, r.page_key));
   const pages = Object.fromEntries(rows.map((r) => [r.page_key, contentOf(r.page_key, r.content_json)]));
+  // ขนาดภาพใช้ใส่ width/height ให้หน้าไม่กระโดดตอนภาพโหลด ภาพที่ไม่มีในตารางแล้วหน้าเว็บข้ามไป
+  const assets = Object.fromEntries(meta.map((a) => [fileOf(a), { width: a.width, height: a.height }]));
   const version = rows.length ? crypto.createHash('sha256').update(rows.map((r) => `${r.page_key}:${r.revision}`).sort().join()).digest('hex').slice(0, 10) : 'empty';
-  return { pages, version };
+  return { pages, assets, version };
 }
 
 /** เนื้อหาที่ใช้เติมหน้าเว็บ หน้าที่ยังไม่เคยบันทึกเป็น undefined (หน้าเว็บใช้ค่าจากแบรนด์แทน) */
@@ -61,18 +71,71 @@ function changedSections(before, after) {
   return out;
 }
 
+/** ภาพทุกภาพในเนื้อหา (วัตถุที่มี file และ alt) พร้อม path สำหรับบอกช่องที่ผิด */
+export function imageRefs(value, path = 'content', out = []) {
+  if (Array.isArray(value)) value.forEach((v, i) => imageRefs(v, `${path}.${i}`, out));
+  else if (value && typeof value === 'object') {
+    if (typeof value.file === 'string' && 'alt' in value) out.push({ file: value.file, path: `${path}.file` });
+    else for (const [k, v] of Object.entries(value)) imageRefs(v, `${path}.${k}`, out);
+  }
+  return out;
+}
+
+/**
+ * ภาพที่ควรลบหลังบันทึก: ภาพที่หน้านี้เคยใช้แต่ไม่มีหน้าไหนใช้แล้ว
+ * และภาพที่อัปโหลดค้างไว้เกิน 1 วันโดยไม่มีหน้าไหนใช้ ภาพที่เพิ่งอัปโหลดรอบันทึกจึงไม่หาย
+ */
+function unusedAssets(meta, used, dropped) {
+  const old = Date.now() - ORPHAN_MS;
+  return meta.filter((a) => !used.has(fileOf(a)) && (dropped.has(fileOf(a)) || new Date(a.created_at).getTime() < old)).map((a) => a.sha256);
+}
+
 export async function savePage(key, { revision, content }, { adminId, ip }) {
   assertKey(key);
   const before = await adminPage(key);
   if (revision !== before.revision) throw conflict('STALE_REVISION', STALE);
+  const meta = await repo.listAssetMeta();
+  const known = new Set(meta.map(fileOf));
+  const missing = imageRefs(content).filter((r) => !known.has(r.file));
+  if (missing.length) throw badRequest('VALIDATION_ERROR', 'ภาพบางภาพถูกลบไปแล้ว อัปโหลดใหม่แล้วบันทึกอีกครั้ง', missing.map((r) => ({ field: r.path, message: 'ไม่พบภาพนี้ อัปโหลดใหม่' })));
+  const others = (await repo.listPages()).filter((r) => r.page_key !== key && Object.hasOwn(SITE_PAGES, r.page_key)).map((r) => contentOf(r.page_key, r.content_json));
+  const used = new Set([content, ...others].flatMap((c) => imageRefs(c).map((r) => r.file)));
+  const removed = unusedAssets(meta, used, new Set(imageRefs(before.content).map((r) => r.file)));
   const sections = changedSections(before.content, content);
   const p = { key, json: JSON.stringify(content), adminId, revision };
   await withTransaction(async (conn) => {
     if (revision === 0) {
       try { await repo.insertPage(p, conn); } catch (err) { if (err.code === 'ER_DUP_ENTRY') throw conflict('STALE_REVISION', STALE); throw err; }
     } else if (!(await repo.updatePage(p, conn))) throw conflict('STALE_REVISION', STALE);
-    await insertAudit({ adminId, action: 'site.page.update', entityType: 'site_page', entityId: key, ip, metadata: { sections } }, conn);
+    await repo.deleteAssets(removed, conn);
+    await insertAudit({ adminId, action: 'site.page.update', entityType: 'site_page', entityId: key, ip, metadata: { sections, ...(removed.length ? { removedImages: removed.length } : {}) } }, conn);
   });
   forgetSite();
   return adminPage(key);
+}
+
+// ---------- ภาพเนื้อหาเว็บ ----------
+/** รับภาพที่ย่อแล้วจากหน้า Admin ตรวจชนิดและขนาดจาก header ไฟล์ ภาพเดิมซ้ำได้ชื่อไฟล์เดิม */
+export async function saveAsset(file, { adminId, ip }) {
+  const bad = (message, status = 400) => Object.assign(badRequest('INVALID_FILE', message, [{ field: 'file', message }]), { status });
+  if (!file?.buffer?.length) throw bad('กรุณาเลือกไฟล์ภาพ');
+  const info = imageInfo(file.buffer);
+  if (!info) throw bad('รับเฉพาะภาพ PNG, JPG หรือ WebP');
+  if (file.buffer.length > MAX_IMAGE_BYTES) throw bad('ภาพใหญ่เกินไป ลองภาพที่เล็กลง', 413);
+  if (info.width > MAX_IMAGE_WIDTH || info.height > MAX_IMAGE_WIDTH * 2) throw bad('ภาพใหญ่เกินไป ลองภาพที่เล็กลง');
+  const sha256 = crypto.createHash('sha256').update(file.buffer).digest('hex');
+  const a = { sha256, mime: info.mime, width: info.width, height: info.height, data: file.buffer };
+  await withTransaction(async (conn) => {
+    await repo.insertAsset(a, conn);
+    await insertAudit({ adminId, action: 'site.asset.upload', entityType: 'site_asset', entityId: sha256.slice(0, 8), ip, metadata: { bytes: file.buffer.length, width: info.width, height: info.height } }, conn);
+  });
+  forgetSite();
+  return { file: fileOf(a), url: `/site/${fileOf(a)}`, width: info.width, height: info.height };
+}
+
+/** ส่งภาพให้ /site/<sha8>.<ext> นามสกุลต้องตรงชนิดจริง ไม่พบคืน null */
+export async function assetFile(name) {
+  if (!SITE_FILE.test(name)) return null;
+  const rows = await repo.findAssetByPrefix(name.slice(0, 8));
+  return rows.find((a) => fileOf(a) === name) ?? null;
 }

@@ -1,4 +1,5 @@
-import { get, send } from './api.js';
+import { get, send, upload } from './api.js';
+import { resizeImage } from './image-resize.js';
 import { busy, h, icon, toast } from './ui.js';
 import { failed, initAdmin, skeleton } from './admin.js';
 
@@ -6,9 +7,10 @@ const main = await initAdmin('site');
 // ช่อง: [key, ชื่อ, ความยาวสูงสุด, คำอธิบาย, { area }] ความยาวตรงกับ utils/siteSchemas.js (เซิร์ฟเวอร์ตรวจซ้ำ)
 const PAGES = {
   home: { label: 'หน้าแรก', view: '/', seo: true, sections: [
-    { key: 'hero', label: 'แบนเนอร์', fields: [['title', 'หัวข้อ', 120, 'ว่าง = ใช้หัวข้อจากหน้าแบรนด์ และแสดงชื่อเว็บแบบเดิม'], ['text', 'ข้อความรอง', 300, 'ขึ้นบรรทัดใหม่ได้', { area: true }], ['button', 'ข้อความปุ่มสมัคร', 40, 'ว่าง = "สมัครเข้ารับการอบรม" ปุ่มพาไปหน้าฟอร์มสมัครเสมอ']] },
+    { key: 'hero', label: 'แบนเนอร์', fields: [['title', 'หัวข้อ', 120, 'ว่าง = ใช้หัวข้อจากหน้าแบรนด์ และแสดงชื่อเว็บแบบเดิม'], ['text', 'ข้อความรอง', 300, 'ขึ้นบรรทัดใหม่ได้', { area: true }], ['button', 'ข้อความปุ่มสมัคร', 40, 'ว่าง = "สมัครเข้ารับการอบรม" ปุ่มพาไปหน้าฟอร์มสมัครเสมอ']],
+      list: { key: 'images', label: 'ภาพแบนเนอร์', max: 6, image: 'banner', hint: 'สลับภาพทุก 6 วินาที ภาพถูกย่อกว้างไม่เกิน 1600px ให้อัตโนมัติ หัวข้อและปุ่มแสดงใต้ภาพ' } },
     { key: 'path', label: 'การ์ดแนะนำ', fields: [['title', 'หัวข้อ', 120, 'ไม่มีหัวข้อและไม่มีการ์ด หมวดนี้จะไม่แสดง'], ['intro', 'คำนำ', 2000, 'ขึ้นบรรทัดใหม่ได้', { area: true }], ['subtitle', 'หัวข้อย่อยเหนือการ์ด', 120, '']],
-      list: { key: 'cards', label: 'การ์ด', max: 6, fields: [['title', 'หัวข้อการ์ด', 120, ''], ['text', 'ข้อความ', 600, '', { area: true }]] } },
+      list: { key: 'cards', label: 'การ์ด', max: 6, fields: [['image', 'ภาพการ์ด', 0, 'ไม่บังคับ ย่อกว้างไม่เกิน 800px ให้อัตโนมัติ', { image: 'card' }], ['title', 'หัวข้อการ์ด', 120, ''], ['text', 'ข้อความ', 600, '', { area: true }]] } },
     { key: 'sessions', label: 'รุ่นที่เปิดรับสมัคร', fields: [['title', 'หัวข้อ', 120, 'ว่าง = "รุ่นที่เปิดรับสมัคร" รายชื่อรุ่นดึงจากรุ่นที่เปิดรับในระบบ'], ['fee', 'ข้อความค่าอบรม', 200, 'เช่น อัตราค่าอบรมและวิธีชำระ', { area: true }]] },
   ] },
   footer: { label: 'ท้ายเว็บ', view: '/', sections: [
@@ -17,8 +19,43 @@ const PAGES = {
 };
 let current = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
 
+/** ย่อภาพในเบราว์เซอร์แล้วอัปโหลด คืน { file } ที่ใช้ใส่ในเนื้อหา */
+async function sendImage(f, kind) {
+  const blob = await resizeImage(f, kind);
+  const fd = new FormData();
+  fd.append('file', blob, `image.${blob.type.split('/')[1]}`);
+  return upload('/admin/site/assets', fd);
+}
+const filePicker = (onFile) => {
+  const el = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', class: 'sr' });
+  el.onchange = () => { const f = el.files[0]; el.value = ''; if (f) onFile(f); };
+  return el;
+};
+
+/** ช่องภาพ: ตัวอย่างภาพ ปุ่มอัปโหลด/เปลี่ยน และคำอธิบายภาพ (บังคับ) ภาพในรายการแบนเนอร์ลบด้วยปุ่มของรายการ */
+function imageField(obj, [key, label, , hint, opt], path, errs) {
+  const box = h('div', { class: 'fld wide' });
+  function paint() {
+    const im = obj[key];
+    const pick = h('label', { class: 'btn btn-sm btn-green' }, icon('upload'), im ? 'เปลี่ยนภาพ' : 'อัปโหลดภาพ');
+    pick.prepend(filePicker((f) => busy(pick, async () => {
+      try { const r = await sendImage(f, opt.image); obj[key] = { file: r.file, alt: obj[key]?.alt ?? '' }; paint(); } catch (err) { toast(err.message, 'error'); }
+    })));
+    errs[`${path}.file`] = h('span', { class: 'e', role: 'alert' });
+    const del = im && !opt.required && h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { obj[key] = null; paint(); } }, icon('trash3'), 'เอาภาพออก');
+    box.replaceChildren(h('span', {}, label),
+      im ? h('img', { src: `/site/${im.file}`, alt: '', style: { 'max-height': '120px', 'max-width': '100%', 'object-fit': 'contain', 'border-radius': '10px', background: 'var(--lilac)' } }) : h('p', { class: 'muted' }, 'ยังไม่มีภาพ'),
+      hint ? h('small', { class: 'muted' }, hint) : '', errs[`${path}.file`],
+      h('div', { class: 'bar-actions' }, pick, del || ''),
+      im ? input(im, ['alt', 'คำอธิบายภาพ', 200, 'บอกว่าภาพแสดงอะไร สำหรับผู้ใช้โปรแกรมอ่านหน้าจอและ Google (ต้องกรอก)'], `${path}.alt`, errs) : '');
+  }
+  paint();
+  return box;
+}
+
 /** ช่องกรอก 1 ช่อง ผูกค่ากับ obj[key] ตรง ๆ และลงทะเบียนที่แสดงข้อผิดพลาดตาม path ของเซิร์ฟเวอร์ */
 function input(obj, [key, label, max, hint, opt = {}], path, errs) {
+  if (opt.image) return imageField(obj, [key, label, max, hint, opt], path, errs);
   const el = h(opt.area ? 'textarea' : 'input', { class: 'input', maxlength: max, autocomplete: 'off', ...(opt.area ? { rows: 3 } : {}), oninput: (e) => { obj[key] = e.target.value; recount(); } });
   el.value = obj[key] ?? '';
   const count = h('span', {});
@@ -31,23 +68,32 @@ function input(obj, [key, label, max, hint, opt = {}], path, errs) {
 /** รายการย่อย: เพิ่ม ลบ เลื่อนขึ้น/ลงด้วยปุ่ม (ไม่ใช้ลากวาง ใช้ได้กับคีย์บอร์ดและมือถือ) */
 function listView(items, spec, base, errs) {
   const wrap = h('div', { style: { display: 'grid', gap: '12px' } });
-  const add = h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { items.push(Object.fromEntries(spec.fields.map(([k]) => [k, '']))); paint(); wrap.lastElementChild?.querySelector('input,textarea')?.focus(); } }, icon('plus-lg'), `เพิ่ม${spec.label}`);
+  // รายการภาพ (แบนเนอร์): กดเพิ่มแล้วเลือกไฟล์ทันที รายการอื่นเพิ่มแถวว่าง
+  const add = spec.image
+    ? h('label', { class: 'btn btn-sm' }, icon('plus-lg'), `เพิ่ม${spec.label}`)
+    : h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { items.push(Object.fromEntries(spec.fields.map(([k, , , , o]) => [k, o?.image ? null : '']))); paint(); wrap.lastElementChild?.querySelector('input,textarea')?.focus(); } }, icon('plus-lg'), `เพิ่ม${spec.label}`);
+  const picker = spec.image && filePicker((f) => busy(add, async () => {
+    try { const r = await sendImage(f, spec.image); items.push({ file: r.file, alt: '' }); paint(); wrap.lastElementChild?.querySelector('input.input')?.focus(); } catch (err) { toast(err.message, 'error'); }
+  }));
+  if (picker) add.prepend(picker);
   const move = (i, to) => { [items[i], items[to]] = [items[to], items[i]]; paint(); };
   function paint() {
     for (const k of Object.keys(errs)) if (k.startsWith(`${base}.`)) delete errs[k];
     wrap.replaceChildren(...items.map((it, i) => {
       const btn = (ic, label, fn, off) => h('button', { class: 'btn btn-sm', type: 'button', title: label, 'aria-label': `${label} ${spec.label}ที่ ${i + 1}`, disabled: off, onclick: fn }, icon(ic));
       return h('div', { class: 'fld wide', style: { padding: '12px', border: '1px solid var(--lilac-4)', 'border-radius': '14px' } },
-        h('span', {}, `${spec.label}ที่ ${i + 1}`), h('div', { class: 'fgrid' }, spec.fields.map((f) => input(it, f, `${base}.${i}.${f[0]}`, errs))),
+        h('span', {}, `${spec.label}ที่ ${i + 1}`), h('div', { class: 'fgrid' }, spec.image ? imageField(items, [i, 'ภาพ', 0, '', { image: spec.image, required: true }], `${base}.${i}`, errs) : spec.fields.map((f) => input(it, f, `${base}.${i}.${f[0]}`, errs))),
         h('div', { class: 'bar-actions' }, btn('arrow-up', 'เลื่อนขึ้น', () => move(i, i - 1), i === 0), btn('arrow-down', 'เลื่อนลง', () => move(i, i + 1), i === items.length - 1), btn('trash3', 'ลบ', () => { items.splice(i, 1); paint(); })));
     }));
     if (!items.length) wrap.append(h('p', { class: 'muted' }, `ยังไม่มี${spec.label}`));
-    add.disabled = items.length >= spec.max;
-    add.title = add.disabled ? `ได้ไม่เกิน ${spec.max} รายการ` : '';
+    const full = items.length >= spec.max;
+    // label ปิดด้วย disabled ไม่ได้ จึงปิดที่ช่องเลือกไฟล์และทำให้ดูเป็นปุ่มที่กดไม่ได้
+    if (picker) { picker.disabled = full; add.classList.toggle('is-disabled', full); add.setAttribute('aria-disabled', String(full)); } else add.disabled = full;
+    add.title = full ? `ได้ไม่เกิน ${spec.max} รายการ` : '';
   }
   paint();
   errs[base] = h('span', { class: 'e', role: 'alert' });
-  return [h('h3', { style: { margin: '14px 0 8px' } }, `${spec.label} (ไม่เกิน ${spec.max})`), wrap, errs[base], h('div', { class: 'bar-actions', style: { 'margin-top': '10px' } }, add)];
+  return [h('h3', { style: { margin: '14px 0 8px' } }, `${spec.label} (ไม่เกิน ${spec.max})`), spec.hint ? h('p', { class: 'muted' }, spec.hint) : '', wrap, errs[base], h('div', { class: 'bar-actions', style: { 'margin-top': '10px' } }, add)];
 }
 
 function sectionView(sec, data, errs) {

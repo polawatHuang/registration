@@ -8,3 +8,16 @@ CREATE TABLE site_pages (
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_site_pages_admin FOREIGN KEY (updated_by) REFERENCES admin_users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ภาพเนื้อหาเว็บ เก็บในฐานข้อมูลแบบเดียวกับ brand_assets สำรองฐานข้อมูลแล้วได้ภาพไปด้วย
+-- ชื่อไฟล์ที่เสิร์ฟคือ sha256 8 ตัวแรก จึงแคชถาวรได้ และอัปโหลดภาพเดิมซ้ำไม่เก็บซ้ำ
+CREATE TABLE site_assets (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  sha256 CHAR(64) NOT NULL,
+  mime VARCHAR(20) NOT NULL,
+  width SMALLINT UNSIGNED NOT NULL,
+  height SMALLINT UNSIGNED NOT NULL,
+  data MEDIUMBLOB NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_site_assets_sha (sha256)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

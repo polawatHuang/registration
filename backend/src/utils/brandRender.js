@@ -61,19 +61,38 @@ const siteFooter = (site) => `<footer class="foot" id="foot">${footOrg(site)}<na
 // หน้าที่ยังไม่เคยบันทึกเนื้อหา ใช้หัวข้อ/ข้อความจากแบรนด์ หน้าตาเหมือนก่อนมีเว็บไซต์โครงการทุกตัวอักษร
 const PAGE_OF = { '/': 'home' };
 const pageOf = (site, path) => site?.pages?.[PAGE_OF[path]];
-const homeHero = (brand, home) => {
+/** ภาพเนื้อหาเว็บพร้อม width/height จากตาราง (หน้าไม่กระโดดตอนโหลด) ภาพที่ถูกลบไปแล้วข้ามไปเงียบ ๆ ไม่มีภาพแตก */
+const siteImg = (site, im, cls, extra = '') => {
+  const a = im && site?.assets?.[im.file];
+  return a ? `<img${cls ? ` class="${cls}"` : ''} src="/site/${html(im.file)}" width="${a.width}" height="${a.height}" alt="${html(im.alt)}"${extra}>` : '';
+};
+/**
+ * แบนเนอร์สลับภาพ: ภาพแรกโหลดทันที ภาพอื่น lazy (ซ่อนด้วย display:none จึงไม่โหลดจนถึงคิว)
+ * จุดเลือกภาพเป็นปุ่มจริง กดด้วยคีย์บอร์ดได้ home.js ทำให้สลับเอง
+ */
+const banner = (site, images) => {
+  const list = images.filter((im) => site?.assets?.[im.file]);
+  if (!list.length) return '';
+  const slides = list.map((im, i) => siteImg(site, im, i ? 'slide' : 'slide is-on', i ? ' loading="lazy"' : ' fetchpriority="high"')).join('');
+  const dots = list.length > 1 ? `<div class="dots">${list.map((_x, i) => `<button type="button" class="dot" aria-label="แสดงภาพที่ ${i + 1}"${i ? '' : ' aria-current="true"'}></button>`).join('')}</div>` : '';
+  return `<div class="banner" data-count="${list.length}"><div class="slides">${slides}</div>${dots}</div>`;
+};
+const homeHero = (brand, home, site) => {
   const hero = home?.sections.hero;
   const title = hero?.title || brand.heroTitle;
   if (hero && !hero.visible) return `<h1 class="sr">${html(title)}</h1>`;
   const cta = `<p class="cta"><a class="btn btn-green btn-lg" href="/apply.html"><i class="bi bi-pencil-square" aria-hidden="true"></i> ${html(hero?.button || 'สมัครเข้ารับการอบรม')}</a></p>`;
-  if (!hero?.title) return `${partners(brand)}<h1>${brandMark(brand)}<span class="sr"> ${html(title)}</span></h1><p class="sub">${html(brand.fullName)}</p>${heroText(brand)}${cta}`;
-  return `${partners(brand)}<p class="hero-mark">${brandMark(brand)}</p><h1 class="hero-title">${html(hero.title)}</h1>${hero.text ? `<p class="course">${html(hero.text)}</p>` : ''}${cta}`;
+  const pics = banner(site, hero?.images ?? []);
+  if (!hero?.title && !pics) return `${partners(brand)}<h1>${brandMark(brand)}<span class="sr"> ${html(title)}</span></h1><p class="sub">${html(brand.fullName)}</p>${heroText(brand)}${cta}`;
+  // หัวข้อและปุ่มอยู่ใต้ภาพเสมอ ไม่ทับภาพ จึงอ่านได้ทุกขนาดจอและภาพที่มีตัวอักษรในตัวไม่ถูกบัง ไม่มีภาพใช้พื้นสีธีม
+  const text = hero?.text ? `<p class="course">${html(hero.text)}</p>` : '';
+  return `<div class="hero${pics ? '' : ' hero-plain'}">${pics}<div class="hero-body">${partners(brand)}<p class="hero-mark">${brandMark(brand)}</p><h1 class="hero-title">${html(title)}</h1>${text}${cta}</div></div>`;
 };
-const homePath = (home) => {
+const homePath = (home, site) => {
   const p = home?.sections.path;
   if (!p?.visible || !(p.title || p.cards.length)) return '';
   const head = `${p.title ? `<h2>${html(p.title)}</h2>` : ''}${p.intro ? `<p class="pl">${html(p.intro)}</p>` : ''}${p.subtitle ? `<h3>${html(p.subtitle)}</h3>` : ''}`;
-  const cards = p.cards.length ? `<ol class="cards">${p.cards.map((c) => `<li><h4>${html(c.title)}</h4>${c.text ? `<p class="pl">${html(c.text)}</p>` : ''}</li>`).join('')}</ol>` : '';
+  const cards = p.cards.length ? `<ol class="cards">${p.cards.map((c) => `<li>${siteImg(site, c.image, '', ' loading="lazy"')}<h4>${html(c.title)}</h4>${c.text ? `<p class="pl">${html(c.text)}</p>` : ''}</li>`).join('')}</ol>` : '';
   return `<section class="path">${head}${cards}</section>`;
 };
 // ข้อความ "ยังไม่เปิดรับสมัคร" อยู่ใน HTML ตั้งแต่แรก home.js ซ่อนเมื่อมีรุ่นจริง
@@ -103,8 +122,8 @@ export function renderBrand(text, type, brand, appUrl, { path = '', site } = {})
     if (scope === 'html' && type === 'html' && key === 'faq') return faq(brand);
     if (scope === 'html' && type === 'html' && key === 'siteHeader') return siteHeader(brand, path);
     if (scope === 'html' && type === 'html' && key === 'siteFooter') return siteFooter(site);
-    if (scope === 'html' && type === 'html' && key === 'homeHero') return homeHero(brand, pageOf(site, path));
-    if (scope === 'html' && type === 'html' && key === 'homePath') return homePath(pageOf(site, path));
+    if (scope === 'html' && type === 'html' && key === 'homeHero') return homeHero(brand, pageOf(site, path), site);
+    if (scope === 'html' && type === 'html' && key === 'homePath') return homePath(pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'homeSessions') return homeSessions(pageOf(site, path));
     if (scope === 'ld' && esc === json && key === 'faq') return ldFaq(brand, appUrl);
     if (scope === 'html' || scope === 'ld') return m;

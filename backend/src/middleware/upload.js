@@ -13,6 +13,12 @@ export const uploadCertImage = multer({ storage: multer.memoryStorage(), limits:
 export const uploadRichMenu = multer({ storage: multer.memoryStorage(), limits: { fileSize: 1024 * 1024, files: 1, fields: 3, fieldSize: 500 } }).single('image');
 export const uploadDocuments = upload.fields(DOC_TYPES.map((name) => ({ name, maxCount: 1 })));
 const brandUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 2, fieldSize: 200 } }).single('file');
+const siteUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 2, fieldSize: 200 } }).single('file');
+/** ภาพเนื้อหาเว็บ เบราว์เซอร์ของ Admin ย่อให้ก่อนแล้ว เกิน 2 MB แปลว่าย่อไม่สำเร็จ บอกให้ลองภาพที่เล็กลง */
+export const uploadSiteAsset = (req, res, next) => siteUpload(req, res, (err) => {
+  if (err?.code === 'LIMIT_FILE_SIZE') return next(Object.assign(badRequest('INVALID_FILE', 'ภาพใหญ่เกินไป ลองภาพที่เล็กลง', [{ field: 'file', message: 'ภาพใหญ่เกินไป' }]), { status: 413 }));
+  return next(err);
+});
 /** ภาพแบรนด์จำกัด 2 MB ไม่ใช่ MAX_UPLOAD_MB ของเอกสารผู้สมัคร จึงแปลงข้อความเอง */
 export const uploadBrandAsset = (req, res, next) => brandUpload(req, res, (err) => {
   if (err?.code === 'LIMIT_FILE_SIZE') return next(Object.assign(badRequest('INVALID_FILE', 'ไฟล์ใหญ่เกิน 2 MB กรุณาย่อภาพแล้วลองใหม่', [{ field: 'file', message: 'ไฟล์ใหญ่เกิน 2 MB' }]), { status: 413 }));

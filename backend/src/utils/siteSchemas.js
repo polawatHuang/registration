@@ -11,14 +11,17 @@ const max = (n) => `ยาวได้ไม่เกิน ${n} ตัวอั
 const t = (n) => z.preprocess(clean, z.string().max(n, max(n))).default('');
 const required = (n) => z.preprocess(clean, z.string().min(1, 'กรุณากรอกข้อมูล').max(n, max(n)));
 const list = (item, n, label) => z.array(item).max(n, `${label}ได้ไม่เกิน ${n} รายการ`).default([]);
+/** ภาพที่อัปโหลดแล้ว: ชื่อไฟล์ /site/<sha8>.<ext> และคำอธิบายภาพ (บังคับ เพื่อโปรแกรมอ่านหน้าจอและ Google) */
+export const SITE_FILE = /^[0-9a-f]{8}\.(webp|png|jpg)$/;
+const image = z.object({ file: z.string().regex(SITE_FILE, 'ภาพไม่ถูกต้อง อัปโหลดใหม่'), alt: required(200) }).strict();
 const section = (shape) => z.object({ visible: z.boolean().default(true), ...shape }).strict().prefault({});
 
 export const SITE_PAGES = {
   home: z.object({
     seo: t(160),
     sections: z.object({
-      hero: section({ title: t(120), text: t(300), button: t(40) }),
-      path: section({ title: t(120), intro: t(2000), subtitle: t(120), cards: list(z.object({ title: required(120), text: t(600) }).strict(), 6, 'การ์ด') }),
+      hero: section({ title: t(120), text: t(300), button: t(40), images: list(image, 6, 'ภาพแบนเนอร์') }),
+      path: section({ title: t(120), intro: t(2000), subtitle: t(120), cards: list(z.object({ title: required(120), text: t(600), image: image.nullable().default(null) }).strict(), 6, 'การ์ด') }),
       sessions: section({ title: t(120), fee: t(200) }),
     }).strict().prefault({}),
   }).strict(),

@@ -29,7 +29,8 @@
 | `GET /applications/export` | applicants.export |
 | `GET /catalog`, `POST/PUT/DELETE /catalog/{universities,options,sessions}` | catalog.manage |
 | `GET/PUT /settings`, `GET/PUT /legal` | settings.manage |
-| `GET/PUT /site/pages/:key` (key = `home`, `footer`; PUT `{revision, content}` content ตามโครงใน `utils/siteSchemas.js` ข้อความทุกช่องเป็นตัวอักษรธรรมดา revision ไม่ตรงได้ 409 `STALE_REVISION` หน้าไม่มีได้ 404) | `site.manage` |
+| `GET/PUT /site/pages/:key` (key = `home`, `footer`; PUT `{revision, content}` content ตามโครงใน `utils/siteSchemas.js` ข้อความทุกช่องเป็นตัวอักษรธรรมดา revision ไม่ตรงได้ 409 `STALE_REVISION` หน้าไม่มีได้ 404 ภาพ `{file, alt}` ต้องอัปโหลดแล้วและมี alt) | `site.manage` |
+| `POST /site/assets` (multipart `file` PNG/JPG/WebP ≤ 2 MB กว้าง ≤ 2000px ตรวจจาก header เกินได้ "ภาพใหญ่เกินไป ลองภาพที่เล็กลง" ตอบ 201 `{file, url, width, height}` ภาพเดิมซ้ำได้ file เดิม หน้า Admin ย่อเป็น WebP ให้ก่อนส่ง) | `site.manage` |
 | `GET/PUT /brand` (`{name, fullName, org, courseName, aiName, logoBuiltin, colorPrimary, colorSecondary, agriArt, heroTitle, heroText, seoDescription, faq:[{q,a}]}` heroTitle ≤ 120, heroText ≤ 300 (ว่างได้), seoDescription ≤ 160, faq ไม่เกิน 20 ข้อ (q ≤ 200, a ≤ 1,000) ข้อความเป็นตัวอักษรธรรมดา · สีต้องเป็น #rrggbb และตัวอักษรขาวบนสีต้องได้ contrast ≥ 4.5:1 ส่งเฉพาะช่องที่แก้ได้ GET คืน `values` และ `defaults`) | branding.manage (Super Admin) |
 | `POST /brand/assets/:kind` (multipart `file`; kind = `logo`, `share`, `icon-32`, `icon-180`, `icon-192`, `icon-512`; PNG/JPG/WebP ≤ 2 MB ตรวจขนาดภาพ ไอคอนต้องเป็น PNG), `DELETE /brand/assets/:kind` (`icon` ลบทุกขนาด) | branding.manage |
 | `GET/PUT /integrations`, `POST /integrations/test/:target` | integrations.manage (Super Admin, PUT ต้องยืนยันรหัสผ่าน) |
@@ -83,3 +84,6 @@
 ## ภาพแบรนด์ (นอก `/api`)
 `GET /brand/<kind>-<sha256 8 ตัว>.<png|jpg|webp>` ส่งภาพจาก `brand_assets` พร้อม `Cache-Control: public, max-age=31536000, immutable` เปลี่ยนภาพแล้วชื่อไฟล์เปลี่ยน
 `GET /brand/theme.css?v=<รุ่น>` ค่า CSS variable ของสีธีม (แคช 1 ปีเมื่อ v ตรงรุ่นปัจจุบัน) ทุกหน้าโหลดต่อจาก `base.css`
+
+## ภาพเนื้อหาเว็บ (นอก `/api`)
+`GET /site/<sha8>.<webp|png|jpg>` ภาพที่ Admin อัปโหลดในหน้าเนื้อหาเว็บ แคช 1 ปี (`immutable`) ไม่มีหรือนามสกุลไม่ตรงชนิดจริงได้ 404

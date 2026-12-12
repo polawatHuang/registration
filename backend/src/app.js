@@ -9,6 +9,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { api } from './routes/index.js';
 import { brandPages, sendBrandPage } from './middleware/brandHtml.js';
 import { assetFile, themeStylesheet } from './services/brandService.js';
+import { assetFile as siteAssetFile } from './services/siteService.js';
 
 export function createApp() {
   const app = express();
@@ -45,6 +46,14 @@ export function createApp() {
     try {
       const m = req.params.file.match(/^([a-z0-9-]+)-([0-9a-f]{8})\.(png|jpg|webp)$/);
       const a = m && await assetFile(m[1], m[2]);
+      if (!a) return next();
+      res.set({ 'Content-Type': a.mime, 'Cache-Control': 'public, max-age=31536000, immutable' }).send(a.data);
+    } catch (err) { next(err); }
+  });
+  // ภาพเนื้อหาเว็บ ชื่อไฟล์คือ hash ของเนื้อหา แคชถาวรได้แบบเดียวกับภาพแบรนด์
+  app.get('/site/:file', async (req, res, next) => {
+    try {
+      const a = await siteAssetFile(req.params.file);
       if (!a) return next();
       res.set({ 'Content-Type': a.mime, 'Cache-Control': 'public, max-age=31536000, immutable' }).send(a.data);
     } catch (err) { next(err); }
