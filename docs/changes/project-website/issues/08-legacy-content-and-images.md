@@ -22,7 +22,7 @@ depends: [04, 05, 06]
 
 ## ไฟล์ที่น่าจะแตะ
 - `backend/database/seeds/project-website/content.json` (ใหม่) และภาพ WebP ที่มีอยู่แล้ว
-- `backend/src/database/migrator.js` (หรือที่ `seed()` อยู่), `services/siteService.js`
+- `backend/src/utils/migrator.js` (`seed()`), `services/siteService.js`
 - `backend/tests/site-seed.test.js` (ใหม่), `brand-leak.test.js`
 - `docs/new-customer.md`, `docs/handover.md`
 
