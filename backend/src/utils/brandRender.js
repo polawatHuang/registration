@@ -91,7 +91,7 @@ const homeHero = (brand, home, site) => {
   const hero = home?.sections.hero;
   const title = hero?.title || brand.heroTitle;
   if (hero && !hero.visible) return `<h1 class="sr">${html(title)}</h1>`;
-  const cta = `<p class="cta"><a class="btn btn-green btn-lg" href="/apply.html"><i class="bi bi-pencil-square" aria-hidden="true"></i> ${html(hero?.button || 'สมัครเข้ารับการอบรม')}</a></p>`;
+  const cta = `<p class="cta"><a class="btn btn-green btn-lg" href="/apply.html"><i class="bi bi-pencil-square" aria-hidden="true"></i> ${html(hero?.button || 'สมัครเข้ารับการอบรม')}<i class="bi bi-arrow-right cta-arrow" aria-hidden="true"></i></a></p>`;
   const pics = banner(site, hero?.images ?? []);
   if (!hero?.title && !pics) return `${partners(brand)}<h1>${brandMark(brand)}<span class="sr"> ${html(title)}</span></h1><p class="sub">${html(brand.fullName)}</p>${heroText(brand)}${cta}`;
   // หัวข้อและปุ่มอยู่ใต้ภาพเสมอ ไม่ทับภาพ จึงอ่านได้ทุกขนาดจอและภาพที่มีตัวอักษรในตัวไม่ถูกบัง ไม่มีภาพใช้พื้นสีธีม
