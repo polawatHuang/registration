@@ -7,6 +7,7 @@ before(async () => { s = await startStack(); });
 after(() => s?.stop());
 
 const A = '/api/v1/admin';
+const DOC_TITLE = 'เอกสารประกอบการอบรม หลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร';
 const PAGES = ['/about.html', '/course.html', '/steps.html', '/network.html'];
 const get = async (p) => { const r = await fetch(s.base + p); return { status: r.status, text: await r.text() }; };
 const menu = (html) => [...html.match(/<nav class="site-nav"[\s\S]*?<\/nav>/)[0].matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
@@ -30,6 +31,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(await setting('site_seeded'), undefined);
     assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 0);
     assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_pages'))[0].n), 0);
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_documents'))[0].n), 0, 'ไม่มีเอกสารอบรมของมูลนิธิ');
     assert.deepEqual(menu((await get('/')).text), ['/']);
     for (const p of PAGES) assert.equal((await get(p)).status, 404, p);
   });
@@ -74,6 +76,30 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.match(course, /<th scope="col">จำนวนบท<\/th>/);
     assert.match(course, /<tfoot><tr><th scope="row" colspan="2">รวม<\/th><td class="num">44<\/td>/);
     assert.doesNotMatch((await get('/network.html')).text, /ตารางรุ่นการอบรม/, 'โปสเตอร์ซ่อนอยู่');
+
+    // เอกสารอบรมตั้งต้น: แถบดาวน์โหลดขึ้นทันที โหลดได้เป็น PDF
+    const docs = await s.query('SELECT id, title FROM site_documents');
+    assert.deepEqual(docs.map((d) => d.title), [DOC_TITLE]);
+    assert.match(home, /<div class="dl-bar">/);
+    assert.match((await get('/downloads.html')).text, new RegExp(DOC_TITLE));
+    const pdf = await fetch(`${s.base}/site/docs/${docs[0].id}`);
+    assert.equal(pdf.status, 200);
+    assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+  });
+
+  test('เอกสารอบรมตั้งต้น: เครื่องที่ใส่เนื้อหาไว้ก่อนได้เอกสารตอน migrate และ Admin ลบแล้วไม่กลับมา', async () => {
+    await s.query("DELETE FROM system_settings WHERE setting_key = 'site_document_seeded'");
+    await s.query('DELETE FROM site_documents');
+    await reseed();
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_documents'))[0].n), 1, 'เครื่องที่ seed เนื้อหาแล้วก่อนมีฟีเจอร์นี้ได้เอกสารด้วย');
+    await reseed();
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_documents'))[0].n), 1, 'รันซ้ำไม่เพิ่ม');
+
+    const admin = await s.adminClient('admin');
+    const [doc] = (await admin.get(`${A}/site/documents`)).body.data;
+    assert.equal((await admin.request('DELETE', `${A}/site/documents/${doc.id}`)).status, 200);
+    await reseed();
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_documents'))[0].n), 0, 'Admin ลบแล้วต้องไม่กลับมา');
   });
 
   test('อัปเดตรอบถัดไปไม่ทับเนื้อหาที่ Admin แก้ และไม่แตะลิงก์ LINE ที่มีค่าแล้ว', async () => {

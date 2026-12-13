@@ -37,4 +37,5 @@ Migration อยู่ที่ `backend/database/migrations` รันด้ว
 - `site_assets` ภาพเนื้อหาเว็บ (MEDIUMBLOB เหมือน `brand_assets`) `sha256` UNIQUE อัปโหลดภาพเดิมซ้ำได้แถวเดิม เสิร์ฟที่ `/site/<sha256 8 ตัวแรก>.<ext>` เนื้อหาอ้างภาพด้วย `{file, alt}`
   - ลบภาพตอนบันทึกหน้า: ภาพที่หน้านั้นเคยใช้แต่ไม่มีหน้าไหนใช้แล้ว และภาพที่อัปโหลดค้างไว้เกิน 1 วันโดยไม่มีหน้าไหนใช้ (ภาพที่เพิ่งอัปโหลดรอกดบันทึกจึงไม่หาย)
 - เนื้อหาตั้งต้นของระบบเดิม: `seed()` (หลัง migrate) ใส่ `site_pages` และ `site_assets` จาก `backend/database/seeds/project-website/` เฉพาะเมื่อ `brand_legacy = 1` และยังไม่มี setting `site_seeded` แล้วตั้ง `site_seeded = 1` หน้าที่มีอยู่แล้วไม่ทับ ชุดติดตั้งใหม่ไม่ได้รับ
+- เอกสารอบรมตั้งต้น: `seed()` และ `site:seed` ใส่ `training-document.pdf` ลง `site_documents` เมื่อมี `site_seeded` แต่ยังไม่มี setting `site_document_seeded` (ข้ามถ้ามีเอกสารอยู่แล้ว) แล้วตั้งธง Admin ลบไฟล์แล้วไม่ใส่ซ้ำ
 

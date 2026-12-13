@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { pool, query } from '../config/db.js';
 import { ROOT } from '../config/env.js';
 import { PERMISSIONS, ROLES } from '../config/permissions.js';
-import { seedLegacySite } from '../services/siteSeedService.js';
+import { seedLegacySite, seedSiteDocument } from '../services/siteSeedService.js';
 
 const DIR = path.join(ROOT, 'backend/database/migrations');
 
@@ -150,7 +150,11 @@ export async function migrationStatus() {
  * เนื้อหาเว็บไซต์โครงการใส่เฉพาะระบบเดิมครั้งเดียว (siteSeedService) */
 /** ใส่เนื้อหาเว็บของมูลนิธิแม้ brand_legacy เป็น 0 (ครั้งเดียว ไม่ทับหน้าที่ Admin บันทึกแล้ว) */
 export function seedSiteContent() {
-  return withLock((conn) => seedLegacySite(conn, { force: true }));
+  return withLock(async (conn) => {
+    const done = await seedLegacySite(conn, { force: true });
+    await seedSiteDocument(conn);
+    return done;
+  });
 }
 
 export function seed() {
@@ -168,4 +172,5 @@ async function seedRoles(conn) {
       SELECT r.id, p.id FROM roles r JOIN permissions p ON p.permission_key IN (:perms) WHERE r.role_key = :key`, { key, perms: role.permissions }, conn);
   }
   await seedLegacySite(conn);
+  await seedSiteDocument(conn);
 }

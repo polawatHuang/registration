@@ -70,3 +70,31 @@ export async function seedLegacySite(conn, { force = false } = {}) {
     throw err;
   }
 }
+
+
+/**
+ * เอกสารอบรมตั้งต้น ให้แถบดาวน์โหลดขึ้นตั้งแต่วันแรกจนกว่า Admin จะเปลี่ยนไฟล์
+ * ใส่เฉพาะเครื่องที่มีเนื้อหาของมูลนิธิแล้ว (site_seeded) และครั้งเดียวตามธง site_document_seeded
+ * เพราะถ้าดูแค่ "ยังไม่มีเอกสาร" ไฟล์จะกลับมาทุกครั้งที่ migrate หลัง Admin ลบออก
+ */
+export async function seedSiteDocument(conn) {
+  const s = await settingsOf(['site_seeded', 'site_document_seeded'], conn);
+  if (!s.site_seeded || s.site_document_seeded) return false;
+  // ชื่อเอกสารเป็นของมูลนิธิ เก็บในโฟลเดอร์ seed ไม่เขียนในโค้ด (white-label)
+  const doc = JSON.parse(await fs.readFile(path.join(DIR, 'document.json'), 'utf8'));
+  const data = await fs.readFile(path.join(DIR, doc.file));
+  await conn.beginTransaction();
+  try {
+    const claim = await query("INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES ('site_document_seeded', '1')", {}, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return false; }
+    // เครื่องที่ Admin อัปโหลดเอกสารเองไว้แล้วไม่ต้องเพิ่ม
+    if (!(await query('SELECT 1 FROM site_documents LIMIT 1', {}, conn)).length) {
+      await repo.insertDocument({ title: doc.title, filename: doc.filename, size: data.length, sha256: crypto.createHash('sha256').update(data).digest('hex'), data, adminId: null }, conn);
+    }
+    await conn.commit();
+    return true;
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}
