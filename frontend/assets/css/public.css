@@ -210,11 +210,6 @@ textarea.input,.row textarea{min-height:76px;resize:vertical;line-height:1.5}
   .sprout{display:flex;align-items:center;gap:10px;right:18px;bottom:18px;padding:8px 18px 8px 8px}.sprout span{display:inline}
   .scene img{object-position:50% 100%}
 }
-@media (min-width:901px){
-  .menu-toggle{display:none}
-  .site-nav{position:static;display:flex;flex-direction:row;gap:4px;padding:0;background:none;box-shadow:none}
-  .site-nav a{min-height:44px;padding:0 1em;border-radius:999px}.site-nav a[aria-current]{background:#fff;box-shadow:var(--shadow-sm)}
-}
 .pl{white-space:pre-line}
 .hero-mark img{display:inline;width:20px;vertical-align:-3px}.hero-mark img.brand-logo{width:auto;height:auto;max-height:56px;max-width:min(260px,100%)}
 /* หัวข้อหน้าแรก: ฟอนต์ไทยไม่มีตัวเอียงจริง (เบราว์เซอร์บิดเอง อ่านยาก) จึงใช้ตัวตรง น้ำหนักหนา ไล่สีตามธีม
@@ -306,3 +301,70 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 .docs a{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;padding:14px 16px;border-radius:16px;background:#fff;box-shadow:var(--shadow-sm);text-decoration:none;color:inherit}
 .docs i{grid-row:span 2;font-size:1.8rem;color:#c0392b}.docs span{font-weight:600;color:var(--purple-deep);overflow-wrap:anywhere}.docs small{color:var(--muted,#6b6480)}
 .center{text-align:center}
+/* ---------- แถบเมนูและหน้าแรกตามแบบของลูกค้า (docs/mockup/project-website/02-home-mockup.jpg) ----------
+   สีมาจากตัวแปรธีม ลูกค้ารายอื่นเปลี่ยนสีในหน้าแบรนด์แล้วแถบเปลี่ยนตาม */
+.dl-bar{display:flex;justify-content:center;align-items:center;gap:18px;padding:6px 14px;background:var(--green-5);color:#fff;font-weight:600;font-size:.95rem}
+.dl-label{display:none}
+.dl-btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 18px;border-radius:999px;background:#fff;color:var(--green-5);text-decoration:none;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.dl-btn i{font-size:1.1em}.dl-btn:hover{background:#f2fff6}
+@media (min-width:640px){.dl-label{display:inline}}
+.site-head{min-height:68px}
+.site-head::before{background:linear-gradient(180deg,var(--green-4),var(--green-3));backdrop-filter:none;border-bottom:0;box-shadow:0 8px 20px -10px rgba(13,92,48,.6)}
+.mini{color:#fff;font-style:normal;flex-shrink:0}
+.mini .head-logos{display:block;width:auto;height:50px;padding:3px 12px;border-radius:999px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.mini img.brand-logo{height:46px;max-width:200px;padding:4px 12px;border-radius:999px;background:#fff}
+.menu-toggle{background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.btn-login{min-height:44px;padding:.45em 1.15em;background:linear-gradient(180deg,#ffb63d,#f5850f);box-shadow:0 6px 14px -6px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.45)}
+.btn-login i{font-size:1.15em}
+.line-user{box-shadow:none}
+/* มือถือ: เมนูเปิดลงมาเป็นแผงสีเขียว ชื่ออังกฤษเป็นบรรทัดเล็กใต้ชื่อไทย */
+.site-nav{background:var(--green-3);box-shadow:0 18px 40px -12px rgba(0,0,0,.45)}
+.site-nav a{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;min-height:54px;color:#fff;line-height:1.3}
+.site-nav a small{font-size:.72rem;letter-spacing:.04em;opacity:.78}
+.site-nav a:hover{background:rgba(255,255,255,.1)}
+.site-nav a[aria-current]{background:rgba(255,255,255,.14);color:#ffe14d}
+@media (max-width:420px){.btn-login{padding:.45em .8em}.mini .head-logos{height:40px;padding:3px 8px}}
+@media (min-width:1100px){
+  .menu-toggle{display:none}
+  .site-head{gap:18px}
+  .site-nav{position:static;display:flex;flex-direction:row;align-items:center;gap:0;margin-left:auto;padding:0;background:none;box-shadow:none;border-radius:0}
+  .site-nav a{position:relative;align-items:center;min-height:56px;padding:0 16px;border-radius:0;text-align:center;font-size:.98rem}
+  .site-nav a+a::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:1.5px;background:rgba(255,255,255,.45)}
+  .site-nav a:hover{background:none;color:#ffe14d}
+  .site-nav a[aria-current]{background:none;color:#ffe14d;font-weight:600}
+  .site-nav a[aria-current]::after{content:"";position:absolute;left:14px;right:14px;bottom:2px;height:4px;border-radius:4px;background:#ffd23a}
+  .head-actions{margin-left:10px}
+}
+/* แบนเนอร์เต็มความกว้าง ปุ่มสมัครสีส้มวางคร่อมขอบล่าง (จอเล็กภาพเตี้ย ปุ่มจะบังตัวอักษรในภาพ จึงวางใต้ภาพแทน) */
+.hero.has-banner{display:block;gap:0}
+.has-banner .banner{border-radius:0 0 22px 22px;margin-inline:-14px}
+@media (min-width:1010px){.has-banner .banner{margin-inline:0;border-radius:0 0 24px 24px}}
+.has-banner .hero-body{display:block;padding:0;margin-top:14px;background:none;box-shadow:none;overflow:visible;border-radius:0;position:relative;z-index:2}
+.has-banner .hero-body::before,.has-banner .hero-body::after{content:none}
+.has-banner .cta{margin:0}
+.has-banner .btn-lg{min-height:60px;padding:.75em 1.4em .75em 1.8em;font-size:clamp(1.1rem,3.4vw,1.5rem);font-weight:700;border-radius:999px;
+  background:linear-gradient(180deg,#ffb23a,#f47b0c);box-shadow:0 14px 28px -10px rgba(214,96,0,.7),inset 0 2px 0 rgba(255,255,255,.4),0 0 0 4px rgba(255,255,255,.85)}
+.has-banner .btn-lg .cta-arrow{background:none;width:auto;height:auto;margin-left:.3em;font-size:1em}
+@media (min-width:640px){.has-banner .btn-lg{min-width:min(460px,100%)}.has-banner .hero-body{margin-top:-34px}}
+/* จุดเลือกภาพอยู่มุมขวาบน ไม่ทับตัวอักษรในภาพและปุ่มสมัคร */
+.has-banner .dots{top:8px;bottom:auto;left:auto;right:10px}
+/* แบบของลูกค้า: แบนเนอร์ชิดใต้แถบเมนู และไม่มีภาพประกอบคั่นก่อนหมวดถัดไป */
+.brand:has(.has-banner){padding-top:0}
+.brand:has(.has-banner)+.scene{display:none}
+/* เส้นทางสู่ร้านค้าคุณภาพ: หัวข้อกลาง ป้ายหัวข้อรองสีเขียว การ์ดภาพวงกลมเรียงแถว */
+.path{text-align:center;background:none;box-shadow:none;padding:28px 0 6px}
+.path h2{font-size:clamp(1.4rem,4.2vw,2.1rem);color:var(--green-deep);margin-bottom:10px}
+.path>.pl{max-width:62em;margin:0 auto;color:var(--purple-deep);font-size:clamp(.95rem,2.2vw,1.04rem)}
+.path h3{display:inline-block;margin:18px 0 14px;padding:.35em 1.6em;border-radius:999px;background:linear-gradient(180deg,var(--green-4),var(--green-3));color:#fff;font-size:clamp(1rem,2.8vw,1.2rem);box-shadow:0 6px 14px -6px rgba(13,92,48,.6)}
+.cards{counter-reset:card;gap:0;padding:6px 14px;border-radius:22px;background:#f1f1f1;box-shadow:inset 0 1px 0 #fff,0 6px 18px -10px rgba(0,0,0,.25);text-align:left}
+.cards li{counter-increment:card;display:flex;align-items:center;gap:14px;padding:14px 4px;border-radius:0;background:none}
+.cards li+li{border-top:1.5px solid #d6d6d6}
+.cards li>img{flex:none;width:84px;height:84px;margin:0;border-radius:50%;object-fit:cover;border:3px solid var(--green-3);box-shadow:0 4px 10px -4px rgba(0,0,0,.35)}
+.cards h4{margin:0 0 2px;color:var(--green-deep);font-size:1.08rem}.cards h4::before{content:counter(card) ". "}
+.cards li p{margin:0;color:#3b3b3b;font-size:.93rem;line-height:1.5}
+@media (min-width:820px){
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;padding:10px 18px}
+  .cards li{padding:12px 16px}
+  .cards li+li{border-top:0;border-left:1.5px solid #c9c9c9}
+}
+

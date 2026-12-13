@@ -40,20 +40,23 @@ const ldFaq = (brand, appUrl, path) => (brand.faq?.length
  * หน้าเนื้อหาอื่นของเว็บไซต์โครงการจะเพิ่มเข้ามาเมื่อมีเนื้อหา (ชุดติดตั้งใหม่จึงไม่มีลิงก์ไปหน้าว่าง)
  */
 export const CONTENT_PAGES = [
-  { key: 'about', path: '/about.html', label: 'รู้จักมูลนิธิ' },
-  { key: 'course', path: '/course.html', label: 'หลักสูตรอบรม' },
-  { key: 'steps', path: '/steps.html', label: 'ขั้นตอนการสมัคร' },
-  { key: 'network', path: '/network.html', label: 'เครือข่ายการจัดอบรม' },
+  { key: 'about', path: '/about.html', label: 'รู้จักมูลนิธิ', en: 'ABOUT US' },
+  { key: 'course', path: '/course.html', label: 'หลักสูตรอบรม', en: 'TRAINING COURSE' },
+  { key: 'steps', path: '/steps.html', label: 'ขั้นตอนการสมัคร', en: 'HOW TO APPLY' },
+  { key: 'network', path: '/network.html', label: 'เครือข่ายการจัดอบรม', en: 'TRAINING NETWORK' },
 ];
 /** หน้าเนื้อหาที่มีหมวดแสดงอย่างน้อย 1 หมวด หน้าอื่นไม่อยู่ในเมนู sitemap และเปิดตรงได้ 404 */
 export const livePages = (brand, site) => CONTENT_PAGES.filter((p) => pageSections(brand, site, p.key) !== '');
-const siteMenu = (brand, site) => [{ path: '/', label: 'หน้าแรก' }, ...livePages(brand, site)];
+const siteMenu = (brand, site) => [{ path: '/', label: 'หน้าแรก', en: 'HOME' }, ...livePages(brand, site)];
 // แถบดาวน์โหลดแสดงเมื่อมีเอกสารอย่างน้อย 1 ไฟล์ ไม่มีไฟล์ไม่มีแถบ (และ /downloads.html เป็น 404)
 const dlBar = (site, current) => (site?.documents?.length && current !== '/downloads.html'
-  ? '<a class="dl-bar" href="/downloads.html"><i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i> ดาวน์โหลดเอกสารการอบรม</a>' : '');
-const siteHeader = (brand, current, site) => `${dlBar(site, current)}<header class="site-head"><a class="mini" href="/" aria-label="หน้าแรก ${html(brand.name)}">${brandMark(brand)}</a>`
-  + `<nav class="site-nav" id="siteNav" aria-label="เมนูหลัก">${siteMenu(brand, site).map((m) => `<a href="${m.path}"${m.path === current ? ' aria-current="page"' : ''}>${html(m.label)}</a>`).join('')}</nav>`
-  + '<div class="head-actions"><a class="btn btn-login" id="loginBtn" href="/me.html"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> เข้าสู่ระบบ</a>'
+  ? '<div class="dl-bar"><span class="dl-label" aria-hidden="true">ดาวน์โหลดเอกสารการอบรม</span><a class="dl-btn" href="/downloads.html"><i class="bi bi-download" aria-hidden="true"></i> ดาวน์โหลดเอกสารการอบรม</a></div>' : '');
+// โลโก้บนแถบเมนู: โลโก้ที่อัปโหลด > โลโก้หน่วยงานร่วมของระบบเดิม > ชื่อเว็บเป็นตัวอักษร
+const headLogo = (brand) => (brand.logoUrl || !brand.legacy ? brandMark(brand)
+  : '<img class="head-logos" src="/assets/images/logos-temp.png" width="212" height="72" alt="กรมวิชาการเกษตร และ CO-OP Cyber Brain Foundation 2013">');
+const siteHeader = (brand, current, site) => `${dlBar(site, current)}<header class="site-head"><a class="mini" href="/" aria-label="หน้าแรก ${html(brand.name)}">${headLogo(brand)}</a>`
+  + `<nav class="site-nav" id="siteNav" aria-label="เมนูหลัก">${siteMenu(brand, site).map((m) => `<a href="${m.path}"${m.path === current ? ' aria-current="page"' : ''}>${html(m.label)}<small lang="en" aria-hidden="true">${m.en}</small></a>`).join('')}</nav>`
+  + '<div class="head-actions"><a class="btn btn-login" id="loginBtn" href="/me.html"><i class="bi bi-person-fill" aria-hidden="true"></i> เข้าสู่ระบบ</a>'
   + '<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="siteNav"><i class="bi bi-list" aria-hidden="true"></i><span class="sr">เมนู</span></button></div></header>';
 // ช่องติดต่อและบรรทัดลิขสิทธิ์มาจากหน้าตั้งค่า/ข้อกฎหมายซึ่งเปลี่ยนได้โดยไม่เปลี่ยนแบรนด์ จึงให้ shell.js เติม ไม่เก็บในแคชหน้า
 // ชื่อและที่อยู่หน่วยงานมาจากเนื้อหาเว็บ (หน้า "ท้ายเว็บ")
@@ -91,18 +94,21 @@ const homeHero = (brand, home, site) => {
   const hero = home?.sections.hero;
   const title = hero?.title || brand.heroTitle;
   if (hero && !hero.visible) return `<h1 class="sr">${html(title)}</h1>`;
-  const cta = `<p class="cta"><a class="btn btn-green btn-lg" href="/apply.html"><i class="bi bi-pencil-square" aria-hidden="true"></i> ${html(hero?.button || 'สมัครเข้ารับการอบรม')}<i class="bi bi-arrow-right cta-arrow" aria-hidden="true"></i></a></p>`;
+  const cta = `<p class="cta"><a class="btn btn-green btn-lg" href="/apply.html"><i class="bi bi-pencil-square" aria-hidden="true"></i> ${html(hero?.button || 'สมัครเข้ารับการอบรม')}<i class="bi bi-chevron-right cta-arrow" aria-hidden="true"></i></a></p>`;
   const pics = banner(site, hero?.images ?? []);
   if (!hero?.title && !pics) return `${partners(brand)}<h1>${brandMark(brand)}<span class="sr"> ${html(title)}</span></h1><p class="sub">${html(brand.fullName)}</p>${heroText(brand)}${cta}`;
   // หัวข้อและปุ่มอยู่ใต้ภาพเสมอ ไม่ทับภาพ จึงอ่านได้ทุกขนาดจอและภาพที่มีตัวอักษรในตัวไม่ถูกบัง ไม่มีภาพใช้พื้นสีธีม
   const text = hero?.text ? `<p class="course">${html(hero.text)}</p>` : '';
-  return `<div class="hero${pics ? '' : ' hero-plain'}">${pics}<div class="hero-body">${partners(brand)}<p class="hero-mark">${brandMark(brand)}</p><h1 class="hero-title">${html(title)}</h1>${text}${cta}</div></div>`;
+  // มีภาพแบนเนอร์: ตามแบบของลูกค้า หัวข้ออยู่ในภาพแล้ว จึงเก็บเป็นตัวอักษรสำหรับโปรแกรมอ่านหน้าจอและ Google
+  // ปุ่มสมัครวางคร่อมขอบล่างของภาพ (ภาพไม่มีตัวอักษรตรงขอบล่างกลาง)
+  if (pics) return `<div class="hero has-banner">${pics}<div class="hero-body"><h1 class="hero-title sr">${html(title)}</h1>${hero?.text ? `<p class="sr">${html(hero.text)}</p>` : ''}${cta}</div></div>`;
+  return `<div class="hero hero-plain"><div class="hero-body">${partners(brand)}<p class="hero-mark">${brandMark(brand)}</p><h1 class="hero-title">${html(title)}</h1>${text}${cta}</div></div>`;
 };
 const homePath = (home, site) => {
   const p = home?.sections.path;
   if (!p?.visible || !(p.title || p.cards.length)) return '';
   const head = `${p.title ? `<h2>${html(p.title)}</h2>` : ''}${p.intro ? `<p class="pl">${html(p.intro)}</p>` : ''}${p.subtitle ? `<h3>${html(p.subtitle)}</h3>` : ''}`;
-  const cards = p.cards.length ? `<ol class="cards">${p.cards.map((c) => `<li>${siteImg(site, c.image, '', ' loading="lazy"')}<h4>${html(c.title)}</h4>${c.text ? `<p class="pl">${html(c.text)}</p>` : ''}</li>`).join('')}</ol>` : '';
+  const cards = p.cards.length ? `<ol class="cards">${p.cards.map((c) => `<li>${siteImg(site, c.image, '', ' loading="lazy"')}<div><h4>${html(c.title)}</h4>${c.text ? `<p class="pl">${html(c.text)}</p>` : ''}</div></li>`).join('')}</ol>` : '';
   return `<section class="path">${head}${cards}</section>`;
 };
 // ข้อความ "ยังไม่เปิดรับสมัคร" อยู่ใน HTML ตั้งแต่แรก home.js ซ่อนเมื่อมีรุ่นจริง

@@ -46,7 +46,7 @@ describe('เอกสารดาวน์โหลด', () => {
     assert.equal(list[0].sizeBytes, 1500);
 
     const home = (await get('/')).text;
-    assert.match(home, /<a class="dl-bar" href="\/downloads\.html">/);
+    assert.match(home, /<div class="dl-bar">.*<a class="dl-btn" href="\/downloads\.html">/);
     const page = await get('/downloads.html');
     assert.equal(page.status, 200);
     assert.ok(page.text.indexOf('คู่มือผู้เข้าอบรม &#34;รุ่น 1&#34; &#60;b&#62;') < page.text.indexOf('ตารางอบรม'));

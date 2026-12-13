@@ -8,5 +8,5 @@ if (btn && !btn.dataset.ready) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && head.classList.contains('open')) { set(false); btn.focus(); } });
   document.addEventListener('click', (e) => { if (!head.contains(e.target)) set(false); });
   // กว้างขึ้นจนเมนูแสดงเต็ม ต้องไม่ค้างสถานะเปิดไว้
-  matchMedia('(min-width: 901px)').addEventListener('change', (m) => { if (m.matches) set(false); });
+  matchMedia('(min-width: 1100px)').addEventListener('change', (m) => { if (m.matches) set(false); });
 }

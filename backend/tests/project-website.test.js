@@ -55,7 +55,7 @@ describe('เว็บไซต์โครงการ: เมนูบนแ�
       const head = text.match(/<header class="site-head"[\s\S]*?<\/header>/)?.[0];
       assert.ok(head, `${p} ต้องมีเมนูบน`);
       assert.match(head, /<nav [^>]*id="siteNav"[^>]*aria-label="เมนูหลัก"/, p);
-      assert.match(head, /<a href="\/"[^>]*>หน้าแรก<\/a>/, p);
+      assert.match(head, /<a href="\/"[^>]*>หน้าแรก<small lang="en" aria-hidden="true">HOME<\/small><\/a>/, p);
       assert.match(head, /<button [^>]*class="menu-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="siteNav"/, p);
       assert.match(head, /<a [^>]*href="\/me\.html"[^>]*>[\s\S]*?เข้าสู่ระบบ/, p);
       const foot = text.match(/<footer class="foot" id="foot">[\s\S]*?<\/footer>/)?.[0];
@@ -68,7 +68,7 @@ describe('เว็บไซต์โครงการ: เมนูบนแ�
 
   test('เมนูของหน้าปัจจุบันมี aria-current และหน้าอื่นไม่มี', async () => {
     const home = (await page('/')).text.match(/<header class="site-head"[\s\S]*?<\/header>/)[0];
-    assert.match(home, /<a href="\/" aria-current="page">หน้าแรก<\/a>/);
+    assert.match(home, /<a href="\/" aria-current="page">หน้าแรก<small lang="en" aria-hidden="true">HOME<\/small><\/a>/);
     for (const p of ['/apply.html', '/tracking.html']) {
       const head = (await page(p)).text.match(/<header class="site-head"[\s\S]*?<\/header>/)[0];
       assert.doesNotMatch(head, /aria-current/, p);

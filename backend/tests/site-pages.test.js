@@ -55,7 +55,7 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     assert.doesNotMatch(page.text, /วิสัยทัศน์|ซ่อนไว้/);
     assert.match(page.text, /<meta name="description" content="รู้จักมูลนิธิของเรา">/);
     assert.match(page.text, /<link rel="canonical" href="[^"]+\/about\.html">/);
-    assert.match(page.text, /<a href="\/about\.html" aria-current="page">รู้จักมูลนิธิ<\/a>/);
+    assert.match(page.text, /<a href="\/about\.html" aria-current="page">รู้จักมูลนิธิ<small lang="en" aria-hidden="true">ABOUT US<\/small><\/a>/);
     assert.deepEqual(menu((await get('/apply.html')).text), ['/', '/about.html']);
     assert.match((await get('/sitemap.xml')).text, /<loc>[^<]+\/about\.html<\/loc>/);
     const [audit] = await s.query("SELECT metadata_json m FROM admin_audit_logs WHERE action = 'site.page.update' AND entity_id = 'about' ORDER BY id DESC LIMIT 1");

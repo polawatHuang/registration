@@ -83,7 +83,7 @@ describe('เนื้อหาเว็บ: ภาพ', () => {
     assert.equal([...html.matchAll(/<button type="button" class="dot"[^>]*aria-label="แสดงภาพที่ \d"/g)].length, 3);
     assert.match(html, new RegExp(`<img src="/site/${card}" width="800" height="500" alt="หน้าร้าน" loading="lazy"`));
     // หัวข้อและปุ่มอยู่หลังภาพใน HTML (บนมือถืออยู่ใต้ภาพ) และยังเป็นตัวอักษร
-    assert.ok(html.indexOf('class="banner"') < html.indexOf('<h1 class="hero-title">อบรมร้านค้าการเกษตร</h1>'));
+    assert.ok(html.indexOf('class="banner"') < html.indexOf('<h1 class="hero-title sr">อบรมร้านค้าการเกษตร</h1>'));
   });
 
   test('ภาพเดียวไม่มีจุด ไม่มีภาพแสดงหัวข้อบนพื้นสีธีม', async () => {
