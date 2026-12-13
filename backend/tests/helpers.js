@@ -116,7 +116,7 @@ export class Client {
 }
 
 export async function startStack() {
-  const db = await createDB({ version: '8.4.x', dbName: 'lst_test', logLevel: 'ERROR' });
+  const db = await createDB({ version: '8.0.x', dbName: 'lst_test', logLevel: 'ERROR' });
   const storage = await fs.mkdtemp(path.join(os.tmpdir(), 'lst-test-'));
   const line = await startLineMock();
   const smtp = await startSmtpMock();

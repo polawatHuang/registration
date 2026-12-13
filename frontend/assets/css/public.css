@@ -426,3 +426,13 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
   .page-about #mission .items li{grid-column:span 2}
   .page-about #mission .items li:nth-child(4):nth-last-child(2),.page-about #mission .items li:nth-child(5):last-child{grid-column:span 3}
 }
+/* แบนเนอร์หน้าแรกเต็มความกว้างจอตามแบบของลูกค้า ชนแถบเมนูด้านบน ไม่มีมุมโค้ง
+   body.public มี overflow-x:hidden อยู่แล้ว 100vw จึงไม่ทำให้หน้าเลื่อนแนวนอนแม้มีแถบเลื่อน */
+.has-banner .banner{width:100vw;margin-inline:calc(50% - 50vw);border-radius:0;box-shadow:none}
+@media (min-width:1010px){.has-banner .banner{margin-inline:calc(50% - 50vw);border-radius:0}}
+/* แบบของลูกค้า: พื้นหน้าแรกใต้แบนเนอร์เป็นสีขาวเรียบ ไม่มีลายคลื่นม่วง */
+body.public:has(.has-banner){background:#fff}
+body.public:has(.has-banner)::before{content:none}
+/* จอเล็กภาพเตี้ย จุดมุมขวาบนทับหัวข้อในภาพ ย้ายไปกลางขอบล่างซึ่งเป็นพื้นหญ้า (ปุ่มสมัครอยู่ใต้ภาพ) */
+@media (max-width:639px){.has-banner .dots{top:auto;bottom:2px;left:0;right:0;justify-content:center}}
+.dl-bar,.dl-bar:hover{text-decoration:none}

@@ -44,13 +44,14 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
 
     assert.equal(await setting('site_seeded'), '1');
     assert.equal(await setting('contact_line_url'), 'https://lin.ee/ynr6r8G');
-    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 17);
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 18);
     const p = await pages();
     assert.deepEqual(Object.keys(p).sort(), ['about', 'course', 'footer', 'home', 'network', 'steps']);
     const h = p.home.sections;
     assert.equal(h.hero.title, 'หัวข้อที่ Admin เคยตั้ง');
     assert.ok(h.hero.text, 'ข้อความรองที่ไม่เคยตั้งใช้ของเอกสารลูกค้า');
-    assert.equal(h.hero.images.length, 5);
+    assert.equal(h.hero.images.length, 6);
+    assert.match(h.hero.images[0].alt, /Online Plus\+\+/, 'ภาพแบนเนอร์ Online Plus++ เป็นภาพแรก');
     assert.equal(h.path.cards.length, 3);
     assert.equal(h.sessions.fee, '', 'ค่าอบรมรอลูกค้ายืนยัน');
     assert.equal(p.about.sections.mission.items.length, 5);
@@ -65,7 +66,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
 
     // ทุกภาพที่อ้างในเนื้อหามีอยู่จริงและเปิดได้
     const files = [...JSON.stringify(p).matchAll(/"file":"([0-9a-f]{8}\.webp)"/g)].map((m) => m[1]);
-    assert.equal(new Set(files).size, 17);
+    assert.equal(new Set(files).size, 18);
     for (const f of new Set(files)) assert.equal((await fetch(`${s.base}/site/${f}`)).status, 200, f);
 
     const home = (await get('/')).text;
@@ -85,6 +86,29 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     const pdf = await fetch(`${s.base}/site/docs/${docs[0].id}`);
     assert.equal(pdf.status, 200);
     assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+  });
+
+  test('ภาพแบนเนอร์ Online Plus++: เครื่องที่ใส่เนื้อหาไว้ก่อนได้เป็นภาพแรกครั้งเดียว Admin เอาออกแล้วไม่กลับมา', async () => {
+    const admin = await s.adminClient('admin');
+    const cur = (await admin.get(`${A}/site/pages/home`)).body.data;
+    const banner = cur.content.sections.hero.images[0];
+    cur.content.sections.hero.images.shift();
+    assert.equal((await admin.put(`${A}/site/pages/home`, { revision: cur.revision, content: cur.content })).status, 200);
+    await s.query("DELETE FROM system_settings WHERE setting_key = 'site_banner_seeded'");
+
+    await reseed();
+    let imgs = (await pages()).home.sections.hero.images;
+    assert.equal(imgs.length, 6);
+    assert.deepEqual(imgs[0], banner);
+    assert.match((await get('/')).text, new RegExp(`<img class="slide is-on" src="/site/${banner.file}"`));
+
+    const again = (await admin.get(`${A}/site/pages/home`)).body.data;
+    again.content.sections.hero.images.shift();
+    assert.equal((await admin.put(`${A}/site/pages/home`, { revision: again.revision, content: again.content })).status, 200);
+    await reseed();
+    imgs = (await pages()).home.sections.hero.images;
+    assert.equal(imgs.length, 5, 'Admin เอาออกแล้วต้องไม่กลับมา');
+    assert.notEqual(imgs[0].file, banner.file);
   });
 
   test('เอกสารอบรมตั้งต้น: เครื่องที่ใส่เนื้อหาไว้ก่อนได้เอกสารตอน migrate และ Admin ลบแล้วไม่กลับมา', async () => {
@@ -131,7 +155,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     const { forgetSite } = await import('../src/services/siteService.js');
     assert.equal(await seedSiteContent(), true);
     forgetSite();
-    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 17);
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 18);
     assert.deepEqual(menu((await get('/')).text), ['/', ...PAGES]);
     assert.equal(await seedSiteContent(), false, 'รันซ้ำไม่ทำอะไร');
   });

@@ -98,3 +98,41 @@ export async function seedSiteDocument(conn) {
     throw err;
   }
 }
+
+const BANNER = '06-hero-online-plus.webp';
+
+/**
+ * ภาพแบนเนอร์ Online Plus++ ที่ลูกค้าส่งมาทีหลัง: เครื่องที่ใส่เนื้อหาไปก่อนแล้วได้เป็นภาพแรกของหน้าแรก ครั้งเดียว (ธง site_banner_seeded)
+ * ไม่ใส่ถ้า Admin มีภาพแบนเนอร์ครบ 6 ภาพแล้ว หรือมีภาพนี้อยู่แล้ว และเมื่อ Admin เอาออกแล้วไม่ใส่ซ้ำ
+ */
+export async function seedHeroBanner(conn) {
+  const s = await settingsOf(['site_seeded', 'site_banner_seeded'], conn);
+  if (!s.site_seeded || s.site_banner_seeded) return false;
+  const content = JSON.parse(await fs.readFile(path.join(DIR, 'content.json'), 'utf8'));
+  const alt = content.home.sections.hero.images.find((im) => im.file === BANNER)?.alt;
+  const data = await fs.readFile(path.join(DIR, BANNER));
+  const info = imageInfo(data);
+  if (!alt || !info) throw new Error(`ภาพแบนเนอร์ตั้งต้นอ่านไม่ได้: ${BANNER}`);
+  const sha256 = crypto.createHash('sha256').update(data).digest('hex');
+  const file = `${sha256.slice(0, 8)}.${info.ext}`;
+
+  await conn.beginTransaction();
+  try {
+    const claim = await query("INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES ('site_banner_seeded', '1')", {}, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return false; }
+    const [row] = await query("SELECT content_json, revision FROM site_pages WHERE page_key = 'home' FOR UPDATE", {}, conn);
+    const page = row && JSON.parse(row.content_json);
+    const images = page?.sections?.hero?.images;
+    if (images && images.length < 6 && !images.some((im) => im.file === file)) {
+      await repo.insertAsset({ sha256, mime: info.mime, width: info.width, height: info.height, data }, conn);
+      images.unshift({ file, alt });
+      const json = JSON.stringify(SITE_PAGES.home.parse(page));
+      await repo.updatePage({ key: 'home', json, revision: row.revision, adminId: null }, conn);
+    }
+    await conn.commit();
+    return true;
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}

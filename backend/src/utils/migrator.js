@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { pool, query } from '../config/db.js';
 import { ROOT } from '../config/env.js';
 import { PERMISSIONS, ROLES } from '../config/permissions.js';
-import { seedLegacySite, seedSiteDocument } from '../services/siteSeedService.js';
+import { seedHeroBanner, seedLegacySite, seedSiteDocument } from '../services/siteSeedService.js';
 
 const DIR = path.join(ROOT, 'backend/database/migrations');
 
@@ -153,6 +153,7 @@ export function seedSiteContent() {
   return withLock(async (conn) => {
     const done = await seedLegacySite(conn, { force: true });
     await seedSiteDocument(conn);
+    await seedHeroBanner(conn);
     return done;
   });
 }
@@ -173,4 +174,5 @@ async function seedRoles(conn) {
   }
   await seedLegacySite(conn);
   await seedSiteDocument(conn);
+  await seedHeroBanner(conn);
 }

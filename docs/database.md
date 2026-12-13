@@ -38,4 +38,5 @@ Migration อยู่ที่ `backend/database/migrations` รันด้ว
   - ลบภาพตอนบันทึกหน้า: ภาพที่หน้านั้นเคยใช้แต่ไม่มีหน้าไหนใช้แล้ว และภาพที่อัปโหลดค้างไว้เกิน 1 วันโดยไม่มีหน้าไหนใช้ (ภาพที่เพิ่งอัปโหลดรอกดบันทึกจึงไม่หาย)
 - เนื้อหาตั้งต้นของระบบเดิม: `seed()` (หลัง migrate) ใส่ `site_pages` และ `site_assets` จาก `backend/database/seeds/project-website/` เฉพาะเมื่อ `brand_legacy = 1` และยังไม่มี setting `site_seeded` แล้วตั้ง `site_seeded = 1` หน้าที่มีอยู่แล้วไม่ทับ ชุดติดตั้งใหม่ไม่ได้รับ
 - เอกสารอบรมตั้งต้น: `seed()` และ `site:seed` ใส่ `training-document.pdf` ลง `site_documents` เมื่อมี `site_seeded` แต่ยังไม่มี setting `site_document_seeded` (ข้ามถ้ามีเอกสารอยู่แล้ว) แล้วตั้งธง Admin ลบไฟล์แล้วไม่ใส่ซ้ำ
+- ภาพแบนเนอร์ Online Plus++: `seed()` และ `site:seed` เพิ่ม `06-hero-online-plus.webp` เป็นภาพแรกของแบนเนอร์หน้าแรกเมื่อมี `site_seeded` แต่ยังไม่มี setting `site_banner_seeded` (ข้ามถ้ามีภาพครบ 6 หรือมีภาพนี้แล้ว) แล้วตั้งธง Admin เอาออกแล้วไม่ใส่ซ้ำ
 
