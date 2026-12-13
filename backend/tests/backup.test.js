@@ -141,6 +141,30 @@ describe('สำรองและกู้คืน', () => {
     assert.ok(!r.out.includes('xxxx'));
     assert.equal((await s.query("SELECT COUNT(*) n FROM admin_users WHERE username = 'fromenv'"))[0].n, 1);
   });
+  test('admin:reset-password ตั้งรหัสชั่วคราวใหม่ให้บัญชีเดิม ออกจากระบบทุกเครื่อง และบันทึก audit', async () => {
+    const bcrypt = (await import('bcryptjs')).default;
+    const { createAdminUser } = await import('../src/services/adminUserService.js');
+    const [role] = await s.query("SELECT id FROM roles WHERE role_key = 'super_admin'");
+    const id = await createAdminUser({ username: 'forgot', displayName: 'ลืมรหัส', password: 'old-password-123', roleId: role.id }, { adminId: null, ip: 'test' });
+    await s.query("INSERT INTO admin_sessions (token_hash, csrf_token, admin_id, ip_address, user_agent, expires_at) VALUES (REPEAT('a', 64), 'c', :id, '127.0.0.1', 't', DATE_ADD(UTC_TIMESTAMP(), INTERVAL 1 DAY))", { id });
+
+    const r = await run('reset-admin-password.js', ['forgot']);
+    assert.equal(r.code, 0, r.out);
+    const temp = r.out.match(/รหัสผ่านชั่วคราว: (\S+)/)?.[1];
+    assert.ok(temp && temp.length >= 12, r.out);
+    const [u] = await s.query("SELECT password_hash h FROM admin_users WHERE username = 'forgot'");
+    assert.ok(await bcrypt.compare(temp, u.h), 'เข้าด้วยรหัสชั่วคราวได้');
+    assert.ok(!(await bcrypt.compare('old-password-123', u.h)), 'รหัสเดิมใช้ไม่ได้แล้ว');
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM admin_sessions WHERE admin_id = :id', { id }))[0].n), 0, 'ออกจากระบบทุกเครื่อง');
+    assert.equal(Number((await s.query("SELECT COUNT(*) n FROM admin_audit_logs WHERE action = 'user.password_reset' AND entity_id = :id", { id: String(id) }))[0].n), 1);
+
+    const again = await run('reset-admin-password.js', ['forgot']);
+    assert.notEqual(again.out.match(/รหัสผ่านชั่วคราว: (\S+)/)?.[1], temp, 'สุ่มใหม่ทุกครั้ง');
+    const missing = await run('reset-admin-password.js', ['nobody']);
+    assert.equal(missing.code, 1);
+    assert.match(missing.out, /ไม่พบชื่อผู้ใช้ nobody/);
+    assert.equal((await run('reset-admin-password.js', [])).code, 1, 'ไม่ระบุชื่อผู้ใช้');
+  });
   test('ตัวตั้งเวลาในแอปรันงานเอง และหยุดได้', async () => {
     const { startScheduler } = await import('../src/jobs/scheduler.js');
     await s.query('UPDATE job_locks SET last_finished_at = NULL, locked_until = UTC_TIMESTAMP()');

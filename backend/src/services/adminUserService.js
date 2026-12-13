@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { withTransaction } from '../config/db.js';
 import * as repo from '../repositories/adminRepository.js';
@@ -43,4 +44,21 @@ export async function updateAdminUser(id, { displayName, roleId, status, passwor
     await insertAudit({ adminId, action: 'user.update', entityType: 'admin_user', entityId: id, ip,
       metadata: { roleId, status, passwordChanged: Boolean(passwordHash) } }, conn);
   });
+}
+
+/**
+ * รีเซ็ตรหัสผ่านจากเครื่องเซิร์ฟเวอร์ (npm run admin:reset-password) ใช้เมื่อไม่มี Super Admin คนไหนเข้าระบบได้
+ * สุ่มรหัสชั่วคราวให้ ไม่รับรหัสจากคำสั่ง เพราะ npm จดคำสั่งเต็มลงไฟล์ log บนโฮสต์
+ */
+export async function resetAdminPassword(username, { ip }) {
+  const user = await repo.findByUsername(username);
+  if (!user) throw notFound(`ไม่พบชื่อผู้ใช้ ${username}`);
+  const password = crypto.randomBytes(12).toString('base64url');
+  const passwordHash = await bcrypt.hash(password, 12);
+  await withTransaction(async (conn) => {
+    await repo.updatePassword(user.id, passwordHash, conn);
+    await repo.deleteSessionsOf(user.id, conn);
+    await insertAudit({ actorType: 'system', adminId: null, action: 'user.password_reset', entityType: 'admin_user', entityId: user.id, ip, metadata: { username } }, conn);
+  });
+  return { password, status: user.status };
 }

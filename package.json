@@ -20,6 +20,7 @@
     "db:seed": "node backend/scripts/seed.js",
     "site:seed": "node backend/scripts/site-seed.js",
     "admin:create": "node backend/scripts/create-admin.js",
+    "admin:reset-password": "node backend/scripts/reset-admin-password.js",
     "keys:generate": "node backend/scripts/generate-keys.js",
     "knowledge:import": "node backend/scripts/import-knowledge.js",
     "retention:reapply": "node backend/scripts/retention-reapply.js",
