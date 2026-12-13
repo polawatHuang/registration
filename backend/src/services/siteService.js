@@ -12,7 +12,7 @@ import { badRequest, conflict, notFound } from '../utils/errors.js';
 // แคชเท่ากับค่าแบรนด์: Passenger มีหลายโปรเซส โปรเซสอื่นเห็นค่าใหม่ภายใน 10 วินาที
 const TTL_MS = 10_000;
 const STALE = 'มีคนแก้หน้านี้ไปแล้ว โหลดหน้าใหม่ก่อนบันทึก';
-const EMPTY = { pages: {}, assets: {}, documents: [], version: 'empty' };
+const EMPTY = { pages: {}, assets: {}, documents: [], foundation: false, version: 'empty' };
 const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 const fileOf = (a) => `${a.sha256.slice(0, 8)}.${EXT[a.mime]}`;
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -38,16 +38,16 @@ let last = EMPTY;
 export function forgetSite() { cache = null; }
 
 async function load() {
-  const [all, meta, docs] = await Promise.all([repo.listPages(), repo.listAssetMeta(), repo.listDocuments()]);
+  const [all, meta, docs, foundation] = await Promise.all([repo.listPages(), repo.listAssetMeta(), repo.listDocuments(), repo.isFoundationSite()]);
   const rows = all.filter((r) => Object.hasOwn(SITE_PAGES, r.page_key));
   const pages = Object.fromEntries(rows.map((r) => [r.page_key, contentOf(r.page_key, r.content_json)]));
   // ขนาดภาพใช้ใส่ width/height ให้หน้าไม่กระโดดตอนภาพโหลด ภาพที่ไม่มีในตารางแล้วหน้าเว็บข้ามไป
   const assets = Object.fromEntries(meta.map((a) => [fileOf(a), { width: a.width, height: a.height }]));
   const documents = docs.map((d) => ({ id: d.id, title: d.title, sizeBytes: d.size_bytes }));
   // รุ่นของเนื้อหาใช้เป็น key แคชหน้าเว็บ เอกสารเปลี่ยน (ชื่อ ลำดับ) หน้าเว็บต้องสร้างใหม่ด้วย
-  const parts = [...rows.map((r) => `${r.page_key}:${r.revision}`).sort(), ...documents.map((d) => `d${d.id}:${d.title}`)];
+  const parts = [...rows.map((r) => `${r.page_key}:${r.revision}`).sort(), ...documents.map((d) => `d${d.id}:${d.title}`), ...(foundation ? ['foundation'] : [])];
   const version = parts.length ? crypto.createHash('sha256').update(parts.join('\n')).digest('hex').slice(0, 10) : 'empty';
-  return { pages, assets, documents, version };
+  return { pages, assets, documents, foundation, version };
 }
 
 /** เนื้อหาที่ใช้เติมหน้าเว็บ หน้าที่ยังไม่เคยบันทึกเป็น undefined (หน้าเว็บใช้ค่าจากแบรนด์แทน) */

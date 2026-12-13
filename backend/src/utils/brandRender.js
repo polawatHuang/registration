@@ -52,9 +52,13 @@ const siteMenu = (brand, site) => [{ path: '/', label: 'หน้าแรก', 
 const dlBar = (site, current) => (site?.documents?.length && current !== '/downloads.html'
   ? '<div class="dl-bar"><span class="dl-label" aria-hidden="true">ดาวน์โหลดเอกสารการอบรม</span><a class="dl-btn" href="/downloads.html"><i class="bi bi-download" aria-hidden="true"></i> ดาวน์โหลดเอกสารการอบรม</a></div>' : '');
 // โลโก้บนแถบเมนู: โลโก้ที่อัปโหลด > โลโก้หน่วยงานร่วมของระบบเดิม > ชื่อเว็บเป็นตัวอักษร
-const headLogo = (brand) => (brand.logoUrl || !brand.legacy ? brandMark(brand)
-  : '<img class="head-logos" src="/assets/images/logos-temp.png" width="212" height="72" alt="กรมวิชาการเกษตร และ CO-OP Cyber Brain Foundation 2013">');
-const siteHeader = (brand, current, site) => `${dlBar(site, current)}<header class="site-head"><a class="mini" href="/" aria-label="หน้าแรก ${html(brand.name)}">${headLogo(brand)}</a>`
+// โลโก้หน่วยงานของมูลนิธิตามแบบของลูกค้า ใช้เมื่อยังไม่ได้อัปโหลดโลโก้ และเป็นระบบเดิมหรือเครื่องที่ใส่เนื้อหาของมูลนิธิแล้ว (site.foundation)
+// ลูกค้ารายอื่นไม่มีทั้งสองอย่าง จึงเห็นชื่อแบรนด์ของตัวเอง
+const orgLogos = '<span class="org-logos"><span class="ol-coop"><img src="/assets/images/logo-coop.webp" width="201" height="96" alt="CO-OP Cyber Brain Foundation 2013"></span>'
+  + '<i class="ol-sep" aria-hidden="true"></i><img class="ol-doa" src="/assets/images/logo-doa.webp" width="128" height="128" alt="กรมวิชาการเกษตร">'
+  + '<span class="ol-name" aria-hidden="true">กรมวิชาการเกษตร<small lang="en">Department of Agriculture</small></span></span>';
+const headLogo = (brand, site) => (brand.logoUrl || !(brand.legacy || site?.foundation) ? brandMark(brand) : orgLogos);
+const siteHeader = (brand, current, site) => `${dlBar(site, current)}<header class="site-head"><a class="mini" href="/" aria-label="หน้าแรก ${html(brand.name)}">${headLogo(brand, site)}</a>`
   + `<nav class="site-nav" id="siteNav" aria-label="เมนูหลัก">${siteMenu(brand, site).map((m) => `<a href="${m.path}"${m.path === current ? ' aria-current="page"' : ''}>${html(m.label)}<small lang="en" aria-hidden="true">${m.en}</small></a>`).join('')}</nav>`
   + '<div class="head-actions"><a class="btn btn-login" id="loginBtn" href="/me.html"><i class="bi bi-person-fill" aria-hidden="true"></i> เข้าสู่ระบบ</a>'
   + '<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="siteNav"><i class="bi bi-list" aria-hidden="true"></i><span class="sr">เมนู</span></button></div></header>';
@@ -68,7 +72,7 @@ const footOrg = (site) => {
 const footCol = (title, links) => `<nav class="foot-col" aria-label="${title}"><h2>${title}</h2>${links}</nav>`;
 // ท้ายเว็บแบ่งคอลัมน์: หน่วยงาน · เมนูเว็บ · สำหรับผู้สมัคร · ติดต่อ แถวล่างเป็นข้อกฎหมายและลิขสิทธิ์ จอเล็กเรียงลงมา
 const siteFooter = (brand, site) => '<footer class="foot" id="foot"><div class="foot-in">'
-  + `<div class="foot-brand"><a class="foot-logo" href="/" aria-label="หน้าแรก ${html(brand.name)}">${headLogo(brand)}</a>${footOrg(site)}</div>`
+  + `<div class="foot-brand"><a class="foot-logo" href="/" aria-label="หน้าแรก ${html(brand.name)}">${headLogo(brand, site)}</a>${footOrg(site)}</div>`
   + footCol('เมนู', siteMenu(brand, site).map((m) => `<a href="${m.path}">${html(m.label)}</a>`).join(''))
   + footCol('สำหรับผู้สมัคร', '<a href="/apply.html">สมัครอบรม</a><a href="/tracking.html">ติดตามสถานะ</a><a href="/me.html">พื้นที่ของฉัน</a>'
     + (site?.documents?.length ? '<a href="/downloads.html">ดาวน์โหลดเอกสาร</a>' : ''))

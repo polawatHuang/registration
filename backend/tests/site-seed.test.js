@@ -33,6 +33,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_pages'))[0].n), 0);
     assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_documents'))[0].n), 0, 'ไม่มีเอกสารอบรมของมูลนิธิ');
     assert.deepEqual(menu((await get('/')).text), ['/']);
+    assert.doesNotMatch((await get('/')).text, /org-logos|logo-coop/, 'ลูกค้ารายอื่นไม่เห็นโลโก้ของมูลนิธิ');
     for (const p of PAGES) assert.equal((await get(p)).status, 404, p);
   });
 
@@ -157,6 +158,9 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     forgetSite();
     assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 18);
     assert.deepEqual(menu((await get('/')).text), ['/', ...PAGES]);
+    const head = (await get('/')).text.match(/<header class="site-head"[\s\S]*?<\/header>/)[0];
+    assert.match(head, /<span class="org-logos">.*logo-coop\.webp.*logo-doa\.webp/, 'เครื่องของมูลนิธิที่ brand_legacy เป็น 0 ก็เห็นโลโก้หน่วยงานบนแถบเมนู');
+    assert.match((await get('/')).text.match(/<footer[\s\S]*?<\/footer>/)[0], /org-logos/);
     assert.equal(await seedSiteContent(), false, 'รันซ้ำไม่ทำอะไร');
   });
 });

@@ -477,3 +477,26 @@ body.public:has(.has-banner)::before{content:none}
 @media (prefers-reduced-motion:reduce){.foot a,.foot-col>a::before{transition:none}}
 /* จอเล็กถึงกลาง: เมนูและสำหรับผู้สมัครวางคู่กัน หน่วยงานและติดต่ออยู่เต็มแถว ท้ายเว็บไม่ยาวเกินไปบนมือถือ */
 @media (max-width:999px){.foot-in{grid-template-columns:1fr 1fr;gap:28px 20px}.foot-brand,.foot-contact{grid-column:1/-1}}
+
+/* โลโก้หน่วยงานบนแถบเมนูตามแบบของลูกค้า: COOP ในกรอบขาว · เส้นคั่น · ตรากรมวิชาการเกษตรพร้อมชื่อสีขาว
+   ชื่อกรมซ่อนเมื่อพื้นที่ไม่พอ (มือถือ และช่วงที่เมนูเต็มแถวเพิ่งแสดง) จอแคบมากเหลือ COOP อย่างเดียว */
+.mini:has(.org-logos){font-style:normal;color:#fff}
+.org-logos{display:flex;align-items:center;gap:clamp(8px,1.2vw,14px)}
+.ol-coop{display:flex;align-items:center;height:50px;padding:5px 16px;border-radius:999px;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.ol-coop img{display:block;height:40px;width:auto}
+.ol-sep{flex:0 0 2px;width:2px;height:38px;border-radius:2px;background:rgba(255,255,255,.65)}
+.ol-doa{display:block;width:48px;height:48px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 4px 10px rgba(0,0,0,.2)}
+.ol-name{display:none;flex-direction:column;color:#fff;font-weight:600;font-size:1.22rem;line-height:1.15;white-space:nowrap;letter-spacing:.01em}
+.ol-name small{font-size:.7rem;font-weight:400;opacity:.92;letter-spacing:.02em}
+@media (min-width:640px) and (max-width:1099px),(min-width:1340px){.ol-name{display:flex}}
+@media (max-width:420px){.ol-coop{height:42px;padding:4px 12px}.ol-coop img{height:32px}.ol-doa{width:40px;height:40px}.ol-sep{height:30px}}
+@media (max-width:359px){.ol-sep,.ol-doa{display:none}}
+/* ท้ายเว็บ: โลโก้หน่วยงานวางบนพื้นเขียวได้เลย ไม่ต้องมีกรอบขาวซ้อน และแสดงชื่อกรมเสมอ */
+.foot-logo:has(.org-logos){background:none;padding:0;box-shadow:none;min-height:0}
+.foot .ol-name{display:flex}
+.ol-doa,.ol-coop{flex:0 0 auto}.ol-doa{object-fit:cover}
+/* จอกว้างมาก: ขยายแถบเมนูให้พอวางชื่อกรมคู่กับเมนูครบแถวเดียว (ตามแบบของลูกค้า) */
+@media (min-width:1340px){.site-head:has(.org-logos){padding-inline:max(16px,calc((100vw - 1320px)/2))}}
+@media (min-width:1100px){.site-nav a{white-space:nowrap}}
+.mini .ol-doa,.foot .ol-doa{width:48px;height:48px}.mini .ol-coop img{width:auto}
+@media (max-width:420px){.mini .ol-doa{width:40px;height:40px}}

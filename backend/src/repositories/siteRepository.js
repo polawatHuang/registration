@@ -8,6 +8,9 @@ export const insertPage = (p, conn) => query('INSERT INTO site_pages (page_key, 
 export const updatePage = async (p, conn) => (await query(`UPDATE site_pages SET content_json = :json, revision = revision + 1, updated_by = :adminId
   WHERE page_key = :key AND revision = :revision`, p, conn)).affectedRows;
 
+/** เคยใส่เนื้อหาของมูลนิธิแล้ว (ระบบเดิมหรือ npm run site:seed) */
+export const isFoundationSite = async () => (await query("SELECT 1 FROM system_settings WHERE setting_key = 'site_seeded'")).length > 0;
+
 // ---------- ภาพเนื้อหาเว็บ ----------
 /** ข้อมูลภาพไม่รวมเนื้อไฟล์ ใช้เติม width/height ตอนสร้างหน้า */
 export const listAssetMeta = () => query('SELECT sha256, mime, width, height, created_at FROM site_assets');
