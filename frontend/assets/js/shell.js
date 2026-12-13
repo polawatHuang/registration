@@ -46,6 +46,6 @@ export async function initShell() {
     site?.contact_email && h('a', { href: `mailto:${site.contact_email}` }, icon('envelope-fill'), ` ${site.contact_email}`),
     site?.contact_line_url && h('a', { href: site.contact_line_url, rel: 'noopener', target: '_blank' }, icon('line'), ' LINE ติดต่อเจ้าหน้าที่')].filter(Boolean));
   $('#copyLine')?.replaceChildren(`© ${year} ${brandOrg() || site?.copyrightOwner || brandName()} สงวนลิขสิทธิ์ตามพระราชบัญญัติลิขสิทธิ์ พ.ศ. 2537`);
-  if (site?.poweredBy) $('#foot')?.append(h('p', { class: 'copy-line powered' }, site.poweredBy.url ? h('a', { href: site.poweredBy.url, rel: 'noopener', target: '_blank' }, site.poweredBy.text) : site.poweredBy.text));
+  if (site?.poweredBy) ($('#foot .foot-bottom') ?? $('#foot'))?.append(h('p', { class: 'copy-line powered' }, site.poweredBy.url ? h('a', { href: site.poweredBy.url, rel: 'noopener', target: '_blank' }, site.poweredBy.text) : site.poweredBy.text));
   return { session, site };
 }

@@ -436,3 +436,44 @@ body.public:has(.has-banner)::before{content:none}
 /* จอเล็กภาพเตี้ย จุดมุมขวาบนทับหัวข้อในภาพ ย้ายไปกลางขอบล่างซึ่งเป็นพื้นหญ้า (ปุ่มสมัครอยู่ใต้ภาพ) */
 @media (max-width:639px){.has-banner .dots{top:auto;bottom:2px;left:0;right:0;justify-content:center}}
 .dl-bar,.dl-bar:hover{text-decoration:none}
+
+/* ท้ายเว็บแบบหลายคอลัมน์: พื้นเขียวเข้มไล่เฉด มีแสงฟุ้งและลายวงกลมบาง ๆ ให้มีมิติ
+   จอเล็กเรียงเป็นคอลัมน์เดียว ลิงก์สูงพอให้กดง่าย */
+.foot{text-align:left;padding:0;margin-top:0;overflow:hidden;isolation:isolate;font-size:.95rem;color:#e6f7ec;
+  background:radial-gradient(60% 80% at 100% 0,rgba(111,191,58,.28),transparent 60%),radial-gradient(50% 70% at 0 100%,rgba(255,210,58,.12),transparent 60%),linear-gradient(160deg,var(--green) 0,var(--green-deep) 55%,#073d1f 100%)}
+.foot::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#ffd23a,#ff9a1f,var(--leaf));z-index:1}
+.foot::after{content:"";position:absolute;right:-120px;top:-120px;width:360px;height:360px;border-radius:50%;border:48px solid rgba(255,255,255,.05);z-index:-1;pointer-events:none}
+.foot a{color:inherit;text-decoration:none}
+.foot-in{width:min(1180px,100% - 32px);margin:0 auto;padding:44px 0 26px;display:grid;gap:30px 40px;grid-template-columns:1fr}
+.foot-brand{display:grid;gap:14px;justify-items:start}
+.foot-logo{display:inline-flex;align-items:center;min-height:56px;padding:8px 18px;border-radius:999px;background:#fff;color:var(--green-deep);font-weight:700;font-size:1.15rem;box-shadow:0 10px 24px rgba(0,0,0,.18)}
+.foot-logo img{display:block;height:46px;width:auto}
+.foot .foot-org{margin:0}.foot .foot-org b{display:block;font-size:1.12rem;color:#fff;margin-bottom:6px}
+.foot .foot-org p{display:flex;gap:8px;align-items:flex-start;margin:0;opacity:.9;line-height:1.7}
+.foot .foot-org p i{color:#ffd23a;margin-top:3px}
+.foot-col{display:flex;flex-direction:column;align-items:flex-start}
+.foot-col h2{font-size:1rem;color:#fff;margin:0 0 8px;padding-bottom:8px;position:relative;letter-spacing:.02em}
+.foot-col h2::after{content:"";position:absolute;left:0;bottom:0;width:34px;height:3px;border-radius:99px;background:#ffd23a}
+.foot-col>a,.foot-col nav a{display:inline-flex;align-items:center;gap:8px;min-height:40px;opacity:.88;transition:opacity .2s,transform .2s,color .2s}
+.foot-col>a::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--leaf);flex:0 0 6px;transition:transform .2s}
+.foot-col>a:hover,.foot-col nav a:hover{opacity:1;color:#ffe14d;transform:translateX(3px)}
+.foot-col>a:hover::before{transform:scale(1.4);background:#ffd23a}
+.foot nav{display:flex;flex-direction:column;justify-content:flex-start;gap:0;flex-wrap:nowrap}
+.foot-contact nav a i{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.12);color:#ffd23a;font-size:1rem}
+.foot .foot-cta{margin-top:14px;display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;font-weight:700;color:#fff;opacity:1;
+  background:linear-gradient(180deg,#ffb23a,#f47b0c);box-shadow:0 10px 22px -8px rgba(214,96,0,.8),inset 0 2px 0 rgba(255,255,255,.35);transition:transform .2s,box-shadow .2s}
+.foot .foot-cta::before{content:none}
+.foot .foot-cta:hover{color:#fff;transform:translateY(-2px);box-shadow:0 14px 26px -8px rgba(214,96,0,.9)}
+.foot-bottom{width:min(1180px,100% - 32px);margin:0 auto;padding:16px 0 calc(18px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.14);display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;font-size:.85rem}
+.foot .foot-bottom nav{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:0 18px}
+.foot-bottom nav a{min-height:36px;display:inline-flex;align-items:center;opacity:.8}.foot-bottom nav a:hover{opacity:1;color:#ffe14d}
+.foot .copy-line{margin:0;opacity:.72}
+@media (min-width:640px){.foot-in{grid-template-columns:1fr 1fr}.foot-brand{grid-column:1/-1}}
+@media (min-width:1000px){
+  .foot-in{grid-template-columns:1.6fr 1fr 1fr 1.25fr;padding-top:56px}.foot-brand{grid-column:auto}
+  .foot-bottom{flex-direction:row;justify-content:space-between;text-align:left}
+  .foot .foot-bottom nav{justify-content:flex-start}
+}
+@media (prefers-reduced-motion:reduce){.foot a,.foot-col>a::before{transition:none}}
+/* จอเล็กถึงกลาง: เมนูและสำหรับผู้สมัครวางคู่กัน หน่วยงานและติดต่ออยู่เต็มแถว ท้ายเว็บไม่ยาวเกินไปบนมือถือ */
+@media (max-width:999px){.foot-in{grid-template-columns:1fr 1fr;gap:28px 20px}.foot-brand,.foot-contact{grid-column:1/-1}}

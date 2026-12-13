@@ -63,12 +63,19 @@ const siteHeader = (brand, current, site) => `${dlBar(site, current)}<header cla
 const footOrg = (site) => {
   const f = site?.pages?.footer?.sections.footer;
   if (!f?.visible || !(f.org || f.address)) return '';
-  return `<div class="foot-org">${f.org ? `<b>${html(f.org)}</b>` : ''}${f.address ? `<p class="pl">${html(f.address)}</p>` : ''}</div>`;
+  return `<div class="foot-org">${f.org ? `<b>${html(f.org)}</b>` : ''}${f.address ? `<p class="pl"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span>${html(f.address)}</span></p>` : ''}</div>`;
 };
-const siteFooter = (site) => `<footer class="foot" id="foot">${footOrg(site)}<nav aria-label="ติดต่อ" id="footContact"></nav>`
-  + '<nav aria-label="ลิงก์ด่วน"><a href="/apply.html">สมัครอบรม</a><a href="/tracking.html">ติดตามสถานะ</a><a href="/me.html">พื้นที่ของฉัน</a></nav>'
-  + '<nav aria-label="ข้อกฎหมาย"><a href="/privacy.html">ประกาศความเป็นส่วนตัว</a><a href="/policy.html">เงื่อนไขการใช้งานและนโยบายเว็บไซต์</a><a href="/policy.html#cookies">คุกกี้</a><a href="/policy.html#copyright">ลิขสิทธิ์</a></nav>'
-  + '<p class="copy-line" id="copyLine"></p></footer>';
+const footCol = (title, links) => `<nav class="foot-col" aria-label="${title}"><h2>${title}</h2>${links}</nav>`;
+// ท้ายเว็บแบ่งคอลัมน์: หน่วยงาน · เมนูเว็บ · สำหรับผู้สมัคร · ติดต่อ แถวล่างเป็นข้อกฎหมายและลิขสิทธิ์ จอเล็กเรียงลงมา
+const siteFooter = (brand, site) => '<footer class="foot" id="foot"><div class="foot-in">'
+  + `<div class="foot-brand"><a class="foot-logo" href="/" aria-label="หน้าแรก ${html(brand.name)}">${headLogo(brand)}</a>${footOrg(site)}</div>`
+  + footCol('เมนู', siteMenu(brand, site).map((m) => `<a href="${m.path}">${html(m.label)}</a>`).join(''))
+  + footCol('สำหรับผู้สมัคร', '<a href="/apply.html">สมัครอบรม</a><a href="/tracking.html">ติดตามสถานะ</a><a href="/me.html">พื้นที่ของฉัน</a>'
+    + (site?.documents?.length ? '<a href="/downloads.html">ดาวน์โหลดเอกสาร</a>' : ''))
+  + '<div class="foot-col foot-contact"><h2>ติดต่อเรา</h2><nav aria-label="ติดต่อ" id="footContact"></nav>'
+  + '<a class="foot-cta" href="/apply.html"><i class="bi bi-pencil-square" aria-hidden="true"></i> สมัครเข้ารับการอบรม<i class="bi bi-chevron-right" aria-hidden="true"></i></a></div>'
+  + '</div><div class="foot-bottom"><nav aria-label="ข้อกฎหมาย"><a href="/privacy.html">ประกาศความเป็นส่วนตัว</a><a href="/policy.html">เงื่อนไขการใช้งานและนโยบายเว็บไซต์</a><a href="/policy.html#cookies">คุกกี้</a><a href="/policy.html#copyright">ลิขสิทธิ์</a></nav>'
+  + '<p class="copy-line" id="copyLine"></p></div></footer>';
 
 // ---------- หน้าแรกจากเนื้อหาเว็บ ----------
 // หน้าที่ยังไม่เคยบันทึกเนื้อหา ใช้หัวข้อ/ข้อความจากแบรนด์ หน้าตาเหมือนก่อนมีเว็บไซต์โครงการทุกตัวอักษร
@@ -205,7 +212,7 @@ export function renderBrand(text, type, brand, appUrl, { path = '', site } = {})
     if (scope === 'html' && type === 'html' && key === 'pageSections') return pageSections(brand, site, PAGE_OF[path]);
     if (scope === 'html' && type === 'xml' && key === 'sitemapPages') return livePages(brand, site).map((p) => `<url><loc>${html(appUrl + p.path)}</loc></url>`).join('\n  ');
     if (scope === 'html' && type === 'html' && key === 'siteHeader') return siteHeader(brand, path, site);
-    if (scope === 'html' && type === 'html' && key === 'siteFooter') return siteFooter(site);
+    if (scope === 'html' && type === 'html' && key === 'siteFooter') return siteFooter(brand, site);
     if (scope === 'html' && type === 'html' && key === 'homeHero') return homeHero(brand, pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'homePath') return homePath(pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'homeSessions') return homeSessions(pageOf(site, path));
