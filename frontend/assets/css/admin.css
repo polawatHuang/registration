@@ -216,6 +216,8 @@ dialog.asst[open]{display:flex;flex-direction:column}
 .asst header{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;padding-top:calc(10px + env(safe-area-inset-top));background:#fff;color:var(--purple-deep)}.asst header strong{flex:1;display:flex;flex-direction:column;line-height:1.25}.asst-left{font-weight:400;color:var(--muted);font-size:.78rem}
 .asst-log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:14px}
 .asst-log>:first-child{margin-top:auto}.asst-hint{color:var(--muted);font-size:.9rem;text-align:center}.asst-log:has(.asst-msg) .asst-hint{display:none}
+.asst-welcome{display:grid;gap:8px;justify-items:center}.asst-welcome b{font-size:1.05rem;color:var(--purple-deep)}.asst-welcome p{max-width:330px}.asst-welcome small{margin-top:6px;font-weight:600;color:var(--purple)}
+.asst-examples{display:grid;gap:8px;width:100%;max-width:360px}.asst-examples button{min-height:44px;padding:8px 14px;border:1.5px solid var(--lilac-3);border-radius:14px;background:#fff;color:var(--purple-deep);font:inherit;font-size:.92rem;text-align:left;cursor:pointer}.asst-examples button:hover{border-color:var(--purple-2)}
 .asst-msg{max-width:88%;padding:10px 13px;border-radius:16px;background:#fff;box-shadow:var(--shadow-sm);white-space:pre-wrap;overflow-wrap:anywhere}
 .asst-msg.me{align-self:flex-end;background:var(--purple);color:#fff}.asst-msg.err{background:#fdecec}.asst-msg .btn{margin-top:8px}
 .asst-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.asst-links a{display:inline-flex;align-items:center;gap:2px;min-height:36px;padding:0 12px;border-radius:12px;background:var(--lilac);color:var(--purple);font-weight:600;text-decoration:none}

@@ -8,7 +8,20 @@ import { h, icon } from './ui.js';
 // ข้อผิดพลาดที่กดลองใหม่ไปก็ไม่หาย จึงไม่แสดงปุ่มลองใหม่
 const FINAL = ['ASSISTANT_OFF', 'ASSISTANT_NOT_READY', 'ASSISTANT_PAUSED', 'TOO_MANY_REQUESTS'];
 
-export async function mountAssistant(page) {
+// ตัวอย่างคำถามตามสิทธิ์ ให้เห็นว่าถามอะไรได้ ทั้งวิธีใช้และตัวเลขสรุป (แสดงไม่เกิน 4 ข้อ)
+const EXAMPLES = [
+  ['applicants.review', 'มีใบสมัครค้างตรวจเกิน 3 วันกี่ใบ'],
+  ['catalog.manage', 'รุ่นไหนที่นั่งใกล้เต็มแล้ว'],
+  ['chat.reply', 'มีแชตที่รอเจ้าหน้าที่ตอบกี่ห้อง'],
+  ['settings.manage', 'ยังขาดอะไรก่อนเปิดรับสมัคร'],
+  ['ai.manage', 'เครดิต AI เหลือพอใช้อีกกี่วัน'],
+  ['applicants.view', 'วันนี้มีผู้สมัครใหม่กี่คน'],
+  ['certificates.manage', 'ออกใบประกาศนียบัตรให้ทั้งรุ่นทำอย่างไร'],
+  ['attendance.manage', 'เช็กอินผู้เข้าอบรมด้วย QR ทำอย่างไร'],
+  ['applicants.review', 'ส่งเอกสารกลับให้ผู้สมัครแก้ไขทำอย่างไร'],
+];
+
+export async function mountAssistant(page, permissions = []) {
   // อ่านสถานะไม่ได้ (เน็ตสะดุด) ยังแสดงปุ่มไว้ ผู้ใช้กดแล้วจะเห็นข้อความจากเซิร์ฟเวอร์เอง
   const st = await get('/admin/assistant/state').catch(() => null);
   if (st && !st.enabled) return;
@@ -17,9 +30,13 @@ export async function mountAssistant(page) {
   showLeft(st?.remaining);
   const notice = !st ? null : !st.configured ? h('p', { class: 'asst-hint' }, 'ยังไม่ได้ตั้งค่า MiniMax ', st.setupHref ? h('a', { href: st.setupHref }, 'ตั้งค่า API key') : 'ติดต่อ Super Admin')
     : st.paused ? h('p', { class: 'asst-hint' }, 'ผู้ช่วยหยุดชั่วคราว เพราะใช้ token เดือนนี้ถึง 90% ของเพดาน') : null;
-  const log = h('div', { class: 'asst-log', role: 'log', 'aria-live': 'polite' },
-    notice ?? h('p', { class: 'asst-hint' }, 'ถามได้ว่าต้องไปหน้าไหน ทำอย่างไร หรือตัวเลขสรุป เช่น "ค้างตรวจกี่ใบ"'));
-  const input = h('textarea', { class: 'input', rows: 1, maxlength: 500, placeholder: 'พิมพ์คำถาม', 'aria-label': 'คำถามถึงผู้ช่วย Admin' });
+  const examples = EXAMPLES.filter(([perm]) => permissions.includes(perm)).slice(0, 4);
+  const welcome = h('div', { class: 'asst-hint asst-welcome' },
+    h('b', {}, 'มีอะไรให้ช่วยวันนี้'),
+    h('p', {}, 'สอบถามขั้นตอนการใช้งานระบบ หรือขอดูตัวเลขสรุปล่าสุดได้ ผู้ช่วยตอบตามสิทธิ์ของบัญชีคุณ และพาไปยังหน้าที่เกี่ยวข้องให้'),
+    ...(examples.length ? [h('small', {}, 'ตัวอย่างคำถาม'), h('div', { class: 'asst-examples' }, ...examples.map(([, q]) => h('button', { type: 'button', onclick: () => { if (busy) return; bubble('me', q); ask(q); } }, q)))] : []));
+  const log = h('div', { class: 'asst-log', role: 'log', 'aria-live': 'polite' }, notice ?? welcome);
+  const input = h('textarea', { class: 'input', rows: 1, maxlength: 500, placeholder: 'พิมพ์คำถามของคุณ', 'aria-label': 'คำถามถึงผู้ช่วย Admin' });
   const go = h('button', { class: 'btn btn-purple asst-send', type: 'submit', 'aria-label': 'ส่ง' }, icon('send-fill'));
   const form = h('form', { class: 'asst-form' }, input, go);
   const box = h('dialog', { class: 'asst', 'aria-label': 'ผู้ช่วย Admin' },

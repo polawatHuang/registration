@@ -132,7 +132,7 @@ export async function initAdmin(page) {
   $('.side .full [aria-current]')?.scrollIntoView({ block: 'nearest' });
   addEventListener('hashchange', markNav);
   $('#kbtn').addEventListener('click', palette());
-  mountAssistant(page);
+  mountAssistant(page, me.permissions);
   if (!can(item[3])) { main.append(empty('lock-fill', 'คุณไม่มีสิทธิ์เข้าหน้านี้')); return new Promise(() => {}); }
   main.append(...skeleton(3, '110px'));
   return main;
