@@ -385,7 +385,7 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 .page-about #intro>h2::before{content:none}
 .page-about #intro .en{font-style:normal;text-transform:uppercase;letter-spacing:.14em;font-size:.82rem;font-weight:600;color:#c8f3d4;margin:0}
 .page-about #intro .motto{display:inline-block;margin:10px 0 0;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.14);color:#ffe14d;font-weight:600;line-height:1.5;backdrop-filter:blur(2px)}
-.page-about #intro .fig{order:-1;margin:0 0 8px;width:min(220px,62%);padding:14px;border-radius:24px;background:#fff;box-shadow:0 12px 28px rgba(0,0,0,.2);transform:rotate(-2deg)}
+.page-about #intro .fig{order:-1;margin:0 0 8px;width:min(220px,62%);padding:14px;border-radius:24px;background:#fff;box-shadow:0 12px 28px rgba(0,0,0,.2)}
 .page-about #intro .fig img{border-radius:12px}
 .page-about #intro>.pl:last-child{margin-top:16px;padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);text-align:left;line-height:1.8;color:#f2fff6}
 @media (min-width:760px){
@@ -404,7 +404,7 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 
 /* พันธกิจ: การ์ดมีเลขลำดับ เรียง 1/2/3 คอลัมน์ตามความกว้าง */
 .page-about #mission{background:linear-gradient(180deg,#f2faf4,#fff)}
-.page-about #mission>h2::before{content:"\f1de"}
+.page-about #mission>h2::before{content:"\f3cb"}
 .page-about #mission .items{counter-reset:m;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;margin-top:6px}
 .page-about #mission .items li{counter-increment:m;position:relative;background:#fff;border-radius:20px;padding:22px 18px 18px;border:1px solid rgba(22,132,71,.12);box-shadow:0 6px 18px rgba(13,92,48,.07);transition:transform .2s,box-shadow .2s;overflow:hidden}
 .page-about #mission .items li::before{content:counter(m,decimal-leading-zero);display:inline-grid;place-items:center;min-width:44px;height:44px;margin-bottom:10px;border-radius:14px;font-weight:700;color:#fff;background:linear-gradient(135deg,#ff9a1f,#ffc23a);box-shadow:0 6px 14px rgba(255,154,31,.35)}
@@ -416,7 +416,7 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 /* เป้าหมายสูงสุด: แถบปิดท้ายสีส้มทอง ให้จบหน้าอย่างมีพลัง */
 .page-about #goal{color:#3b2400;border:0;background:radial-gradient(80% 120% at 100% 0,rgba(255,255,255,.35),transparent 60%),linear-gradient(135deg,#ffb238,#ffd85a);box-shadow:0 14px 32px rgba(255,154,31,.3)}
 .page-about #goal>h2{color:#3b2400}
-.page-about #goal>h2::before{content:"\f5e6";background:#fff;color:#ff9a1f;box-shadow:0 6px 14px rgba(160,90,0,.2)}
+.page-about #goal>h2::before{content:"\f1de";background:#fff;color:#ff9a1f;box-shadow:0 6px 14px rgba(160,90,0,.2)}
 .page-about #goal .pl{font-size:1.05rem;line-height:1.85}
 @media (prefers-reduced-motion:reduce){.page-about #mission .items li{transition:none}}
 .page-about #intro .motto{border-radius:18px}

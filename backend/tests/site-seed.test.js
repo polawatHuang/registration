@@ -181,9 +181,19 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 16);
     assert.deepEqual(menu((await get('/')).text), ['/', ...PAGES]);
     const head = (await get('/')).text.match(/<header class="site-head"[\s\S]*?<\/header>/)[0];
-    assert.match(head, /<span class="org-logos">.*logo-coop\.webp.*logo-doa\.webp/, 'เครื่องของมูลนิธิที่ brand_legacy เป็น 0 ก็เห็นโลโก้หน่วยงานบนแถบเมนู');
-    assert.match((await get('/')).text.match(/<footer[\s\S]*?<\/footer>/)[0], /org-logos/);
+    assert.match(head, /<span class="org-logos">.*logo-coop\.webp.*logo-doa-official\.webp/, 'เครื่องของมูลนิธิที่ brand_legacy เป็น 0 ก็เห็นโลโก้หน่วยงานบนแถบเมนู');
+    assert.match((await get('/')).text.match(/<footer[\s\S]*?<\/footer>/)[0], /org-logos.*logo-doa-official\.webp/);
+    // ตราแบบทางการใช้ชื่อไฟล์ใหม่ (เบราว์เซอร์จำไฟล์ภาพไว้ 1 สัปดาห์) และไฟล์ตราสีเขียวเดิมไม่อยู่แล้ว
+    assert.equal((await fetch(`${s.base}/assets/images/logo-doa-official.webp`)).status, 200);
+    assert.equal((await fetch(`${s.base}/assets/images/logo-doa.webp`)).status, 404);
     assert.equal(await seedSiteContent(), false, 'รันซ้ำไม่ทำอะไร');
   });
-});
 
+  test('หน้ารู้จักมูลนิธิ: โลโก้ในหมวดแนะนำไม่เอียง และหมวดเป้าหมายใช้ไอคอนเป้า', async () => {
+    const css = await (await fetch(`${s.base}/assets/css/public.css`)).text();
+    const rules = (sel) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((x) => x.trim() === sel)).map((m) => m[2]).join(';');
+    assert.doesNotMatch(rules('.page-about #intro .fig'), /rotate/);
+    assert.match(rules('.page-about #goal>h2::before'), /content:"\\f1de"/, 'bi-bullseye');
+    assert.doesNotMatch(rules('.page-about #mission>h2::before'), /\\f1de/, 'พันธกิจไม่ใช้ไอคอนซ้ำกับเป้าหมาย');
+  });
+});

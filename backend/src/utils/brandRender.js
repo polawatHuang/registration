@@ -55,7 +55,7 @@ const dlBar = (site, current) => (site?.documents?.length && current !== '/downl
 // โลโก้หน่วยงานของมูลนิธิตามแบบของลูกค้า ใช้เมื่อยังไม่ได้อัปโหลดโลโก้ และเป็นระบบเดิมหรือเครื่องที่ใส่เนื้อหาของมูลนิธิแล้ว (site.foundation)
 // ลูกค้ารายอื่นไม่มีทั้งสองอย่าง จึงเห็นชื่อแบรนด์ของตัวเอง
 const orgLogos = '<span class="org-logos"><span class="ol-coop"><img src="/assets/images/logo-coop.webp" width="201" height="96" alt="CO-OP Cyber Brain Foundation 2013"></span>'
-  + '<i class="ol-sep" aria-hidden="true"></i><img class="ol-doa" src="/assets/images/logo-doa.webp" width="128" height="128" alt="กรมวิชาการเกษตร">'
+  + '<i class="ol-sep" aria-hidden="true"></i><img class="ol-doa" src="/assets/images/logo-doa-official.webp" width="160" height="160" alt="กรมวิชาการเกษตร">'
   + '<span class="ol-name" aria-hidden="true">กรมวิชาการเกษตร<small lang="en">Department of Agriculture</small></span></span>';
 const headLogo = (brand, site) => (brand.logoUrl || !(brand.legacy || site?.foundation) ? brandMark(brand) : orgLogos);
 const siteHeader = (brand, current, site) => `${dlBar(site, current)}<header class="site-head"><a class="mini" href="/" aria-label="หน้าแรก ${html(brand.name)}">${headLogo(brand, site)}</a>`
