@@ -122,6 +122,13 @@ const homePath = (home, site) => {
   const cards = p.cards.length ? `<ol class="cards">${p.cards.map((c) => `<li>${siteImg(site, c.image, '', ' loading="lazy"')}<div><h4>${html(c.title)}</h4>${c.text ? `<p class="pl">${html(c.text)}</p>` : ''}</div></li>`).join('')}</ol>` : '';
   return `<section class="path">${head}${cards}</section>`;
 };
+// โปสเตอร์ตัวอักษรเล็ก กดแล้วเปิดภาพเต็มในแท็บใหม่ให้ซูมอ่านบนมือถือได้ ไม่มีภาพไม่แสดงหมวด (ไม่มีหัวข้อค้าง)
+const homeSchedule = (home, site) => {
+  const x = home?.sections.schedule;
+  const pic = x?.visible ? siteImg(site, x.image, '', ' loading="lazy"') : '';
+  if (!pic) return '';
+  return `<section class="schedule" aria-labelledby="scheduleTitle"><h2 id="scheduleTitle">${html(x.title || 'กำหนดการอบรม')}</h2><a class="poster" href="/site/${html(x.image.file)}" target="_blank" rel="noopener">${pic}</a></section>`;
+};
 // ข้อความ "ยังไม่เปิดรับสมัคร" อยู่ใน HTML ตั้งแต่แรก home.js ซ่อนเมื่อมีรุ่นจริง
 const homeSessions = (home) => {
   const x = home?.sections.sessions;
@@ -242,6 +249,7 @@ export function renderBrand(text, type, brand, appUrl, { path = '', site } = {})
     if (scope === 'html' && type === 'html' && key === 'siteFooter') return siteFooter(brand, site);
     if (scope === 'html' && type === 'html' && key === 'homeHero') return homeHero(brand, pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'homePath') return homePath(pageOf(site, path), site);
+    if (scope === 'html' && type === 'html' && key === 'homeSchedule') return homeSchedule(pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'homeHow') return homeHow(pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'homeSessions') return homeSessions(pageOf(site, path));
     if (scope === 'ld' && esc === json && key === 'faq') return faqHere(brand, site, path) ? ldFaq(brand, appUrl, path) : '';

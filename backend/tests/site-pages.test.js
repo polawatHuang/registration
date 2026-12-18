@@ -224,4 +224,21 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     assert.equal(await field((x) => { x.access.steps = Array.from({ length: 11 }, () => ({ title: 'ก' })); }), 'content.sections.access.steps');
     assert.equal(await field((x) => { x.access.stepsTitle = 'ก'.repeat(121); }), 'content.sections.access.stepsTitle');
   });
+
+  test('หน้าแรก: หมวดกำหนดการอบรมเป็นโปสเตอร์ ต่อจากการ์ดแนะนำ ไม่มีภาพไม่แสดง', async () => {
+    const admin = await s.adminClient('admin');
+    const sched = (html) => html.match(/<section class="schedule"[\s\S]*?<\/section>/)?.[0];
+    await save(admin, 'home', (c) => { c.sections.schedule.title = 'กำหนดการอบรม 2570'; c.sections.path.title = 'การ์ด'; return c; });
+    assert.equal(sched((await get('/')).text), undefined, 'ไม่มีภาพ = ไม่แสดงหมวด');
+    const img = await upload(admin);
+    const r = await save(admin, 'home', (c) => { c.sections.schedule.image = { file: img, alt: 'โปสเตอร์ <2570>' }; return c; });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const home = (await get('/')).text;
+    assert.match(sched(home), /^<section class="schedule" aria-labelledby="scheduleTitle"><h2 id="scheduleTitle">กำหนดการอบรม 2570<\/h2><a class="poster" href="\/site\/[0-9a-f]{8}\.webp" target="_blank" rel="noopener"><img src="\/site\/[0-9a-f]{8}\.webp" width="1200" height="800" alt="โปสเตอร์ &#60;2570&#62;" loading="lazy"><\/a><\/section>$/);
+    assert.ok(home.indexOf('class="schedule"') > home.indexOf('class="path"'), 'ต่อจากการ์ดแนะนำ');
+    assert.ok(home.indexOf('class="schedule"') < home.indexOf('id="openBox"'));
+    await save(admin, 'home', (c) => { c.sections.schedule.visible = false; return c; });
+    assert.equal(sched((await get('/')).text), undefined, 'ซ่อนได้');
+    assert.equal((await save(admin, 'home', (c) => { c.sections.schedule.title = 'ก'.repeat(121); return c; })).body.meta?.errors?.[0]?.field, 'content.sections.schedule.title');
+  });
 });

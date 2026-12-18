@@ -45,7 +45,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
 
     assert.equal(await setting('site_seeded'), '1');
     assert.equal(await setting('contact_line_url'), 'https://lin.ee/ynr6r8G');
-    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 17);
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 16);
     const p = await pages();
     assert.deepEqual(Object.keys(p).sort(), ['about', 'course', 'footer', 'home', 'network', 'steps']);
     const h = p.home.sections;
@@ -54,7 +54,8 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(h.hero.images.length, 6);
     assert.match(h.hero.images[0].alt, /Online Plus\+\+/, 'ภาพแบนเนอร์ Online Plus++ เป็นภาพแรก');
     assert.equal(h.path.cards.length, 3);
-    assert.equal(h.sessions.fee, '', 'ค่าอบรมรอลูกค้ายืนยัน');
+    assert.equal(h.sessions.fee, 'ค่าลงทะเบียน 1,000 บาท');
+    assert.match(h.schedule.image.alt, /รุ่นที่ 1.*รุ่นที่ 2.*รุ่นที่ 3/, 'คำอธิบายภาพบอกวันเปิดรับสมัคร 3 รุ่น');
     assert.equal(p.about.sections.mission.items.length, 5);
     const c = p.course.sections;
     assert.match(c.intro.org, /^จัดโดย /);
@@ -75,13 +76,13 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(p.steps.sections.steps.items.filter((x) => x.note).length, 1);
     assert.equal(h.how.subtitle, 'Online Training Registration Steps');
     assert.equal(p.network.sections.expertise.partners.length, 3);
-    assert.equal(p.network.sections.posters.visible, false);
-    assert.equal(p.network.sections.posters.images.length, 2);
+    assert.equal(p.network.sections.posters.visible, true);
+    assert.deepEqual(p.network.sections.posters.images, [h.schedule.image], 'หน้าเครือข่ายใช้โปสเตอร์ 2570 ภาพเดียวกับหน้าแรก');
     assert.ok(p.footer.sections.footer.org);
 
     // ทุกภาพที่อ้างในเนื้อหามีอยู่จริงและเปิดได้
     const files = [...JSON.stringify(p).matchAll(/"file":"([0-9a-f]{8}\.webp)"/g)].map((m) => m[1]);
-    assert.equal(new Set(files).size, 17);
+    assert.equal(new Set(files).size, 16);
     for (const f of new Set(files)) assert.equal((await fetch(`${s.base}/site/${f}`)).status, 200, f);
 
     const home = (await get('/')).text;
@@ -94,7 +95,9 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     const course = (await get('/course.html')).text;
     assert.match(course, /<th scope="col">จำนวนบท<\/th>/);
     assert.match(course, /<tfoot><tr><th scope="row" colspan="2">รวม<\/th><td class="num">43<\/td>/);
-    assert.doesNotMatch((await get('/network.html')).text, /ตารางรุ่นการอบรม/, 'โปสเตอร์ซ่อนอยู่');
+    assert.match((await get('/network.html')).text, /<section class="block" id="posters"><h2>กำหนดการอบรม ประจำปี 2570<\/h2>/);
+    assert.match(home, /<section class="schedule" aria-labelledby="scheduleTitle"><h2 id="scheduleTitle">กำหนดการอบรม 2570<\/h2>/);
+    assert.match(home, /<p class="fee pl">ค่าลงทะเบียน 1,000 บาท<\/p>/);
 
     // เอกสารอบรมตั้งต้น: แถบดาวน์โหลดขึ้นทันที โหลดได้เป็น PDF
     const docs = await s.query('SELECT id, title FROM site_documents');
@@ -173,7 +176,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     const { forgetSite } = await import('../src/services/siteService.js');
     assert.equal(await seedSiteContent(), true);
     forgetSite();
-    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 17);
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 16);
     assert.deepEqual(menu((await get('/')).text), ['/', ...PAGES]);
     const head = (await get('/')).text.match(/<header class="site-head"[\s\S]*?<\/header>/)[0];
     assert.match(head, /<span class="org-logos">.*logo-coop\.webp.*logo-doa\.webp/, 'เครื่องของมูลนิธิที่ brand_legacy เป็น 0 ก็เห็นโลโก้หน่วยงานบนแถบเมนู');
