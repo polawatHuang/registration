@@ -287,6 +287,21 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     assert.equal((await save(admin, 'footer', (c) => { c.sections.footer.coordinator = 'ก'.repeat(121); return c; })).body.meta?.errors?.[0]?.field, 'content.sections.footer.coordinator');
   });
 
+  test('หน้าแรก: ขั้นตอนสมัครแสดงอินโฟกราฟิกภาพเดียวกับหน้าขั้นตอนการสมัคร กดแล้วเปิดภาพเต็ม', async () => {
+    const admin = await s.adminClient('admin');
+    const pic = await upload(admin);
+    const how = (html) => html.match(/<section aria-labelledby="howTitle">[\s\S]*?<\/section>/)[0];
+    await save(admin, 'steps', (c) => { Object.assign(c.sections.steps, { visible: true, image: { file: pic, alt: 'อินโฟกราฟิก <6> ขั้น' }, items: [{ title: 'กรอกแบบฟอร์ม', text: 'ก' }] }); return c; });
+    assert.ok(how((await get('/')).text).includes(`<div class="how-wrap"><a class="how-pic" href="/site/${pic}" target="_blank" rel="noopener">`
+      + `<img src="/site/${pic}" width="1200" height="800" alt="อินโฟกราฟิก &#60;6&#62; ขั้น" loading="lazy"></a><ol class="how">`), how((await get('/')).text).slice(0, 800));
+    assert.match(how((await get('/')).text), /<\/ol><\/div><\/section>$/);
+    // ไม่มีภาพ หรือซ่อนหมวดขั้นตอน (ใช้ 4 ขั้นทั่วไป): ไม่มีภาพ รายการเรียงแบบเดิม
+    await save(admin, 'steps', (c) => { c.sections.steps.image = null; return c; });
+    assert.doesNotMatch(how((await get('/')).text), /how-wrap|how-pic/);
+    await save(admin, 'steps', (c) => { Object.assign(c.sections.steps, { visible: false, image: { file: pic, alt: 'อินโฟกราฟิก' } }); return c; });
+    assert.doesNotMatch(how((await get('/')).text), /how-wrap|how-pic/);
+  });
+
   test('หน้าแรก: การ์ดช่องทางติดต่อสอบถามแยกต่อจากการ์ดขั้นตอนสมัคร (อีเมล ผู้ประสานงาน โทรศัพท์)', async () => {
     const admin = await s.adminClient('admin');
     const after = (html) => html.slice(html.indexOf('<section aria-labelledby="howTitle">')).replace(/^[\s\S]*?<\/section>/, '');

@@ -549,3 +549,12 @@ body.public:has(.has-banner)::before{content:none}
 }
 /* มีภาพปกแล้ว เนื้อหาเริ่มห่างจากภาพเล็กน้อย (หัวข้อหน้าไม่อยู่ใน main) */
 .page-cover+.sheet{padding-top:8px}
+/* อินโฟกราฟิกขั้นตอนในหน้าแรก: จอกว้างวางซ้ายคู่รายการขั้นตอน (ภาพค้างไว้ขณะเลื่อนอ่าน) จอแคบอยู่เหนือรายการ กดเปิดภาพเต็ม */
+.how-wrap{display:grid;gap:20px}
+.how-pic{display:block;justify-self:center;width:min(100%,420px);border-radius:18px;overflow:hidden;box-shadow:0 10px 26px rgba(40,30,90,.14)}
+.how-pic img{display:block;width:100%;height:auto}
+@media (min-width:900px){
+  .how-wrap{grid-template-columns:minmax(280px,380px) 1fr;align-items:start;gap:28px}
+  .how-pic{width:100%;position:sticky;top:96px}
+  .how-wrap .how{grid-template-columns:1fr}
+}

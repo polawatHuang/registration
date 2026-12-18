@@ -168,9 +168,14 @@ const homeHow = (home, site) => {
   const x = home?.sections.how;
   if (x && !x.visible) return '';
   const s = site?.pages?.steps?.sections.steps;
-  const items = s?.visible && s.items.length ? s.items : GENERIC_STEPS;
+  const own = s?.visible && s.items.length;
+  const items = own ? s.items : GENERIC_STEPS;
+  const list = `<ol class="how">${items.map((i, n) => `<li><b aria-hidden="true">${n + 1}</b><div>${stepBody(i)}</div></li>`).join('')}</ol>`;
+  // อินโฟกราฟิกภาพเดียวกับหน้าขั้นตอนการสมัคร (Admin เปลี่ยนที่เดียว) ข้อความขั้นตอนยังอยู่ครบ Google และโปรแกรมอ่านหน้าจออ่านได้
+  const img = own ? siteImg(site, s.image, '', ' loading="lazy"') : '';
+  const body = img ? `<div class="how-wrap"><a class="how-pic" href="/site/${html(s.image.file)}" target="_blank" rel="noopener">${img}</a>${list}</div>` : list;
   return `<section aria-labelledby="howTitle"><h2 id="howTitle">${html(x?.title || 'ขั้นตอนสมัครอบรมออนไลน์')}</h2>${x?.subtitle ? `<p class="how-sub" lang="en">${html(x.subtitle)}</p>` : ''}`
-    + `<ol class="how">${items.map((i, n) => `<li><b aria-hidden="true">${n + 1}</b><div>${stepBody(i)}</div></li>`).join('')}</ol></section>${howContact(site)}`;
+    + `${body}</section>${howContact(site)}`;
 };
 // ---------- เอกสารดาวน์โหลด ----------
 const size = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(0.1, n / 1024).toFixed(1)} KB`);
