@@ -48,6 +48,9 @@ Migration อยู่ที่ `backend/database/migrations` รันด้ว
   - `site_documents` แถวที่ `sha256` ตรงกับ `replaces` ใน `document.json` (เอกสารตั้งต้นฉบับเดิมที่ Admin ยังไม่เปลี่ยน) ถูกแทนเนื้อไฟล์ด้วย `training-document.pdf` ฉบับใหม่ คงชื่อและลำดับเดิม
 
 
+## ผู้ลงชื่อรอ (018)
+- `registration_waitlist (id, line_user_id, university_id, created_at)` UNIQUE `(line_user_id, university_id)` อ้าง `line_users.id` และ `universities.id` แบบลบตาม · เก็บแค่บัญชี LINE กับมหาวิทยาลัย ลบเมื่อส่งแจ้งเตือนแล้วหรือครบ 365 วัน
+
 ## ผู้ช่วย Admin (017)
 - `ai_interactions.channel` เพิ่มค่า `admin` และคอลัมน์ `admin_id` (อ้าง `admin_users` ลบผู้ใช้แล้วเป็น NULL, index `(admin_id, created_at)` ใช้นับโควตาต่อคนต่อวัน)
 - แถวของผู้ช่วยเก็บแค่ token เวลา และ `mode` (`assistant` = ตอบได้, `error` = เสีย token แต่ใช้คำตอบไม่ได้) `question_enc` เป็น `-` ที่เข้ารหัส ไม่เก็บข้อความคำถาม เพราะ admin อาจพิมพ์ข้อมูลผู้สมัครมาถาม

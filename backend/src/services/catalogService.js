@@ -5,6 +5,7 @@ import { getLegal } from './legalService.js';
 import { getConfig, lineLoginConfig } from './integrationService.js';
 import { insertAudit } from '../repositories/auditRepository.js';
 import { conflict, notFound } from '../utils/errors.js';
+import { countByUniversity } from '../repositories/waitlistRepository.js';
 
 export const SETTING_KEYS = ['announcement', 'payment_instructions', 'contact_phone', 'contact_email', 'contact_line_url'];
 
@@ -59,5 +60,6 @@ export const saveSettings = (values, a) => audited('settings.update', 'system_se
 export async function adminCatalog() {
   const [universities, courses, sessions, options] = await Promise.all([
     repo.listUniversities(false), repo.listCourses(), repo.listSessions(), repo.listOptions('shop_duration', false)]);
-  return { universities, courses, sessions, options };
+  const waiting = await countByUniversity();
+  return { universities: universities.map((u) => ({ ...u, waitlist: waiting.get(u.id) ?? 0 })), courses, sessions, options };
 }

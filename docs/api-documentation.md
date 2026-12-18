@@ -13,6 +13,7 @@
 | `GET /auth/session`, `POST /auth/logout` | สถานะ session |
 | `GET /auth/line/start`, `GET /auth/line/callback` | LINE Login (redirect_uri เป็น callback ของโดเมนที่ผู้ใช้เข้ามาเมื่ออยู่ใน `APP_URL`/`APP_ALT_URLS` ไม่เช่นนั้นใช้โดเมนหลัก จำไว้ใน state แล้วใช้ค่าเดียวกันตอนแลก token) |
 | `POST /line/link-account`, `POST /line/unlink-account` | ผูก/ยกเลิก (ต้องล็อกอิน LINE) |
+| `POST /waitlist {universityId}` | ลงชื่อรอแจ้งเตือนเมื่อเปิดรับ (ต้องล็อกอิน LINE) ลงซ้ำได้ผลเดิม ตอบ `{friend: friend\|blocked\|unknown}` · มหาวิทยาลัยไม่มีรุ่นรอเปิด 400 `NOT_WAITABLE` |
 | `POST /applications/access` | ยืนยันด้วยเลขที่ใบสมัคร + เลขบัตร + มือถือ |
 | `GET /applications/me/status` | ใบสมัครที่มีสิทธิ์เห็น |
 | `POST /applications/me/:id/erasure-request`, `/cancel` | ขอลบข้อมูล/ยกเลิกคำขอ |
@@ -30,7 +31,7 @@
 | `POST /applications/:id/status`, `/documents/:docId/review`, `/resend-email` | applicants.review |
 | `GET /applications/:id/documents/:docId`, `POST /applications/:id/reveal-ids` | documents.view (ลง audit) |
 | `GET /applications/export` | applicants.export |
-| `GET /catalog`, `POST/PUT/DELETE /catalog/{universities,options,sessions}` | catalog.manage |
+| `GET /catalog`, `POST/PUT/DELETE /catalog/{universities,options,sessions}` | catalog.manage · `universities[].waitlist` = จำนวนผู้ลงชื่อรอ (ไม่มีรายชื่อ) |
 | `GET/PUT /settings`, `GET/PUT /legal` | settings.manage |
 | `GET/PUT /site/pages/:key` (key = `home`, `about`, `course`, `steps`, `network`, `footer`; จำนวนบทในตารางหลักสูตร (ช่อง `hours`) เป็นตัวเลข 0–99 ทศนิยม 1 ตำแหน่ง · `course` มีหมวด `why`/`structure` (รายการหัวข้อ ≤120 + คำอธิบาย ≤600 ไม่เกิน 6) `intro.org` ≤200 `highlights.items[].title` ≤120 ไม่บังคับ `format.cards` (≤4 หัวข้อ คำอธิบาย ภาพ) `access.stepsTitle` ≤120 `access.steps` (≤10) · `footer` › `footer.coordinator` ≤120 (ท้ายเว็บ + กล่องสอบถามหน้าหลักสูตร) · `about` › `cover.image` ภาพปกเต็มความกว้าง ไม่บังคับ (หัวข้อหน้าวางบนภาพ ไม่มีภาพหรือซ่อน หัวข้ออยู่ที่เดิม) · `home` › `schedule` (หัวข้อ ≤120 ภาพโปสเตอร์ ไม่มีภาพไม่แสดง) · `home` › `how` เก็บแค่หัวข้อ/หัวรอง (≤120) ขั้นตอนดึงจาก `steps` › `steps.items` (หมายเหตุ `note` ≤300 ไม่บังคับ) · `steps` › `faq.items` (≤20, q ≤200, a ≤1,000) เก็บที่ `brand_faq_json` GET คืนคำถามปัจจุบันให้; PUT `{revision, content}` content ตามโครงใน `utils/siteSchemas.js` ข้อความทุกช่องเป็นตัวอักษรธรรมดา revision ไม่ตรงได้ 409 `STALE_REVISION` หน้าไม่มีได้ 404 ภาพ `{file, alt}` ต้องอัปโหลดแล้วและมี alt) | `site.manage` |
 | `GET/POST /site/documents` (POST multipart `file` PDF ≤ 10 MB ตรวจ `%PDF-` + `title` ≤ 120 ว่าง = ชื่อไฟล์ ได้สูงสุด 10 ไฟล์ ตอบ 201) · `PATCH /site/documents/:id` `{title}` · `DELETE /site/documents/:id` · `PUT /site/documents/order` `{ids}` (ต้องครบทุกไฟล์) ทุกการกระทำลง Audit `site.document.*` | `site.manage` |

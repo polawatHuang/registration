@@ -102,6 +102,7 @@ export const aiResolveSchema = z.object({ ids: z.array(z.number().int().positive
 export const askSchema = z.object({ question: text(500, 2) });
 export const assistantSettingsSchema = z.object({ enabled: z.boolean() });
 export const assistantAskSchema = z.object({ question: text(500), page: z.string().max(40).optional().default('') });
+export const waitlistSchema = z.object({ universityId: id });
 export const liffSchema = z.object({ idToken: z.string().min(20).max(4000) });
 export const richMenuSchema = z.object({ chatBarText: text(14) });
 export const welcomeSchema = z.object({ title: optionalText(60), text: optionalText(300) });

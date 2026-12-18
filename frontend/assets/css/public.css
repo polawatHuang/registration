@@ -559,3 +559,9 @@ body.public:has(.has-banner)::before{content:none}
   .how-wrap .how{grid-template-columns:1fr}
 }
 .next-open{display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:.9rem;color:var(--purple-deep);font-weight:600}
+.wait-box{display:grid;gap:6px;margin-top:10px;justify-items:start}
+.wait-box small,.wait-friend small{color:var(--muted)}
+.wait-ok{display:flex;align-items:center;gap:8px;margin:0;color:var(--green);font-weight:600}
+.wait-friend{display:grid;gap:6px;justify-items:start}
+/* จอแคบ: ชื่อแบรนด์ของลูกค้าแต่ละรายยาวไม่เท่ากัน ซ่อนชื่อ LINE เหลือรูป เพื่อไม่ให้หัวเว็บดันจอจนเลื่อนแนวนอน */
+@media (max-width:420px){.line-user span{display:none}}

@@ -39,6 +39,7 @@ api.post('/auth/liff/session', lineLimiter, loadApplicant, pub.liffSession);
 api.get('/auth/line/start', lineLimiter, pub.lineStart);
 api.get('/auth/line/callback', lineLimiter, loadApplicant, pub.lineCallback);
 api.post('/line/link-account', authLimiter, loadApplicant, requireLine, pub.linkAccount);
+api.post('/waitlist', submitLimiter, loadApplicant, requireLine, pub.joinWaitlist);
 api.post('/line/unlink-account', loadApplicant, requireLine, pub.unlinkAccount);
 
 api.post('/applications', submitLimiter, loadApplicant, uploadDocuments, pub.submit);

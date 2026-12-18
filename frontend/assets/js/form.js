@@ -1,4 +1,4 @@
-import { api, get, upload } from './api.js';
+import { api, get, send, upload } from './api.js';
 import { $, $$, confirmDialog, fmtDate, fmtRange, h, icon, num, toast } from './ui.js';
 import { celebrate, floatingLeaves, parallax } from './fx.js';
 import { initShell, lineButton } from './shell.js';
@@ -130,7 +130,8 @@ async function loadUniversities() {
     fillSelect(sel, list.length ? 'กรุณาเลือกมหาวิทยาลัย' : 'ยังไม่เปิดรับสมัคร', list.map((u) => h('option', { value: u.id }, u.name)));
     sel.disabled = !list.length;
     // ลิงก์ "สมัครเลย" จาก LINE ส่ง ?universityId= มา เลือกไว้ให้เฉพาะเมื่อตรงกับตัวเลือกจริง
-    const pre = new URLSearchParams(location.search).get('universityId');
+    // กลับจาก LINE Login แล้ว query หายไป จึงอ่านมหาวิทยาลัยที่กดลงชื่อรอไว้จาก sessionStorage แทน
+    const pre = new URLSearchParams(location.search).get('universityId') ?? pendingWait();
     if (pre && list.some((u) => String(u.id) === pre)) { sel.value = pre; loadSessions(); }
   } catch (e) {
     fillSelect(sel, 'โหลดไม่สำเร็จ กรุณารีเฟรชหน้า', []);
@@ -152,7 +153,7 @@ async function loadSessions() {
     sessions = list;
     // บอกวันเปิดรับรุ่นถัดไปแทน "ไม่มีรุ่น" เพื่อไม่ให้ดูเหมือนระบบพังก่อนวันเปิดรับ
     const next = !list.length && meta?.nextOpening;
-    if (next) $('#seat').replaceChildren(h('p', { class: 'next-open' }, icon('calendar-event'), `รุ่นถัดไปเปิดรับสมัคร ${fmtDate(next)}`));
+    if (next) $('#seat').replaceChildren(h('p', { class: 'next-open' }, icon('calendar-event'), `รุ่นถัดไปเปิดรับสมัคร ${fmtDate(next)}`), waitBox(val('universityId')));
     fillSelect(sel, list.length ? 'กรุณาเลือกรุ่นและช่วงเวลา' : next ? 'ยังไม่ถึงวันเปิดรับสมัคร' : 'ยังไม่มีรุ่นที่เปิดรับสมัคร',
       list.map((s) => h('option', { value: s.id, disabled: s.seatsLeft === 0 }, `${s.name} · ${fmtRange(s.startsAt, s.endsAt)}${s.seatsLeft === 0 ? ' (เต็ม)' : ''}`)));
     sel.disabled = !list.length;
@@ -163,6 +164,31 @@ async function loadSessions() {
     toast(e.message, 'error');
   }
   progress();
+}
+// ---------- ลงชื่อรอ ----------
+const WAIT_KEY = 'waitUniversity';
+const pendingWait = () => { try { return sessionStorage.getItem(WAIT_KEY); } catch { return null; } };
+/** ปุ่มลงชื่อรอ: เข้าสู่ระบบ LINE แล้วส่งทันที ยังไม่เข้า ไป LINE Login ก่อนแล้วกลับมาส่งให้เอง */
+function waitBox(universityId) {
+  const box = h('div', { class: 'wait-box' });
+  const done = (friend) => box.replaceChildren(h('p', { class: 'wait-ok' }, icon('check-circle-fill'), 'ลงชื่อรอแล้ว จะแจ้งทาง LINE เมื่อเปิดรับ'),
+    friend !== 'friend' ? h('div', { class: 'wait-friend' }, h('small', {}, 'ต้องเป็นเพื่อน LINE OA จึงจะได้รับข้อความ'),
+      site?.contact_line_url ? h('a', { class: 'btn btn-line', href: site.contact_line_url, target: '_blank', rel: 'noopener' }, icon('person-plus-fill'), 'เพิ่มเพื่อน') : '') : '');
+  const label = 'แจ้งฉันทาง LINE เมื่อเปิดรับ';
+  let btn;
+  if (shell.session.line) {
+    const join = async () => {
+      btn.disabled = true;
+      try { done((await send('POST', '/waitlist', { universityId: Number(universityId) })).friend); } catch (e) { btn.disabled = false; toast(e.message, 'error'); }
+    };
+    btn = h('button', { type: 'button', class: 'btn btn-line', onclick: join }, icon('bell-fill'), label);
+    if (pendingWait() === String(universityId)) { try { sessionStorage.removeItem(WAIT_KEY); } catch { /* ไม่มี storage ก็ให้กดเอง */ } queueMicrotask(join); }
+  } else if (shell.session.lineLoginEnabled) {
+    btn = lineButton(label);
+    btn.addEventListener('click', () => { try { sessionStorage.setItem(WAIT_KEY, universityId); } catch { /* กลับมาแล้วกดซ้ำได้ */ } });
+  } else return box;
+  box.append(btn, h('small', {}, 'เราเก็บแค่บัญชี LINE เพื่อส่งแจ้งเตือนครั้งเดียว'));
+  return box;
 }
 function showSeat() {
   const s = sessions.find((x) => String(x.id) === val('sessionId'));

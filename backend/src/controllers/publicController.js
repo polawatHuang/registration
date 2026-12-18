@@ -15,7 +15,8 @@ import { endSession, issueSession } from '../services/applicantSessionService.js
 import { activeLinkOfLine } from '../repositories/lineRepository.js';
 import { cookieOptions } from '../middleware/adminAuth.js';
 import { parse } from '../middleware/validate.js';
-import { accessSchema, applicationSchema, erasureSchema, id, liffSchema } from '../utils/schemas.js';
+import { accessSchema, applicationSchema, erasureSchema, id, liffSchema, waitlistSchema } from '../utils/schemas.js';
+import * as waitlist from '../services/waitlistService.js';
 import { AppError, forbidden } from '../utils/errors.js';
 import { safeEqual } from '../utils/crypto.js';
 import { ok } from '../utils/response.js';
@@ -120,6 +121,10 @@ export async function liffSession(req, res) {
   ok(res, { csrfToken });
 }
 export const schedule = async (_req, res) => ok(res, await catalog.publicSchedule());
+export async function joinWaitlist(req, res) {
+  const r = await waitlist.join(req.applicant.line_user_id, parse(waitlistSchema, req.body).universityId);
+  ok(res, r, { message: 'ลงชื่อรอแล้ว จะแจ้งทาง LINE เมื่อเปิดรับ' });
+}
 export async function linkAccount(req, res) {
   const r = await apps.claimForLine(parse(accessSchema, req.body), req.applicant.line_user_id, req.ip);
   notify();
