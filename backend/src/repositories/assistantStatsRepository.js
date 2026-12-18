@@ -30,3 +30,12 @@ export const sessions = () => query(`SELECT u.name AS university, s.session_name
   FROM training_sessions s JOIN universities u ON u.id = s.university_id LEFT JOIN applications a ON a.session_id = s.id AND a.active_flag = 1
   WHERE s.status = 'open' OR (s.status IN ('closed','completed') AND s.ends_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 90 DAY))
   GROUP BY s.id, u.name, s.session_name, s.status, s.capacity, s.starts_at, s.registration_closes_at ORDER BY s.starts_at, u.name LIMIT 60`);
+
+/** เหตุผลที่รอเจ้าหน้าที่เป็นข้อความที่ระบบตั้งเอง (ไม่ใช่ข้อความลูกค้า) จึงรวมกลุ่มส่งได้ */
+export const chatWaiting = () => query(`SELECT attention_reason AS reason, COUNT(*) AS n FROM chat_conversations
+  WHERE status = 'open' AND attention_reason IS NOT NULL GROUP BY attention_reason ORDER BY n DESC`);
+export const chatOpen = async () => Number((await queryOne("SELECT COUNT(*) AS n FROM chat_conversations WHERE status = 'open'")).n);
+
+/** คำถามลูกค้าที่ AI ยังตอบไม่ได้ เก็บแบบเข้ารหัสและตัดข้อมูลส่วนบุคคลไว้ตั้งแต่ตอนบันทึก */
+export const unanswered = () => query(`SELECT question_enc FROM ai_interactions WHERE channel = 'line' AND mode IN ('fallback','error') AND resolved_at IS NULL
+  AND created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY) ORDER BY id DESC LIMIT 10`);

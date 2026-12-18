@@ -8,6 +8,11 @@ import { chat, isConfigured } from '../integrations/minimaxClient.js';
 import { redact, redactDigits } from './aiService.js';
 import * as stats from '../repositories/assistantStatsRepository.js';
 import { STATUS_LABELS } from '../utils/status.js';
+import { monthTokens } from '../repositories/aiRepository.js';
+import { credit } from './aiCreditService.js';
+import { aiSettings } from './aiReportService.js';
+import { readiness } from './readinessService.js';
+import { decryptText } from '../utils/crypto.js';
 import { record } from './aiReportService.js';
 import { AppError } from '../utils/errors.js';
 
@@ -57,6 +62,25 @@ const CATEGORIES = [
     const cap = r.capacity === null ? 'ที่นั่งไม่จำกัด' : `ที่นั่ง ${r.capacity} สมัคร ${r.registered} เหลือ ${Math.max(r.capacity - r.registered, 0)}`;
     return `${r.university} ${r.session_name}: ${SESSION_STATUS[r.status] ?? r.status} เริ่ม ${D.format(r.starts_at)} ${cap}${r.capacity === null ? ` สมัคร ${r.registered}` : ''} ปิดรับ ${r.registration_closes_at ? D.format(r.registration_closes_at) : 'ไม่กำหนด'} เข้าอบรม ${r.attended} ผ่าน ${r.passed} ได้ใบประกาศ ${r.certified}`;
   })],
+  ['แชต', 'chat.reply', async () => {
+    const [open, waiting] = await Promise.all([stats.chatOpen(), stats.chatWaiting()]);
+    return [`แชตที่เปิดอยู่ ${open} ห้อง`, `แชตรอเจ้าหน้าที่ ${waiting.reduce((t, r) => t + Number(r.n), 0)} ห้อง`, `แยกตามเหตุผล: ${list(waiting, (r) => `${r.reason} ${r.n} ห้อง`)}`];
+  }],
+  ['AI', 'ai.manage', async () => {
+    const [c, used, set, rows] = await Promise.all([credit({ withSpending: false, waitFx: false }), monthTokens(), aiSettings(), stats.unanswered()]);
+    const money = (v) => `${Number(v.toFixed(4))} ${c.currency}${c.fx.rate && c.currency === 'USD' ? ` (ประมาณ ${Math.round(v * c.fx.rate)} บาท)` : ''}`;
+    // ถอดรหัสไม่ได้ก็ข้าม และ redact ซ้ำอีกชั้นเผื่อแถวเก่าที่บันทึกก่อนมีการตัดข้อมูล
+    const questions = rows.map((r) => { try { return redact(decryptText(r.question_enc, 'ai_question')).slice(0, 200); } catch { return null; } }).filter(Boolean);
+    return [c.remaining === null ? 'เครดิตเหลือ: ยังไม่ได้บันทึกยอดคงเหลือ (บันทึกที่หน้าเครดิต AI)' : `เครดิตเหลือประมาณ ${money(c.remaining)}${c.daysLeft === null ? '' : ` ใช้ได้อีกราว ${Math.floor(c.daysLeft)} วัน`}`,
+      `token เดือนนี้ ${used}${set.monthlyTokens ? ` จากเพดาน ${set.monthlyTokens}` : ' (ไม่ได้ตั้งเพดาน)'}`,
+      `คำถามลูกค้าที่ AI ตอบไม่ได้ล่าสุด: ${questions.length ? questions.map((q) => `"${q}"`).join(' · ') : 'ไม่มี'}`];
+  }],
+  ['ความพร้อม', 'settings.manage', async () => {
+    const r = await readiness();
+    const fail = (level) => r.items.filter((i) => i.level === level && !i.ok);
+    return [r.ready ? 'รายการจำเป็นผ่านครบ พร้อมเปิดรับสมัคร' : `รายการจำเป็นผ่าน ${r.required.ok}/${r.required.total}`,
+      `จำเป็นที่ยังไม่ผ่าน: ${list(fail('required'), (i) => `${i.label} (${i.hint})`)}`, `แนะนำที่ยังไม่ผ่าน: ${list(fail('recommended'), (i) => i.label)}`];
+  }],
 ];
 
 export async function summary(permissions) {

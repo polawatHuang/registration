@@ -177,3 +177,41 @@ describe('ผู้ช่วย Admin: ตัวเลขผู้สมัค�
     assert.match((await ask(c, 'คำขอลบข้อมูลต้องตอบภายในกี่วัน')).body.data.answer, /90 วัน/, 'ตัวเลขจากคู่มือไม่ถูกตัด');
   });
 });
+
+describe('ผู้ช่วย Admin: ตัวเลขแชต AI และความพร้อม', () => {
+  const prompt = () => JSON.parse(lastRequest()).messages[0].content;
+  before(async () => {
+    await setupAi();
+    const { encryptText } = await import('../src/utils/crypto.js');
+    const lu = (await s.query("INSERT INTO line_users (line_user_id, display_name) VALUES ('Uassistant0000000000000000000001', 'คุณลับเฉพาะผู้ช่วย')")).insertId;
+    await s.query("INSERT INTO chat_conversations (line_user_id, status, attention_reason, created_at, updated_at) VALUES (:lu, 'open', 'ขอคุยกับเจ้าหน้าที่', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))", { lu });
+    await s.query("INSERT INTO ai_credit_entries (kind, amount, created_at) VALUES ('balance', 25.5, UTC_TIMESTAMP(3))");
+    await s.query(`INSERT INTO ai_interactions (channel, mode, question_enc, tokens_total, response_ms, created_at) VALUES ('line', 'fallback', :q, 0, 10, UTC_TIMESTAMP())`,
+      { q: encryptText('เปิดรับรุ่นสามเมื่อไร โทรกลับ 0812345678', 'ai_question') });
+  });
+
+  test('Super Admin ได้หมวดแชต AI และความพร้อม โดยไม่มีชื่อ LINE หรือข้อมูลส่วนบุคคล', async () => {
+    const c = await s.adminClient();
+    s.line.aiReply = 'ตามข้อมูลสรุป';
+    assert.equal((await ask(c, 'มีแชตรอตอบกี่ห้อง เครดิตเหลือเท่าไร ยังขาดอะไร')).status, 200);
+    const p = prompt();
+    const [{ n }] = await s.query("SELECT COUNT(*) AS n FROM chat_conversations WHERE status = 'open' AND attention_reason IS NOT NULL");
+    assert.match(p, /### แชต/); assert.match(p, /### AI/); assert.match(p, /### ความพร้อม/);
+    assert.match(p, new RegExp(`แชตรอเจ้าหน้าที่ ${n} ห้อง`));
+    assert.match(p, /ขอคุยกับเจ้าหน้าที่ [1-9]\d* ห้อง/);
+    assert.match(p, /เครดิตเหลือประมาณ 25\.5/);
+    assert.match(p, /token เดือนนี้ \d+/);
+    assert.match(p, /เปิดรับรุ่นสามเมื่อไร/);
+    assert.match(p, /ยังไม่ผ่าน[^\n]*วิธีชำระค่าลงทะเบียน/);
+    for (const v of ['คุณลับเฉพาะผู้ช่วย', '0812345678', 'Uassistant0000000000000000000001', 'good-key-1234567890']) assert.ok(!lastRequest().includes(v), v);
+  });
+
+  test('Attendance Staff ไม่ได้หมวด AI แชต และความพร้อม', async () => {
+    const c = await s.adminClient('attendance_staff');
+    s.line.aiReply = 'ไม่มีสิทธิ์ดูข้อมูลนี้';
+    assert.equal((await ask(c, 'เครดิต AI เหลือเท่าไร', 'attendance')).status, 200);
+    const p = prompt();
+    assert.doesNotMatch(p, /### AI|### แชต|### ความพร้อม|เครดิตเหลือ|แชตรอเจ้าหน้าที่ \d/);
+    assert.match(p, /หมวด[^\n]*AI[^\n]*ไม่มีสิทธิ์ดูข้อมูลนี้/);
+  });
+});

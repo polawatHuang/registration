@@ -48,7 +48,7 @@ try {
   // ผู้ช่วย Admin สร้างข้อมูลสรุปทุกคำถาม วัดเฉพาะส่วน SQL เพราะเวลาของ MiniMax ควบคุมไม่ได้
   const { summary } = await import('../src/services/adminAssistantService.js');
   const times = []; let text = '';
-  for (let i = 0; i < 3; i += 1) { const t = performance.now(); text = (await summary(['applicants.view', 'applicants.review', 'catalog.manage'])).text; times.push(performance.now() - t); }
+  for (let i = 0; i < 3; i += 1) { const t = performance.now(); text = (await summary(['applicants.view', 'applicants.review', 'catalog.manage', 'chat.reply', 'ai.manage', 'settings.manage'])).text; times.push(performance.now() - t); }
   const max = Math.max(...times); if (max >= LIMIT) bad += 1;
   console.log(`${max < LIMIT ? ' ' : '✖'} ${String(Math.round(max)).padStart(5)} ms  ${String(Math.round(text.length / 1024)).padStart(5)} KB  ---  ข้อมูลสรุปผู้ช่วย Admin`);
 } finally { await s.stop(); }
