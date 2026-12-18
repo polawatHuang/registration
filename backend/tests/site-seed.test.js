@@ -16,8 +16,9 @@ const pages = async () => Object.fromEntries((await s.query('SELECT page_key k, 
 async function reseed() {
   const { seed } = await import('../src/utils/migrator.js');
   const { forgetSite } = await import('../src/services/siteService.js');
-  await seed();
+  const r = await seed();
   forgetSite();
+  return r;
 }
 
 describe('เนื้อหาเว็บตั้งต้น', () => {
@@ -167,6 +168,78 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(await setting('contact_line_url'), 'https://line.me/R/ti/p/@example');
   });
 
+  test('เนื้อหา 2570: เครื่องที่ใช้งานอยู่ได้เนื้อหาใหม่ครั้งเดียว ไม่ทับหน้าที่ Admin แก้ ช่องทางติดต่อและเอกสารที่เปลี่ยนแล้ว', async () => {
+    const crypto = await import('node:crypto');
+    const fs = await import('node:fs/promises');
+    const DIR = new URL('../database/seeds/project-website/', import.meta.url);
+    const seedDoc = JSON.parse(await fs.readFile(new URL('document.json', DIR), 'utf8'));
+    const newPdf = await fs.readFile(new URL(seedDoc.file, DIR));
+    const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
+    const asset = async (n) => {
+      const data = Buffer.from(`old-image-${n}`);
+      const h = sha(data);
+      await s.query("INSERT INTO site_assets (sha256, mime, width, height, data) VALUES (:h, 'image/webp', 10, 10, :data)", { h, data });
+      return { sha: h, file: `${h.slice(0, 8)}.webp` };
+    };
+    const setPage = (key, content, by = null) => s.query('UPDATE site_pages SET content_json = :j, updated_by = :by WHERE page_key = :key', { key, j: JSON.stringify(content), by });
+    const [{ id: adminId }] = await s.query('SELECT id FROM admin_users ORDER BY id LIMIT 1');
+
+    // จำลองเครื่องที่ใส่เนื้อหาชุดก่อน 2570 ไว้แล้ว
+    const before = await pages();
+    const oldCourseImg = await asset(1);
+    const oldPoster = await asset(2);
+    await setPage('course', { seo: 'เก่า', sections: { intro: { title: 'หลักสูตรเก่า' }, topics: { title: 'เนื้อหาหลักสูตร', image: { file: oldCourseImg.file, alt: 'ตารางเก่า' }, rows: [{ topic: 'เก่า', speaker: '', hours: 44 }] } } });
+    await setPage('steps', { seo: '', sections: { steps: { title: 'ขั้นตอนเก่า', items: Array.from({ length: 10 }, (_x, i) => ({ title: `ขั้น ${i + 1}`, text: '' })) }, faq: { title: 'คำถามที่พบบ่อย', items: [] } } });
+    const home = structuredClone(before.home);
+    delete home.sections.how; delete home.sections.schedule; home.sections.sessions.fee = '';
+    await setPage('home', home);
+    // หน้าเครือข่าย Admin แก้เองแล้ว (updated_by ไม่ว่าง) ต้องไม่ถูกทับ
+    await setPage('network', { ...before.network, sections: { ...before.network.sections, posters: { visible: false, title: 'โปสเตอร์ของ Admin', images: [{ file: oldPoster.file, alt: 'โปสเตอร์เก่า' }] } } }, adminId);
+    const footer = structuredClone(before.footer);
+    delete footer.sections.footer.coordinator;
+    await setPage('footer', footer);
+    await s.query("DELETE FROM system_settings WHERE setting_key IN ('site_2570_seeded', 'contact_phone')");
+    await s.query("INSERT INTO system_settings (setting_key, setting_value) VALUES ('contact_email', 'admin-set@example.com') ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)");
+    await s.query('DELETE FROM site_documents');
+    // เอกสารตั้งต้นฉบับเดิม (เทียบด้วย sha256 ที่บันทึกไว้) และเอกสารที่ Admin อัปโหลดเอง
+    await s.query("INSERT INTO site_documents (title, filename, size_bytes, sha256, data, sort_order) VALUES ('ตั้งต้นเดิม', 'a.pdf', 3, :h, 'old', 1), ('ของ Admin', 'b.pdf', 5, :h2, 'admin', 2)", { h: seedDoc.replaces[0], h2: sha('admin') });
+
+    const r = await reseed();
+    assert.deepEqual(r.skippedPages, ['network'], 'บอกหน้าที่ข้าม');
+    assert.equal(await setting('site_2570_seeded'), '1');
+    const p = await pages();
+    assert.equal(p.course.sections.topics.rows.reduce((a, x) => a + x.hours, 0), 43);
+    assert.equal(p.course.sections.format.cards.length, 2);
+    assert.equal(p.steps.sections.steps.items.length, 6);
+    assert.equal(p.home.sections.how.subtitle, 'Online Training Registration Steps');
+    assert.ok(p.home.sections.schedule.image);
+    assert.equal(p.home.sections.sessions.fee, 'ค่าลงทะเบียน 1,000 บาท');
+    assert.deepEqual(p.home.sections.hero, before.home.sections.hero, 'แบนเนอร์เดิมคงอยู่');
+    assert.deepEqual(p.home.sections.path, before.home.sections.path, 'การ์ดเดิมคงอยู่');
+    assert.equal(p.network.sections.posters.title, 'โปสเตอร์ของ Admin', 'หน้าที่ Admin แก้ไม่ถูกทับ');
+    assert.equal(p.footer.sections.footer.coordinator, 'คุณพงศ์ภัทร ศิริกุลปิยรัตน์');
+    assert.equal(p.footer.sections.footer.address, before.footer.sections.footer.address);
+    // ภาพใหม่ทั้งหมดเปิดได้ ภาพเก่าที่ไม่มีหน้าใช้แล้วถูกลบ ภาพที่หน้าของ Admin ยังใช้อยู่ไม่ถูกลบ
+    for (const f of new Set([...JSON.stringify(p).matchAll(/"file":"([0-9a-f]{8}\.webp)"/g)].map((m) => m[1]))) assert.equal((await fetch(`${s.base}/site/${f}`)).status, 200, f);
+    const shas = new Set((await s.query('SELECT sha256 FROM site_assets')).map((x) => x.sha256));
+    assert.ok(!shas.has(oldCourseImg.sha), 'ภาพตารางเก่าถูกลบ');
+    assert.ok(shas.has(oldPoster.sha), 'โปสเตอร์ที่หน้าเครือข่ายของ Admin ยังใช้อยู่');
+    assert.equal(await setting('contact_phone'), '065 512 1462', 'ช่องที่ว่างได้ค่าของมูลนิธิ');
+    assert.equal(await setting('contact_email'), 'admin-set@example.com', 'ช่องที่มีค่าแล้วไม่ทับ');
+    const docs = await s.query('SELECT title, sha256, size_bytes FROM site_documents ORDER BY sort_order');
+    assert.deepEqual(docs.map((d) => [d.title, d.sha256]), [['ตั้งต้นเดิม', sha(newPdf)], ['ของ Admin', sha('admin')]], 'แทนเฉพาะไฟล์ตั้งต้นเดิม');
+    assert.equal(Number(docs[0].size_bytes), newPdf.length);
+    const course = (await get('/course.html')).text;
+    assert.match(course, /<td class="num">43<\/td>/);
+    assert.match(course, /คุณพงศ์ภัทร ศิริกุลปิยรัตน์/);
+
+    // รันซ้ำไม่ทำอะไร
+    await setPage('steps', { seo: '', sections: { steps: { title: 'แก้หลังอัปเดต', items: [] } } });
+    const again = await reseed();
+    assert.deepEqual(again.skippedPages, []);
+    assert.equal((await pages()).steps.sections.steps.title, 'แก้หลังอัปเดต');
+  });
+
   test('npm run site:seed ใส่เนื้อหาให้เครื่องของมูลนิธิที่ brand_legacy เป็น 0 ได้ ครั้งเดียว', async () => {
     await s.query("DELETE FROM system_settings WHERE setting_key IN ('site_seeded', 'brand_hero_title')");
     await s.query('DELETE FROM site_pages');
@@ -176,8 +249,9 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_pages'))[0].n), 0, 'migrate ไม่ใส่ให้ชุดติดตั้งใหม่');
     const { seedSiteContent } = await import('../src/utils/migrator.js');
     const { forgetSite } = await import('../src/services/siteService.js');
-    assert.equal(await seedSiteContent(), true);
+    assert.equal((await seedSiteContent()).done, true);
     forgetSite();
+    assert.equal(await setting('site_2570_seeded'), '1', 'ติดตั้งครั้งแรกได้เนื้อหา 2570 แล้ว ไม่ต้องอัปเดตซ้ำ');
     assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 16);
     assert.deepEqual(menu((await get('/')).text), ['/', ...PAGES]);
     const head = (await get('/')).text.match(/<header class="site-head"[\s\S]*?<\/header>/)[0];
@@ -186,7 +260,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     // ตราแบบทางการใช้ชื่อไฟล์ใหม่ (เบราว์เซอร์จำไฟล์ภาพไว้ 1 สัปดาห์) และไฟล์ตราสีเขียวเดิมไม่อยู่แล้ว
     assert.equal((await fetch(`${s.base}/assets/images/logo-doa-official.webp`)).status, 200);
     assert.equal((await fetch(`${s.base}/assets/images/logo-doa.webp`)).status, 404);
-    assert.equal(await seedSiteContent(), false, 'รันซ้ำไม่ทำอะไร');
+    assert.equal((await seedSiteContent()).done, false, 'รันซ้ำไม่ทำอะไร');
   });
 
   test('หน้ารู้จักมูลนิธิ: โลโก้ในหมวดแนะนำไม่เอียง และหมวดเป้าหมายใช้ไอคอนเป้า', async () => {

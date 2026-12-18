@@ -1,9 +1,10 @@
 import { pool } from '../src/config/db.js';
-import { migrate, seed } from '../src/utils/migrator.js';
+import { migrate, seed, skippedMessage } from '../src/utils/migrator.js';
 
 try {
   await migrate(console.log);
-  await seed(); // สิทธิ์และบทบาทใหม่ต้องตรงกับโค้ดเสมอ (รันซ้ำได้)
+  const { skippedPages } = await seed(); // สิทธิ์และบทบาทใหม่ต้องตรงกับโค้ดเสมอ (รันซ้ำได้)
+  if (skippedPages.length) console.log(skippedMessage(skippedPages));
   console.log('database is up to date');
 } catch (err) {
   console.error(`db:migrate หยุด: ${err.message}`);

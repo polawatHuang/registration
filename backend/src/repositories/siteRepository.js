@@ -26,6 +26,8 @@ export const listDocuments = (conn) => query('SELECT id, title, filename, size_b
 export const findDocument = async (id) => (await query('SELECT id, title, size_bytes, data FROM site_documents WHERE id = :id', { id }))[0] ?? null;
 export const insertDocument = async (d, conn) => (await query(`INSERT INTO site_documents (title, filename, size_bytes, sha256, data, sort_order, created_by)
   SELECT :title, :filename, :size, :sha256, :data, COALESCE(MAX(sort_order), 0) + 1, :adminId FROM site_documents`, d, conn)).insertId;
+/** แทนเนื้อไฟล์โดยคงชื่อและลำดับเดิม (ใช้ตอนอัปเดตเอกสารตั้งต้นที่ Admin ยังไม่เปลี่ยน) */
+export const replaceDocumentFile = async (d, conn) => (await query('UPDATE site_documents SET data = :data, size_bytes = :size, sha256 = :sha256 WHERE id = :id', d, conn)).affectedRows;
 export const updateDocumentTitle = async (id, title, conn) => (await query('UPDATE site_documents SET title = :title WHERE id = :id', { id, title }, conn)).affectedRows;
 export const setDocumentOrder = (id, order, conn) => query('UPDATE site_documents SET sort_order = :order WHERE id = :id', { id, order }, conn);
 export const deleteDocument = async (id, conn) => (await query('DELETE FROM site_documents WHERE id = :id', { id }, conn)).affectedRows;

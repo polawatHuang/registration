@@ -26,6 +26,13 @@ function mapImages(node, names) {
   return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, mapImages(v, names)]));
 }
 
+/** โทรศัพท์และอีเมลของมูลนิธิ ใส่เฉพาะช่องที่ยังว่าง ค่าที่ Admin ตั้งไว้แล้วไม่ทับ */
+async function seedContacts(conn) {
+  const want = JSON.parse(await fs.readFile(path.join(DIR, 'contact.json'), 'utf8'));
+  const cur = await settingsOf(Object.keys(want), conn);
+  for (const [k, v] of Object.entries(want)) if (!cur[k]?.trim()) await setSetting(k, v, conn);
+}
+
 const settingsOf = async (keys, conn) => Object.fromEntries((await query('SELECT setting_key k, setting_value v FROM system_settings WHERE setting_key IN (:keys)', { keys }, conn)).map((r) => [r.k, r.v ?? '']));
 
 /**
@@ -63,6 +70,9 @@ export async function seedLegacySite(conn, { force = false } = {}) {
       if (!(await query('SELECT 1 FROM site_pages WHERE page_key = :key', { key }, conn)).length) await repo.insertPage({ key, json, adminId: null }, conn);
     }
     if (!old.contact_line_url) await setSetting('contact_line_url', LINE_URL, conn);
+    await seedContacts(conn);
+    // เนื้อหาตั้งต้นเป็นชุด 2570 อยู่แล้ว ตั้งธงไว้ไม่ให้ seedSite2570 ทำซ้ำ
+    await query("INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES ('site_2570_seeded', '1')", {}, conn);
     await conn.commit();
     return true;
   } catch (err) {
@@ -131,6 +141,81 @@ export async function seedHeroBanner(conn) {
     }
     await conn.commit();
     return true;
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}
+
+const fileOfAsset = (a) => `${a.sha256.slice(0, 8)}.${{ 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg' }[a.mime]}`;
+const refsOf = (node, out = new Set()) => {
+  if (Array.isArray(node)) node.forEach((x) => refsOf(x, out));
+  else if (node && typeof node === 'object') {
+    if (typeof node.file === 'string' && 'alt' in node) out.add(node.file);
+    else Object.values(node).forEach((x) => refsOf(x, out));
+  }
+  return out;
+};
+// หน้าหลักสูตรและขั้นตอนแทนทั้งหน้า หน้าอื่นเติมเฉพาะส่วนที่เปลี่ยนในปี 2570 แบนเนอร์ การ์ด และที่อยู่ที่มีอยู่จึงคงเดิม
+const PATCH_2570 = {
+  course: (_cur, next) => next,
+  steps: (_cur, next) => next,
+  home: (cur, next) => ({ ...cur, sections: { ...cur.sections, how: next.sections.how, schedule: next.sections.schedule, sessions: { ...cur.sections.sessions, fee: next.sections.sessions.fee } } }),
+  network: (cur, next) => ({ ...cur, sections: { ...cur.sections, posters: next.sections.posters } }),
+  footer: (cur, next) => ({ ...cur, sections: { ...cur.sections, footer: { ...cur.sections.footer, coordinator: next.sections.footer.coordinator } } }),
+};
+
+/**
+ * เนื้อหาปี 2570 ให้เครื่องที่ใส่เนื้อหาชุดก่อนไว้แล้ว ครั้งเดียว (ธง site_2570_seeded) ในธุรกรรมเดียว ล้มกลางทางรันใหม่ได้ครบ
+ * หน้าที่ updated_by ไม่ว่าง = Admin เคยบันทึกเอง ไม่แตะ และคืนชื่อหน้าให้ db:migrate พิมพ์บอก
+ * เอกสารตั้งต้นแทนเฉพาะไฟล์ที่ sha256 ตรงกับฉบับเดิม (Admin ยังไม่เปลี่ยน) ภาพเก่าที่ไม่มีหน้าใช้แล้วลบทิ้ง
+ */
+export async function seedSite2570(conn) {
+  const s = await settingsOf(['site_seeded', 'site_2570_seeded'], conn);
+  if (!s.site_seeded || s.site_2570_seeded) return { done: false, skipped: [] };
+  const content = JSON.parse(await fs.readFile(path.join(DIR, 'content.json'), 'utf8'));
+  const doc = JSON.parse(await fs.readFile(path.join(DIR, 'document.json'), 'utf8'));
+  const pdf = await fs.readFile(path.join(DIR, doc.file));
+  const used = new Set(Object.keys(PATCH_2570).flatMap((k) => [...refsOf(content[k])]));
+  const images = await Promise.all([...used].map(async (name) => {
+    const data = await fs.readFile(path.join(DIR, name));
+    const info = imageInfo(data);
+    if (!info) throw new Error(`ภาพตั้งต้นอ่านไม่ได้: ${name}`);
+    return { name, data, info, sha256: crypto.createHash('sha256').update(data).digest('hex') };
+  }));
+  const names = new Map(images.map((im) => [im.name, `${im.sha256.slice(0, 8)}.${im.info.ext}`]));
+  const next = mapImages(content, names);
+
+  await conn.beginTransaction();
+  try {
+    const claim = await query("INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES ('site_2570_seeded', '1')", {}, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return { done: false, skipped: [] }; }
+    for (const im of images) await repo.insertAsset({ sha256: im.sha256, mime: im.info.mime, width: im.info.width, height: im.info.height, data: im.data }, conn);
+    const skipped = [];
+    const dropped = new Set();
+    for (const [key, patch] of Object.entries(PATCH_2570)) {
+      const [row] = await query('SELECT content_json, revision, updated_by FROM site_pages WHERE page_key = :key FOR UPDATE', { key }, conn);
+      if (row && row.updated_by != null) { skipped.push(key); continue; }
+      // เนื้อหาที่อ่านไม่ได้ (เสียหาย) ไม่ให้ db:migrate ล้มบนเครื่องจริง ข้ามหน้านั้นแล้วแจ้งให้แก้เอง
+      let stored = {};
+      try { stored = row ? JSON.parse(row.content_json) : {}; } catch { stored = null; }
+      const parsed = stored && SITE_PAGES[key].safeParse(stored);
+      if (!parsed?.success) { skipped.push(key); continue; }
+      const cur = parsed.data;
+      const json = JSON.stringify(SITE_PAGES[key].parse(patch(cur, SITE_PAGES[key].parse(next[key]))));
+      refsOf(cur).forEach((f) => dropped.add(f));
+      if (row) await repo.updatePage({ key, json, revision: row.revision, adminId: null }, conn);
+      else await repo.insertPage({ key, json, adminId: null }, conn);
+    }
+    // ภาพที่หน้าที่อัปเดตเคยใช้ และไม่มีหน้าไหนใช้แล้ว (หน้าที่ Admin แก้ยังใช้อยู่ = เก็บไว้)
+    const inUse = new Set((await query('SELECT content_json FROM site_pages', {}, conn)).flatMap((r) => [...refsOf(JSON.parse(r.content_json))]));
+    const meta = await query('SELECT sha256, mime FROM site_assets', {}, conn);
+    await repo.deleteAssets(meta.filter((a) => dropped.has(fileOfAsset(a)) && !inUse.has(fileOfAsset(a))).map((a) => a.sha256), conn);
+    await seedContacts(conn);
+    const old = await query('SELECT id FROM site_documents WHERE sha256 IN (:shas)', { shas: doc.replaces ?? [] }, conn);
+    for (const d of old) await repo.replaceDocumentFile({ id: d.id, data: pdf, size: pdf.length, sha256: crypto.createHash('sha256').update(pdf).digest('hex') }, conn);
+    await conn.commit();
+    return { done: true, skipped };
   } catch (err) {
     await conn.rollback().catch(() => {});
     throw err;

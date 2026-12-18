@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { pool, query } from '../config/db.js';
 import { ROOT } from '../config/env.js';
 import { PERMISSIONS, ROLES } from '../config/permissions.js';
-import { seedHeroBanner, seedLegacySite, seedSiteDocument } from '../services/siteSeedService.js';
+import { seedHeroBanner, seedLegacySite, seedSite2570, seedSiteDocument } from '../services/siteSeedService.js';
 
 const DIR = path.join(ROOT, 'backend/database/migrations');
 
@@ -154,9 +154,14 @@ export function seedSiteContent() {
     const done = await seedLegacySite(conn, { force: true });
     await seedSiteDocument(conn);
     await seedHeroBanner(conn);
-    return done;
+    const y = await seedSite2570(conn);
+    return { done: done || y.done, skippedPages: y.skipped };
   });
 }
+
+const PAGE_LABELS = { home: 'หน้าแรก', course: 'หลักสูตรอบรม', steps: 'ขั้นตอนการสมัคร', network: 'เครือข่ายการจัดอบรม', footer: 'ท้ายเว็บ' };
+/** ข้อความถึงผู้ดูแล: หน้าที่ไม่ได้รับเนื้อหา 2570 เพราะ Admin แก้เองแล้ว ต้องแก้เองในหน้า Admin */
+export const skippedMessage = (keys) => `เนื้อหาปี 2570: ข้ามหน้าที่ Admin แก้เองแล้ว (${keys.map((k) => PAGE_LABELS[k] ?? k).join(', ')}) ถ้าต้องการเนื้อหาใหม่ ให้แก้ที่ Admin > เนื้อหาเว็บ`;
 
 export function seed() {
   return withLock(seedRoles);
@@ -175,4 +180,7 @@ async function seedRoles(conn) {
   await seedLegacySite(conn);
   await seedSiteDocument(conn);
   await seedHeroBanner(conn);
+  // ชื่อหน้าที่ข้ามเพราะ Admin แก้เอง ให้ db:migrate พิมพ์บอกผู้ดูแล
+  const y = await seedSite2570(conn);
+  return { skippedPages: y.skipped };
 }

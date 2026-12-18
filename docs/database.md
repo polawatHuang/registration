@@ -39,4 +39,9 @@ Migration อยู่ที่ `backend/database/migrations` รันด้ว
 - เนื้อหาตั้งต้นของระบบเดิม: `seed()` (หลัง migrate) ใส่ `site_pages` และ `site_assets` จาก `backend/database/seeds/project-website/` เฉพาะเมื่อ `brand_legacy = 1` และยังไม่มี setting `site_seeded` แล้วตั้ง `site_seeded = 1` หน้าที่มีอยู่แล้วไม่ทับ ชุดติดตั้งใหม่ไม่ได้รับ
 - เอกสารอบรมตั้งต้น: `seed()` และ `site:seed` ใส่ `training-document.pdf` ลง `site_documents` เมื่อมี `site_seeded` แต่ยังไม่มี setting `site_document_seeded` (ข้ามถ้ามีเอกสารอยู่แล้ว) แล้วตั้งธง Admin ลบไฟล์แล้วไม่ใส่ซ้ำ
 - ภาพแบนเนอร์ Online Plus++: `seed()` และ `site:seed` เพิ่ม `06-hero-online-plus.webp` เป็นภาพแรกของแบนเนอร์หน้าแรกเมื่อมี `site_seeded` แต่ยังไม่มี setting `site_banner_seeded` (ข้ามถ้ามีภาพครบ 6 หรือมีภาพนี้แล้ว) แล้วตั้งธง Admin เอาออกแล้วไม่ใส่ซ้ำ
+- เนื้อหาปี 2570: `seed()` และ `site:seed` อัปเดตเครื่องที่มี `site_seeded` แต่ยังไม่มี setting `site_2570_seeded` ครั้งเดียวในธุรกรรมเดียว แล้วตั้งธง (ติดตั้งครั้งแรกได้เนื้อหา 2570 จาก seed แรกและตั้งธงพร้อมกัน)
+  - หน้าที่ `updated_by` ว่าง (Admin ยังไม่เคยบันทึก): `course` `steps` แทนทั้งหน้า · `home` เติมหมวด `how` `schedule` และ `sessions.fee` · `network` แทนหมวด `posters` · `footer` เติม `coordinator` หน้าที่ `updated_by` ไม่ว่างไม่แตะ และ `db:migrate`/`site:seed` พิมพ์ชื่อหน้าที่ข้าม
+  - ภาพที่หน้าที่อัปเดตเคยใช้และไม่มีหน้าไหนใช้แล้วถูกลบจาก `site_assets`
+  - `contact_phone` `contact_email` ใส่จาก `seeds/project-website/contact.json` เฉพาะช่องที่ว่าง (ตอน seed แรกด้วย)
+  - `site_documents` แถวที่ `sha256` ตรงกับ `replaces` ใน `document.json` (เอกสารตั้งต้นฉบับเดิมที่ Admin ยังไม่เปลี่ยน) ถูกแทนเนื้อไฟล์ด้วย `training-document.pdf` ฉบับใหม่ คงชื่อและลำดับเดิม
 
