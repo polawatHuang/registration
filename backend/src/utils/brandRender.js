@@ -48,9 +48,11 @@ export const CONTENT_PAGES = [
 /** หน้าเนื้อหาที่มีหมวดแสดงอย่างน้อย 1 หมวด หน้าอื่นไม่อยู่ในเมนู sitemap และเปิดตรงได้ 404 */
 export const livePages = (brand, site) => CONTENT_PAGES.filter((p) => pageSections(brand, site, p.key) !== '');
 const siteMenu = (brand, site) => [{ path: '/', label: 'หน้าแรก', en: 'HOME' }, ...livePages(brand, site)];
+// จอกว้างมีคำอธิบายนำหน้า ปุ่มจึงเหลือคำว่า "ดาวน์โหลด" (ไม่ซ้ำข้อความ) จอแคบซ่อนคำอธิบาย ปุ่มแสดงข้อความเต็ม
 // แถบดาวน์โหลดแสดงเมื่อมีเอกสารอย่างน้อย 1 ไฟล์ ไม่มีไฟล์ไม่มีแถบ (และ /downloads.html เป็น 404)
 const dlBar = (site, current) => (site?.documents?.length && current !== '/downloads.html'
-  ? '<div class="dl-bar"><span class="dl-label" aria-hidden="true">ดาวน์โหลดเอกสารการอบรม</span><a class="dl-btn" href="/downloads.html"><i class="bi bi-download" aria-hidden="true"></i> ดาวน์โหลดเอกสารการอบรม</a></div>' : '');
+  ? '<div class="dl-bar"><span class="dl-label" aria-hidden="true">เอกสารประกอบการอบรมพร้อมให้ดาวน์โหลดแล้ว</span>'
+    + '<a class="dl-btn" href="/downloads.html" aria-label="ดาวน์โหลดเอกสารการอบรม"><i class="bi bi-download" aria-hidden="true"></i> ดาวน์โหลด<span class="dl-more"> เอกสารการอบรม</span></a></div>' : '');
 // โลโก้บนแถบเมนู: โลโก้ที่อัปโหลด > โลโก้หน่วยงานร่วมของระบบเดิม > ชื่อเว็บเป็นตัวอักษร
 // โลโก้หน่วยงานของมูลนิธิตามแบบของลูกค้า ใช้เมื่อยังไม่ได้อัปโหลดโลโก้ และเป็นระบบเดิมหรือเครื่องที่ใส่เนื้อหาของมูลนิธิแล้ว (site.foundation)
 // ลูกค้ารายอื่นไม่มีทั้งสองอย่าง จึงเห็นชื่อแบรนด์ของตัวเอง

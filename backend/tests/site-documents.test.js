@@ -46,7 +46,12 @@ describe('เอกสารดาวน์โหลด', () => {
     assert.equal(list[0].sizeBytes, 1500);
 
     const home = (await get('/')).text;
-    assert.match(home, /<div class="dl-bar">.*<a class="dl-btn" href="\/downloads\.html">/);
+    const bar = home.match(/<div class="dl-bar">[\s\S]*?<\/div>/)[0];
+    assert.match(bar, /<a class="dl-btn" href="\/downloads\.html" aria-label="ดาวน์โหลดเอกสารการอบรม">/);
+    // ข้อความในแถบไม่ซ้ำกัน: จอกว้างแสดงคำอธิบาย + ปุ่ม "ดาวน์โหลด" จอแคบซ่อนคำอธิบายแล้วปุ่มเป็นข้อความเต็ม
+    assert.equal((bar.match(/ดาวน์โหลดเอกสารการอบรม/g) ?? []).length, 1, 'ข้อความเต็มอยู่ที่ aria-label ที่เดียว');
+    assert.match(bar, /<span class="dl-label" aria-hidden="true">เอกสารประกอบการอบรมพร้อมให้ดาวน์โหลดแล้ว<\/span>/);
+    assert.match(bar, /<\/i> ดาวน์โหลด<span class="dl-more"> เอกสารการอบรม<\/span><\/a>/);
     const page = await get('/downloads.html');
     assert.equal(page.status, 200);
     assert.ok(page.text.indexOf('คู่มือผู้เข้าอบรม &#34;รุ่น 1&#34; &#60;b&#62;') < page.text.indexOf('ตารางอบรม'));

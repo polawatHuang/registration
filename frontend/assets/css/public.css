@@ -307,7 +307,7 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 .dl-label{display:none}
 .dl-btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 18px;border-radius:999px;background:#fff;color:var(--green-5);text-decoration:none;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .dl-btn i{font-size:1.1em}.dl-btn:hover{background:#f2fff6}
-@media (min-width:640px){.dl-label{display:inline}}
+@media (min-width:640px){.dl-label{display:inline}.dl-more{display:none}}
 .site-head{min-height:68px}
 .site-head::before{background:linear-gradient(180deg,var(--green-4),var(--green-3));backdrop-filter:none;border-bottom:0;box-shadow:0 8px 20px -10px rgba(13,92,48,.6)}
 .mini{color:#fff;font-style:normal;flex-shrink:0}
