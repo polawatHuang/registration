@@ -188,4 +188,40 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     await save(admin, 'steps', (c) => { c.sections.steps.items = []; return c; });
     assert.deepEqual(howTitles((await get('/')).text), GENERIC);
   });
+
+  test('หลักสูตร: จัดโดย ทำไมต้องอบรม จุดเด่นมีหัวข้อ การ์ดรูปแบบการอบรม โครงสร้าง และขั้นตอนเข้าเรียน', async () => {
+    const admin = await s.adminClient('admin');
+    const img = await upload(admin);
+    const r = await save(admin, 'course', (c) => {
+      const x = c.sections;
+      Object.assign(x.intro, { title: 'หลักสูตร', tagline: 'คำโปรย', org: 'จัดโดย มูลนิธิ <ก>' });
+      Object.assign(x.why, { title: 'ทำไมต้องอบรม', subtitle: 'ถูกต้องตามกฎหมาย', items: [{ title: 'บังคับใช้', text: 'ตามประกาศ' }, { title: 'ปลอดภัย', text: '' }] });
+      Object.assign(x.highlights, { title: 'จุดเด่น', items: [{ title: 'ครบจบ', text: 'เรียนครบ 13' }, { text: 'ข้อความอย่างเดียว' }] });
+      Object.assign(x.format, { title: 'รูปแบบการอบรม', image: null, text: '', cards: [{ title: 'รูปแบบที่ 1', text: 'ออนไลน์ 100%', image: { file: img, alt: 'ภาพรูปแบบที่ 1' } }, { title: 'รูปแบบที่ 2', text: '' }] });
+      Object.assign(x.structure, { title: 'โครงสร้าง', items: [{ title: '13 หลักสูตร', text: 'ครอบคลุม' }] });
+      Object.assign(x.access, { title: 'การเข้าถึง', text: 'เข้าเว็บ', stepsTitle: '5 ขั้นตอน', steps: [{ title: 'เข้าสู่ระบบ', text: 'อีเมล\nเลขบัตร 13 หลัก' }], images: [{ file: img, alt: 'หน้าจอ' }] });
+      return c;
+    });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const page = (await get('/course.html')).text;
+    assert.deepEqual(h2s(page).filter((k) => k !== 'topics'), ['intro', 'why', 'highlights', 'format', 'structure', 'access']);
+    assert.match(page, /<p class="lead pl">คำโปรย<\/p><p class="org">จัดโดย มูลนิธิ &#60;ก&#62;<\/p>/);
+    assert.match(page, /<p class="lead pl">ถูกต้องตามกฎหมาย<\/p><ul class="facts"><li><h3>บังคับใช้<\/h3><p class="pl">ตามประกาศ<\/p><\/li><li><h3>ปลอดภัย<\/h3><\/li><\/ul>/);
+    assert.match(page, /<ul class="ticks"><li><strong>ครบจบ<\/strong> <span class="pl">เรียนครบ 13<\/span><\/li><li class="pl">ข้อความอย่างเดียว<\/li><\/ul>/);
+    assert.match(page, /<ul class="format-cards"><li><img src="\/site\/[0-9a-f]{8}\.webp" width="1200" height="800" alt="ภาพรูปแบบที่ 1" loading="lazy"><div><h3>รูปแบบที่ 1<\/h3><p class="pl">ออนไลน์ 100%<\/p><\/div><\/li><li><div><h3>รูปแบบที่ 2<\/h3><\/div><\/li><\/ul>/);
+    assert.match(page, /<section class="block" id="structure"><h2>โครงสร้าง<\/h2><ul class="facts"><li><h3>13 หลักสูตร<\/h3>/);
+    assert.match(page, /<p class="pl">เข้าเว็บ<\/p><h3 class="sub">5 ขั้นตอน<\/h3><ol class="access-steps"><li><h3>เข้าสู่ระบบ<\/h3><p class="pl">อีเมล\nเลขบัตร 13 หลัก<\/p><\/li><\/ol><div class="gallery">/);
+
+    // ความยาวสูงสุดตรงกับหน้า Admin
+    const field = async (fn) => (await save(admin, 'course', (c) => { fn(c.sections); return c; })).body.meta?.errors?.[0]?.field;
+    assert.equal(await field((x) => { x.intro.org = 'ก'.repeat(201); }), 'content.sections.intro.org');
+    assert.equal(await field((x) => { x.why.subtitle = 'ก'.repeat(201); }), 'content.sections.why.subtitle');
+    assert.equal(await field((x) => { x.why.items = Array.from({ length: 7 }, () => ({ title: 'ก' })); }), 'content.sections.why.items');
+    assert.equal(await field((x) => { x.highlights.items = [{ title: 'ก'.repeat(121), text: 'ข' }]; }), 'content.sections.highlights.items.0.title');
+    assert.equal(await field((x) => { x.format.cards = Array.from({ length: 5 }, () => ({ title: 'ก' })); }), 'content.sections.format.cards');
+    assert.equal(await field((x) => { x.format.cards = [{ title: 'ก', text: 'ข'.repeat(601) }]; }), 'content.sections.format.cards.0.text');
+    assert.equal(await field((x) => { x.structure.items = [{ title: '' }]; }), 'content.sections.structure.items.0.title');
+    assert.equal(await field((x) => { x.access.steps = Array.from({ length: 11 }, () => ({ title: 'ก' })); }), 'content.sections.access.steps');
+    assert.equal(await field((x) => { x.access.stepsTitle = 'ก'.repeat(121); }), 'content.sections.access.stepsTitle');
+  });
 });

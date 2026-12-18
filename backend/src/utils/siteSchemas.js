@@ -17,6 +17,8 @@ const image = z.object({ file: z.string().regex(SITE_FILE, 'ภาพไม่�
 const optImage = image.nullable().default(null);
 // จำนวนบทของแต่ละหัวข้อ (ตารางของลูกค้านับเป็นบท ไม่ใช่ชั่วโมง) ชื่อช่องยังเป็น hours 0–99 ทศนิยม 1 ตำแหน่ง แถวรวมคำนวณเองตอนแสดง
 const hours = z.number({ error: 'กรอกเป็นตัวเลข' }).min(0, 'ต้องไม่ติดลบ').max(99, 'ไม่เกิน 99').refine((v) => Math.abs(v * 10 - Math.round(v * 10)) < 1e-9, 'ทศนิยมได้ 1 ตำแหน่ง').default(0);
+// รายการหัวข้อตัวหนา + คำอธิบาย ใช้ซ้ำหลายหมวดของหน้าหลักสูตร
+const fact = z.object({ title: required(120), text: t(600) }).strict();
 const section = (shape) => z.object({ visible: z.boolean().default(true), ...shape }).strict().prefault({});
 
 export const SITE_PAGES = {
@@ -42,12 +44,16 @@ export const SITE_PAGES = {
   course: z.object({
     seo: t(160),
     sections: z.object({
-      intro: section({ title: t(120), tagline: t(300), text: t(2000) }),
-      highlights: section({ title: t(120), items: list(z.object({ text: required(600) }).strict(), 10, 'จุดเด่น') }),
+      intro: section({ title: t(120), tagline: t(300), org: t(200), text: t(2000) }),
+      why: section({ title: t(120), subtitle: t(200), items: list(fact, 6, 'รายการ') }),
+      // หัวข้อจุดเด่นไม่บังคับ: จุดเด่นที่บันทึกก่อนมีช่องนี้มีแค่ข้อความ ยังแสดงได้
+      highlights: section({ title: t(120), items: list(z.object({ title: t(120), text: required(600) }).strict(), 10, 'จุดเด่น') }),
       goal: section({ title: t(120), text: t(2000), motto: t(200) }),
-      format: section({ title: t(120), image: optImage, text: t(2000) }),
+      // ภาพ/ข้อความเดิมของหมวดยังเก็บไว้ (เนื้อหาเก่าใช้อยู่) การ์ดคือรูปแบบการอบรมแต่ละแบบ
+      format: section({ title: t(120), image: optImage, text: t(2000), cards: list(z.object({ title: required(120), text: t(600), image: optImage }).strict(), 4, 'การ์ด') }),
+      structure: section({ title: t(120), items: list(fact, 6, 'รายการ') }),
       topics: section({ title: t(120), image: optImage, rows: list(z.object({ topic: required(200), speaker: t(200), hours }).strict(), 30, 'แถว') }),
-      access: section({ title: t(120), text: t(2000), images: list(image, 4, 'ภาพ') }),
+      access: section({ title: t(120), text: t(2000), stepsTitle: t(120), steps: list(fact, 10, 'ขั้นตอน'), images: list(image, 4, 'ภาพ') }),
     }).strict().prefault({}),
   }).strict(),
   steps: z.object({

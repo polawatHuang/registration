@@ -45,7 +45,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
 
     assert.equal(await setting('site_seeded'), '1');
     assert.equal(await setting('contact_line_url'), 'https://lin.ee/ynr6r8G');
-    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 18);
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 17);
     const p = await pages();
     assert.deepEqual(Object.keys(p).sort(), ['about', 'course', 'footer', 'home', 'network', 'steps']);
     const h = p.home.sections;
@@ -56,9 +56,20 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(h.path.cards.length, 3);
     assert.equal(h.sessions.fee, '', 'ค่าอบรมรอลูกค้ายืนยัน');
     assert.equal(p.about.sections.mission.items.length, 5);
-    assert.equal(p.course.sections.highlights.items.length, 5);
-    assert.equal(p.course.sections.topics.rows.length, 14, 'กล่าวเปิด + 13 หัวข้อ');
-    assert.equal(p.course.sections.access.images.length, 2);
+    const c = p.course.sections;
+    assert.match(c.intro.org, /^จัดโดย /);
+    assert.equal(c.why.items.length, 2);
+    assert.deepEqual(c.highlights.items.map((x) => x.title), ['ครบจบในที่เดียว', 'เนื้อหาเชื่อถือได้', 'มีอาจารย์เป็นพี่เลี้ยง', 'ยืดหยุ่นสูงสุด']);
+    assert.equal(c.format.cards.length, 2);
+    assert.ok(c.format.cards.every((x) => x.image), 'การ์ดรูปแบบมีภาพ');
+    assert.equal(c.format.image, null, 'ภาพรูปแบบเดิมเอาออก');
+    assert.equal(c.structure.items.length, 2);
+    assert.equal(c.topics.rows.length, 14, 'บทนำ + 13 หัวข้อ');
+    assert.equal(c.topics.rows[0].topic, 'บทนำ: แนะนำหลักสูตร');
+    assert.match(c.topics.rows[9].topic, /พ\.ศ\. 2535/);
+    assert.equal(c.topics.image, null, 'ไม่ใช้ภาพตาราง');
+    assert.equal(c.access.steps.length, 5);
+    assert.equal(c.access.images.length, 1);
     assert.deepEqual(p.steps.sections.steps.items.map((x) => x.title), ['กรอกแบบฟอร์ม', 'แนบเอกสาร', 'ติดตามสถานะ', 'เข้าอบรม', 'ติวและเสริมความรู้', 'สอบวัดผลและรับใบประกาศฯ']);
     assert.match(p.steps.sections.steps.items[3].note, /Pre-test 50 ข้อ/);
     assert.equal(p.steps.sections.steps.items.filter((x) => x.note).length, 1);
@@ -70,7 +81,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
 
     // ทุกภาพที่อ้างในเนื้อหามีอยู่จริงและเปิดได้
     const files = [...JSON.stringify(p).matchAll(/"file":"([0-9a-f]{8}\.webp)"/g)].map((m) => m[1]);
-    assert.equal(new Set(files).size, 18);
+    assert.equal(new Set(files).size, 17);
     for (const f of new Set(files)) assert.equal((await fetch(`${s.base}/site/${f}`)).status, 200, f);
 
     const home = (await get('/')).text;
@@ -82,7 +93,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     for (const x of PAGES) assert.equal((await get(x)).status, 200, x);
     const course = (await get('/course.html')).text;
     assert.match(course, /<th scope="col">จำนวนบท<\/th>/);
-    assert.match(course, /<tfoot><tr><th scope="row" colspan="2">รวม<\/th><td class="num">44<\/td>/);
+    assert.match(course, /<tfoot><tr><th scope="row" colspan="2">รวม<\/th><td class="num">43<\/td>/);
     assert.doesNotMatch((await get('/network.html')).text, /ตารางรุ่นการอบรม/, 'โปสเตอร์ซ่อนอยู่');
 
     // เอกสารอบรมตั้งต้น: แถบดาวน์โหลดขึ้นทันที โหลดได้เป็น PDF
@@ -162,7 +173,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     const { forgetSite } = await import('../src/services/siteService.js');
     assert.equal(await seedSiteContent(), true);
     forgetSite();
-    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 18);
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 17);
     assert.deepEqual(menu((await get('/')).text), ['/', ...PAGES]);
     const head = (await get('/')).text.match(/<header class="site-head"[\s\S]*?<\/header>/)[0];
     assert.match(head, /<span class="org-logos">.*logo-coop\.webp.*logo-doa\.webp/, 'เครื่องของมูลนิธิที่ brand_legacy เป็น 0 ก็เห็นโลโก้หน่วยงานบนแถบเมนู');

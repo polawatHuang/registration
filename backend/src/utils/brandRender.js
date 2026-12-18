@@ -162,6 +162,8 @@ const topicsTable = (title, rows) => (rows.length
   : '');
 // หมายเหตุเป็นแถบเหลืองแยกจากคำอธิบาย เพื่อให้เงื่อนไขที่ต้องทำ (เช่น Pre-test) เด่นกว่าข้อความทั่วไป
 const stepBody = (i) => `<h3>${html(i.title)}</h3>${P(i.text)}${P(i.note, 'note pl')}`;
+// หัวข้อตัวหนา + คำอธิบาย (ทำไมต้องอบรม โครงสร้างหลักสูตร) เป็นตัวอักษรทั้งหมด Google และโปรแกรมอ่านหน้าจออ่านได้
+const facts = (items) => (items.length ? `<ul class="facts">${items.map((x) => `<li><h3>${html(x.title)}</h3>${P(x.text)}</li>`).join('')}</ul>` : '');
 const titled = (items) => (items.length ? `<ol class="items">${items.map((x) => `<li><h3>${html(x.title)}</h3>${P(x.text)}</li>`).join('')}</ol>` : '');
 // แต่ละหมวด: [หัวข้อ h2, เนื้อหา] เนื้อหาว่าง = ไม่แสดงหมวด
 const SECTIONS = {
@@ -172,12 +174,15 @@ const SECTIONS = {
     goal: (x) => [x.title, P(x.text)],
   },
   course: {
-    intro: (x) => [x.title, P(x.tagline, 'lead pl') + P(x.text)],
-    highlights: (x) => [x.title, x.items.length ? `<ul class="ticks">${x.items.map((i) => `<li class="pl">${html(i.text)}</li>`).join('')}</ul>` : ''],
+    intro: (x) => [x.title, P(x.tagline, 'lead pl') + P(x.org, 'org') + P(x.text)],
+    why: (x) => [x.title, P(x.subtitle, 'lead pl') + facts(x.items)],
+    highlights: (x) => [x.title, x.items.length ? `<ul class="ticks">${x.items.map((i) => (i.title ? `<li><strong>${html(i.title)}</strong> <span class="pl">${html(i.text)}</span></li>` : `<li class="pl">${html(i.text)}</li>`)).join('')}</ul>` : ''],
     goal: (x) => [x.title, P(x.text) + P(x.motto, 'motto')],
-    format: (x, site) => [x.title, figure(site, x.image) + P(x.text)],
+    format: (x, site) => [x.title, figure(site, x.image) + P(x.text)
+      + (x.cards.length ? `<ul class="format-cards">${x.cards.map((c) => `<li>${siteImg(site, c.image, '', ' loading="lazy"')}<div><h3>${html(c.title)}</h3>${P(c.text)}</div></li>`).join('')}</ul>` : '')],
+    structure: (x) => [x.title, facts(x.items)],
     topics: (x, site) => [x.title, topicsTable(x.title, x.rows) + figure(site, x.image)],
-    access: (x, site) => [x.title, P(x.text) + gallery(site, x.images)],
+    access: (x, site) => [x.title, P(x.text) + (x.steps.length ? `${x.stepsTitle ? `<h3 class="sub">${html(x.stepsTitle)}</h3>` : ''}<ol class="access-steps">${x.steps.map((i) => `<li><h3>${html(i.title)}</h3>${P(i.text)}</li>`).join('')}</ol>` : '') + gallery(site, x.images)],
   },
   steps: {
     steps: (x, site) => [x.title, figure(site, x.image) + (x.items.length ? `<ol class="steps">${x.items.map((i, n) => `<li><b aria-hidden="true">${n + 1}</b><div>${stepBody(i)}</div></li>`).join('')}</ol>` : '')],

@@ -504,3 +504,15 @@ body.public:has(.has-banner)::before{content:none}
 .steps .note,.how .note{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#fff3b0;border-left:4px solid #f5c400;color:#4a3b00;font-weight:600;font-size:.94rem}
 .how-sub{margin:-8px 0 14px;color:var(--muted);font-size:.92rem;letter-spacing:.02em}
 .how li>div{min-width:0}
+/* หน้าหลักสูตรอบรม 2570: หัวข้อตัวหนา + คำอธิบาย การ์ดรูปแบบการอบรม และขั้นตอนเข้าเรียน */
+.block .org{margin:6px 0 0;padding:8px 14px;border-radius:12px;background:var(--lilac);color:var(--purple-deep);font-weight:600}
+.facts{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}.facts li{padding:14px 16px 14px 18px;border-radius:16px;background:var(--lilac);border-left:4px solid var(--purple)}
+.facts h3,.format-cards h3,.access-steps h3{font-size:1.02rem;margin:0 0 4px;color:var(--purple-deep)}.facts p,.format-cards p,.access-steps p{margin:0}
+.ticks strong{color:var(--purple-deep)}
+.format-cards{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:16px}.format-cards li{border-radius:18px;overflow:hidden;background:#fff;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;min-width:0}
+.format-cards img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}.format-cards li>div{padding:14px 16px 16px}
+@media (min-width:820px){.format-cards{grid-template-columns:repeat(2,1fr)}.facts{grid-template-columns:repeat(2,1fr)}}
+.block h3.sub{margin:16px 0 8px;font-size:1.05rem;color:var(--purple-deep)}
+.access-steps{list-style:none;counter-reset:acc;margin:0 0 14px;padding:0;display:grid;gap:10px}.access-steps li{counter-increment:acc;position:relative;padding:12px 14px 12px 56px;border-radius:14px;background:var(--lilac);min-width:0}
+.access-steps li::before{content:counter(acc);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--purple);color:#fff;font-weight:700}
+@media (max-width:519px){.topics th,.topics td{padding:8px 9px}.topics thead th:last-child{font-size:.82rem;white-space:normal}}

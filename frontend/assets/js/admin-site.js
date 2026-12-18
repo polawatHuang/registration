@@ -23,13 +23,17 @@ const PAGES = {
     { key: 'goal', label: 'เป้าหมาย', fields: [TITLE, TEXT] },
   ] },
   course: { label: 'หลักสูตรอบรม', view: '/course.html', seo: true, sections: [
-    { key: 'intro', label: 'แนะนำหลักสูตร', fields: [TITLE, ['tagline', 'คำโปรย', 300, '', { area: true }], TEXT] },
-    { key: 'highlights', label: 'จุดเด่น', fields: [TITLE], list: { key: 'items', label: 'จุดเด่น', max: 10, fields: [['text', 'ข้อความ', 600, '', { area: true }]] } },
+    { key: 'intro', label: 'แนะนำหลักสูตร', fields: [TITLE, ['tagline', 'คำโปรย', 300, '', { area: true }], ['org', 'จัดโดย', 200, 'เช่น "จัดโดย …" แสดงใต้คำโปรย'], TEXT] },
+    { key: 'why', label: 'ทำไมต้องอบรม', fields: [TITLE, ['subtitle', 'หัวรอง', 200, '']], list: { key: 'items', label: 'เหตุผล', max: 6, fields: [['title', 'หัวข้อ', 120, 'แสดงตัวหนา'], ['text', 'คำอธิบาย', 600, 'ขึ้นบรรทัดใหม่ได้', { area: true }]] } },
+    { key: 'highlights', label: 'จุดเด่น', fields: [TITLE], list: { key: 'items', label: 'จุดเด่น', max: 10, fields: [['title', 'หัวข้อ', 120, 'ไม่บังคับ แสดงตัวหนานำหน้าข้อความ'], ['text', 'ข้อความ', 600, '', { area: true }]] } },
     { key: 'goal', label: 'เป้าหมาย', fields: [TITLE, TEXT, ['motto', 'คำขวัญ', 200, '']] },
-    { key: 'format', label: 'รูปแบบการอบรม', fields: [TITLE, ['image', 'ภาพประกอบ', 0, 'ไม่บังคับ', { image: 'figure' }], TEXT] },
+    { key: 'format', label: 'รูปแบบการอบรม', fields: [TITLE, ['image', 'ภาพประกอบรวม', 0, 'ไม่บังคับ แสดงเหนือการ์ด', { image: 'figure' }], TEXT],
+      list: { key: 'cards', label: 'การ์ดรูปแบบ', max: 4, hint: 'จอกว้างเรียงคู่ จอแคบเรียงลง', fields: [['image', 'ภาพ', 0, 'ไม่บังคับ', { image: 'figure' }], ['title', 'หัวข้อ', 120, ''], ['text', 'คำอธิบาย', 600, '', { area: true }]] } },
+    { key: 'structure', label: 'โครงสร้างเนื้อหา', fields: [TITLE], list: { key: 'items', label: 'รายการ', max: 6, fields: [['title', 'หัวข้อ', 120, 'แสดงตัวหนา'], ['text', 'คำอธิบาย', 600, 'ขึ้นบรรทัดใหม่ได้', { area: true }]] } },
     { key: 'topics', label: 'เนื้อหาหลักสูตร', fields: [['title', 'หัวข้อ (ใช้เป็นชื่อตารางด้วย)', 120, ''], ['image', 'ภาพประกอบ', 0, 'ไม่บังคับ ตารางด้านล่างเป็นข้อมูลหลักที่ Google และโปรแกรมอ่านหน้าจออ่านได้', { image: 'figure' }]],
       list: { key: 'rows', label: 'แถว', max: 30, hint: 'แถวรวมจำนวนบทคำนวณให้อัตโนมัติ', fields: [['topic', 'หัวข้ออบรม', 200, ''], ['speaker', 'ผู้บรรยาย', 200, ''], ['hours', 'จำนวนบท', 99, '0–99 ทศนิยม 1 ตำแหน่ง', { number: true }]] } },
-    { key: 'access', label: 'การเข้าถึงหลักสูตร', fields: [TITLE, TEXT], list: { key: 'images', label: 'ภาพ', max: 4, image: 'figure' } },
+    { key: 'access', label: 'การเข้าถึงหลักสูตร', fields: [TITLE, TEXT, ['stepsTitle', 'หัวข้อขั้นตอน', 120, 'แสดงเหนือรายการขั้นตอนเข้าเรียน']],
+      list: { key: 'steps', label: 'ขั้นตอนเข้าเรียน', max: 10, fields: [['title', 'หัวข้อ', 120, 'แสดงตัวหนา'], ['text', 'คำอธิบาย', 600, 'ขึ้นบรรทัดใหม่ได้', { area: true }]] }, lists: [{ key: 'images', label: 'ภาพ', max: 4, image: 'figure' }] },
   ] },
   steps: { label: 'ขั้นตอนการสมัคร', view: '/steps.html', seo: true, sections: [
     { key: 'steps', label: 'ขั้นตอน', fields: [TITLE, ['image', 'ภาพรวม (อินโฟกราฟิก)', 0, 'ไม่บังคับ', { image: 'figure' }]], list: { key: 'items', label: 'ขั้นตอน', max: 15, fields: [['title', 'หัวข้อ', 120, ''], ['text', 'คำอธิบาย', 600, 'ขึ้นบรรทัดใหม่ได้', { area: true }], ['note', 'หมายเหตุ', 300, 'ไม่บังคับ แสดงเป็นแถบเหลืองใต้คำอธิบาย', { area: true }]] } },
@@ -182,7 +186,8 @@ function sectionView(sec, data, errs) {
   return h('section', { class: 'box', style: { 'margin-top': '16px' } },
     h('div', { class: 'bar-actions', style: { 'justify-content': 'space-between', 'margin-bottom': '10px' } }, h('h2', {}, sec.label), h('label', { class: 'chk' }, show, 'แสดงหมวดนี้')),
     h('div', { class: 'fgrid' }, sec.fields.map((f) => input(s, f, `sections.${sec.key}.${f[0]}`, errs))),
-    ...(sec.list ? listView(s[sec.list.key], sec.list, `sections.${sec.key}.${sec.list.key}`, errs) : []));
+    // หมวดหนึ่งมีได้หลายรายการ (เช่น การเข้าถึงหลักสูตร: ขั้นตอน + ภาพ) list คือรายการแรก lists คือรายการเพิ่ม
+    ...[sec.list, ...(sec.lists ?? [])].filter(Boolean).flatMap((l) => listView(s[l.key], l, `sections.${sec.key}.${l.key}`, errs)));
 }
 
 function view(d) {
