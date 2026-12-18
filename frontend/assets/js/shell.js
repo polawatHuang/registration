@@ -45,6 +45,12 @@ export async function initShell() {
     site?.contact_phone && h('a', { href: `tel:${site.contact_phone.replace(/[^\d+]/g, '')}` }, icon('telephone-fill'), ` ${site.contact_phone}`),
     site?.contact_email && h('a', { href: `mailto:${site.contact_email}` }, icon('envelope-fill'), ` ${site.contact_email}`),
     site?.contact_line_url && h('a', { href: site.contact_line_url, rel: 'noopener', target: '_blank' }, icon('line'), ' LINE ติดต่อเจ้าหน้าที่')].filter(Boolean));
+  // กล่องสอบถามในหน้าหลักสูตร ใช้โทรศัพท์/อีเมลชุดเดียวกับท้ายเว็บ ไม่มีผู้ประสานงานและไม่มีช่องทางติดต่อ = ไม่แสดงกล่อง
+  const ask = [
+    site?.contact_phone && h('a', { href: `tel:${site.contact_phone.replace(/[^\d+]/g, '')}` }, icon('telephone-fill'), ` โทร. ${site.contact_phone}`),
+    site?.contact_email && h('a', { href: `mailto:${site.contact_email}` }, icon('envelope-fill'), ` ${site.contact_email}`)].filter(Boolean);
+  $('#askContact')?.append(...ask);
+  if (ask.length && $('#askBox')) $('#askBox').hidden = false;
   $('#copyLine')?.replaceChildren(`© ${year} ${brandOrg() || site?.copyrightOwner || brandName()} สงวนลิขสิทธิ์ตามพระราชบัญญัติลิขสิทธิ์ พ.ศ. 2537`);
   if (site?.poweredBy) ($('#foot .foot-bottom') ?? $('#foot'))?.append(h('p', { class: 'copy-line powered' }, site.poweredBy.url ? h('a', { href: site.poweredBy.url, rel: 'noopener', target: '_blank' }, site.poweredBy.text) : site.poweredBy.text));
   return { session, site };

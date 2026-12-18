@@ -69,6 +69,18 @@ const footOrg = (site) => {
   if (!f?.visible || !(f.org || f.address)) return '';
   return `<div class="foot-org">${f.org ? `<b>${html(f.org)}</b>` : ''}${f.address ? `<p class="pl"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span>${html(f.address)}</span></p>` : ''}</div>`;
 };
+// ผู้ประสานงานมาจากหมวดท้ายเว็บ (แก้ที่เดียว) ใช้ทั้งท้ายเว็บและกล่องสอบถามในหน้าหลักสูตร
+const footerOf = (site) => { const f = site?.pages?.footer?.sections.footer; return f?.visible ? f : null; };
+const footCoord = (site) => { const c = footerOf(site)?.coordinator; return c ? `<p class="foot-coord"><i class="bi bi-person-fill" aria-hidden="true"></i> ผู้ประสานงาน: ${html(c)}</p>` : ''; };
+/**
+ * กล่อง "สอบถามข้อมูลเพิ่มเติม" ท้ายหน้าหลักสูตร: ผู้ประสานงานเรนเดอร์จากเซิร์ฟเวอร์ ส่วนโทรศัพท์/อีเมลมาจากหน้าตั้งค่า shell.js เติมให้
+ * (ไม่เก็บในแคชหน้า เปลี่ยนเบอร์แล้วเห็นทันที) ไม่มีผู้ประสานงานกล่องซ่อนไว้ก่อน shell.js เปิดเมื่อมีช่องทางติดต่อ จึงไม่มีกล่องเปล่า
+ */
+const askBox = (site) => {
+  const f = footerOf(site);
+  const who = f?.coordinator ? `<p class="ask-who"><b>${html(f.coordinator)}</b>${f.org ? ` (${html(f.org)})` : ''}</p>` : '';
+  return `<aside class="ask-box" id="askBox" aria-labelledby="askTitle"${who ? '' : ' hidden'}><h2 id="askTitle"><i class="bi bi-chat-dots-fill" aria-hidden="true"></i> สอบถามข้อมูลเพิ่มเติม</h2>${who}<p class="ask-contact" id="askContact"></p></aside>`;
+};
 const footCol = (title, links) => `<nav class="foot-col" aria-label="${title}"><h2>${title}</h2>${links}</nav>`;
 // ท้ายเว็บแบ่งคอลัมน์: หน่วยงาน · เมนูเว็บ · สำหรับผู้สมัคร · ติดต่อ แถวล่างเป็นข้อกฎหมายและลิขสิทธิ์ จอเล็กเรียงลงมา
 const siteFooter = (brand, site) => '<footer class="foot" id="foot"><div class="foot-in">'
@@ -76,7 +88,7 @@ const siteFooter = (brand, site) => '<footer class="foot" id="foot"><div class="
   + footCol('เมนู', siteMenu(brand, site).map((m) => `<a href="${m.path}">${html(m.label)}</a>`).join(''))
   + footCol('สำหรับผู้สมัคร', '<a href="/apply.html">สมัครอบรม</a><a href="/tracking.html">ติดตามสถานะ</a><a href="/me.html">พื้นที่ของฉัน</a>'
     + (site?.documents?.length ? '<a href="/downloads.html">ดาวน์โหลดเอกสาร</a>' : ''))
-  + '<div class="foot-col foot-contact"><h2>ติดต่อเรา</h2><nav aria-label="ติดต่อ" id="footContact"></nav>'
+  + `<div class="foot-col foot-contact"><h2>ติดต่อเรา</h2>${footCoord(site)}<nav aria-label="ติดต่อ" id="footContact"></nav>`
   + '<a class="foot-cta" href="/apply.html"><i class="bi bi-pencil-square" aria-hidden="true"></i> สมัครเข้ารับการอบรม<i class="bi bi-chevron-right" aria-hidden="true"></i></a></div>'
   + '</div><div class="foot-bottom"><nav aria-label="ข้อกฎหมาย"><a href="/privacy.html">ประกาศความเป็นส่วนตัว</a><a href="/policy.html">เงื่อนไขการใช้งานและนโยบายเว็บไซต์</a><a href="/policy.html#cookies">คุกกี้</a><a href="/policy.html#copyright">ลิขสิทธิ์</a></nav>'
   + '<p class="copy-line" id="copyLine"></p></div></footer>';
@@ -249,6 +261,7 @@ export function renderBrand(text, type, brand, appUrl, { path = '', site } = {})
     if (scope === 'html' && type === 'html' && key === 'siteFooter') return siteFooter(brand, site);
     if (scope === 'html' && type === 'html' && key === 'homeHero') return homeHero(brand, pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'homePath') return homePath(pageOf(site, path), site);
+    if (scope === 'html' && type === 'html' && key === 'askBox') return askBox(site);
     if (scope === 'html' && type === 'html' && key === 'homeSchedule') return homeSchedule(pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'homeHow') return homeHow(pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'homeSessions') return homeSessions(pageOf(site, path));

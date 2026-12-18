@@ -241,4 +241,30 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     assert.equal(sched((await get('/')).text), undefined, 'ซ่อนได้');
     assert.equal((await save(admin, 'home', (c) => { c.sections.schedule.title = 'ก'.repeat(121); return c; })).body.meta?.errors?.[0]?.field, 'content.sections.schedule.title');
   });
+
+  test('ผู้ประสานงานท้ายเว็บ และกล่องสอบถามข้อมูลท้ายหน้าหลักสูตร', async () => {
+    const admin = await s.adminClient('admin');
+    const box = (html) => html.match(/<aside class="ask-box"[\s\S]*?<\/aside>/)?.[0];
+    // ไม่มีผู้ประสานงาน: กล่องซ่อนไว้ก่อน shell.js เปิดเมื่อมีโทรศัพท์/อีเมล
+    await save(admin, 'footer', (c) => { Object.assign(c.sections.footer, { org: 'มูลนิธิ ก', coordinator: '' }); return c; });
+    let course = (await get('/course.html')).text;
+    assert.match(box(course), /^<aside class="ask-box" id="askBox" aria-labelledby="askTitle" hidden>/);
+    assert.doesNotMatch((await get('/')).text, /foot-coord/);
+
+    const r = await save(admin, 'footer', (c) => { c.sections.footer.coordinator = 'คุณ ข <ค>'; return c; });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    course = (await get('/course.html')).text;
+    assert.equal(box(course), '<aside class="ask-box" id="askBox" aria-labelledby="askTitle"><h2 id="askTitle"><i class="bi bi-chat-dots-fill" aria-hidden="true"></i> สอบถามข้อมูลเพิ่มเติม</h2>'
+      + '<p class="ask-who"><b>คุณ ข &#60;ค&#62;</b> (มูลนิธิ ก)</p><p class="ask-contact" id="askContact"></p></aside>');
+    assert.ok(course.indexOf('id="askBox"') < course.indexOf('class="cta"'), 'อยู่ท้ายเนื้อหา ก่อนปุ่มสมัคร');
+    for (const p of ['/', '/course.html', '/tracking.html']) assert.match((await get(p)).text, /<p class="foot-coord"><i class="bi bi-person-fill" aria-hidden="true"><\/i> ผู้ประสานงาน: คุณ ข &#60;ค&#62;<\/p><nav aria-label="ติดต่อ" id="footContact">/, p);
+    assert.doesNotMatch((await get('/steps.html')).text, /askBox/, 'กล่องอยู่หน้าหลักสูตรเท่านั้น');
+
+    // ซ่อนหมวดท้ายเว็บ: ไม่มีผู้ประสานงาน
+    await save(admin, 'footer', (c) => { c.sections.footer.visible = false; return c; });
+    assert.doesNotMatch((await get('/')).text, /foot-coord/);
+    assert.match(box((await get('/course.html')).text), /hidden>/);
+    await save(admin, 'footer', (c) => { c.sections.footer.visible = true; return c; });
+    assert.equal((await save(admin, 'footer', (c) => { c.sections.footer.coordinator = 'ก'.repeat(121); return c; })).body.meta?.errors?.[0]?.field, 'content.sections.footer.coordinator');
+  });
 });

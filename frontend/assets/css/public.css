@@ -520,3 +520,9 @@ body.public:has(.has-banner)::before{content:none}
 .schedule{margin:34px 0 0;text-align:center}.schedule h2{font-size:clamp(1.25rem,5vw,1.7rem);color:var(--purple-deep);margin:0 0 14px}
 .schedule .poster{display:block;max-width:760px;margin:0 auto;border-radius:20px;overflow:hidden;box-shadow:var(--shadow-sm);background:#fff}
 .schedule .poster img{display:block;width:100%;height:auto}
+/* กล่องสอบถามท้ายหน้าหลักสูตร: ช่องทางติดต่อของผู้ประสานงาน ให้ผู้สมัครถามก่อนตัดสินใจได้ทันที */
+.ask-box{margin:18px 0;padding:20px 18px;border-radius:22px;background:linear-gradient(135deg,#fff8e1,#fff);border:1px solid #f6d77a;box-shadow:var(--shadow-sm)}
+.ask-box h2{margin:0 0 8px;font-size:1.15rem;color:var(--purple-deep)}.ask-box h2 i{color:#f5821f}
+.ask-box .ask-who{margin:0 0 8px}.ask-contact{margin:0;display:flex;flex-wrap:wrap;gap:8px 18px}
+.ask-contact a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;background:#fff;border:1px solid var(--lilac-4,#ddd);color:var(--purple-deep);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.foot-coord{margin:0 0 10px;display:flex;align-items:center;gap:10px;font-weight:600;line-height:1.4}.foot-coord i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.12);color:#ffd23a;font-size:1rem}

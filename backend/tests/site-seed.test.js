@@ -79,6 +79,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(p.network.sections.posters.visible, true);
     assert.deepEqual(p.network.sections.posters.images, [h.schedule.image], 'หน้าเครือข่ายใช้โปสเตอร์ 2570 ภาพเดียวกับหน้าแรก');
     assert.ok(p.footer.sections.footer.org);
+    assert.equal(p.footer.sections.footer.coordinator, 'คุณพงศ์ภัทร ศิริกุลปิยรัตน์');
 
     // ทุกภาพที่อ้างในเนื้อหามีอยู่จริงและเปิดได้
     const files = [...JSON.stringify(p).matchAll(/"file":"([0-9a-f]{8}\.webp)"/g)].map((m) => m[1]);
@@ -93,6 +94,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.match(home, /หัวข้อที่ Admin เคยตั้ง/);
     for (const x of PAGES) assert.equal((await get(x)).status, 200, x);
     const course = (await get('/course.html')).text;
+    assert.match(course, /<p class="ask-who"><b>คุณพงศ์ภัทร ศิริกุลปิยรัตน์<\/b> \(มูลนิธิคลังสมองสหกรณ์ไทย\)<\/p>/);
     assert.match(course, /<th scope="col">จำนวนบท<\/th>/);
     assert.match(course, /<tfoot><tr><th scope="row" colspan="2">รวม<\/th><td class="num">43<\/td>/);
     assert.match((await get('/network.html')).text, /<section class="block" id="posters"><h2>กำหนดการอบรม ประจำปี 2570<\/h2>/);

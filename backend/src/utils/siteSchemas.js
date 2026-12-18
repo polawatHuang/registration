@@ -76,7 +76,7 @@ export const SITE_PAGES = {
     }).strict().prefault({}),
   }).strict(),
   footer: z.object({
-    sections: z.object({ footer: section({ org: t(200), address: t(600) }) }).strict().prefault({}),
+    sections: z.object({ footer: section({ org: t(200), address: t(600), coordinator: t(120) }) }).strict().prefault({}),
   }).strict(),
 };
 
