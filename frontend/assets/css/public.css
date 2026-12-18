@@ -546,14 +546,5 @@ body.public:has(.has-banner)::before{content:none}
   .page-cover::before{background:linear-gradient(0deg,rgba(14,40,10,.82) 0%,rgba(14,40,10,.35) 48%,rgba(14,40,10,0) 75%)}
   .page-cover-body{align-items:flex-end;padding-bottom:22px}
 }
-/* เมนูซ้อนบนภาพปก (site-menu.js ใส่ has-cover และ --top-h): ภาพเลื่อนขึ้นใต้แถบดาวน์โหลดและเมนู สูงขึ้นเท่าแถบ
-   พื้นที่ใต้แถบจึงสูงเท่าเดิม เงาเข้มด้านบนให้ตัวอักษรเมนูอ่านชัด เมนูกลับสีทึบเมื่อเลื่อนพ้นภาพหรือเปิดเมนูมือถือ */
-body.has-cover .dl-bar{position:relative;z-index:41;background:transparent}
-body.has-cover .site-head::before{transition:background .25s,box-shadow .25s}
-body.has-cover .site-head:not(.solid):not(.open)::before{background:transparent;box-shadow:none}
-body.has-cover .page-cover{margin-top:calc(-1 * var(--top-h,0px));height:calc(clamp(230px,32vw,440px) + var(--top-h,0px))}
-body.has-cover .page-cover-body{padding-top:var(--top-h,0px)}
-body.has-cover .page-cover::after{content:"";position:absolute;inset:0 0 auto;z-index:-1;height:calc(var(--top-h,0px) + 60px);background:linear-gradient(180deg,rgba(8,30,6,.62),rgba(8,30,6,0))}
-@media (max-width:640px){body.has-cover .page-cover{height:calc(240px + var(--top-h,0px))}}
 /* มีภาพปกแล้ว เนื้อหาเริ่มห่างจากภาพเล็กน้อย (หัวข้อหน้าไม่อยู่ใน main) */
 .page-cover+.sheet{padding-top:8px}

@@ -10,18 +10,3 @@ if (btn && !btn.dataset.ready) {
   // กว้างขึ้นจนเมนูแสดงเต็ม ต้องไม่ค้างสถานะเปิดไว้
   matchMedia('(min-width: 1100px)').addEventListener('change', (m) => { if (m.matches) set(false); });
 }
-
-// หน้าที่มีภาพปก: แถบดาวน์โหลดและเมนูซ้อนโปร่งบนภาพ ความสูงแถบต่างกันตามโลโก้และขอบจอมือถือ จึงวัดจริงใส่ --top-h
-// ให้ภาพเลื่อนขึ้นไปใต้แถบพอดี เลื่อนพ้นภาพแล้วเมนูกลับเป็นสีทึบให้อ่านออกบนเนื้อหา (ไม่มีสคริปต์ = เรียงต่อกันแบบเดิม)
-const cover = document.querySelector('.page-cover');
-if (head && cover && !document.body.classList.contains('has-cover')) {
-  const bar = document.querySelector('.dl-bar');
-  const measure = () => document.body.style.setProperty('--top-h', `${(bar?.offsetHeight ?? 0) + head.offsetHeight}px`);
-  const ro = new ResizeObserver(measure);
-  [head, bar].filter(Boolean).forEach((el) => ro.observe(el));
-  measure();
-  document.body.classList.add('has-cover');
-  const solid = () => head.classList.toggle('solid', cover.getBoundingClientRect().bottom <= head.offsetHeight);
-  addEventListener('scroll', solid, { passive: true });
-  solid();
-}
