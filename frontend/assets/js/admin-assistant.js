@@ -43,6 +43,14 @@ export async function mountAssistant(page, permissions = []) {
     h('header', {}, icon('stars'), h('strong', {}, 'ผู้ช่วย Admin', left), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'ปิด', onclick: () => hide() }, icon('x-lg'))),
     log, form);
   const fab = h('button', { class: 'asst-fab', type: 'button', 'aria-label': 'เปิดผู้ช่วย Admin', title: 'ผู้ช่วย Admin', onclick: () => open() }, icon('stars'));
+  // ย่อเป็นแถบเล็กชิดขอบจอแทนการซ่อนหาย เพื่อไม่บังเนื้อหา แต่ยังเรียกกลับได้เสมอ จำค่าในเครื่องนี้
+  const MIN_KEY = 'asstMinimized';
+  const dock = h('div', { class: 'asst-dock' });
+  const setMin = (on) => { dock.classList.toggle('min', on); try { if (on) localStorage.setItem(MIN_KEY, '1'); else localStorage.removeItem(MIN_KEY); } catch { /* ไม่มี storage ก็ใช้ได้ในหน้านี้ */ } };
+  dock.append(fab,
+    h('button', { class: 'asst-hide', type: 'button', 'aria-label': 'ย่อปุ่มผู้ช่วย Admin', title: 'ย่อปุ่ม', onclick: () => setMin(true) }, icon('x')),
+    h('button', { class: 'asst-tab', type: 'button', 'aria-label': 'แสดงปุ่มผู้ช่วย Admin', title: 'ผู้ช่วย Admin', onclick: () => setMin(false) }, icon('stars')));
+  try { if (localStorage.getItem(MIN_KEY)) dock.classList.add('min'); } catch { /* แสดงปุ่มตามปกติ */ }
   let busy = false;
 
   const bubble = (who, ...kids) => { const b = h('div', { class: `asst-msg ${who}` }, ...kids); log.append(b); log.scrollTop = log.scrollHeight; return b; };
@@ -91,5 +99,5 @@ export async function mountAssistant(page, permissions = []) {
   }
   addEventListener('popstate', () => { if (box.open) box.close(); });
   box.addEventListener('close', fit);
-  document.body.append(fab, box);
+  document.body.append(dock, box);
 }

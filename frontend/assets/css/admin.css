@@ -208,9 +208,15 @@ a.kpi{cursor:pointer}.kpi-more{display:flex;align-items:center;gap:2px;margin-to
 @media (min-width:720px){.balance-form{grid-template-columns:minmax(0,1fr) auto}.spend-sum{grid-template-columns:repeat(3,1fr)}}
 .btn.is-disabled{opacity:.5;pointer-events:none}
 /* ผู้ช่วย Admin: มือถืออยู่เหนือแถบเมนูล่าง หน้าแชตยกขึ้นไม่ให้บังช่องพิมพ์ จอเล็กเปิดเต็มจอ */
-.asst-fab{position:fixed;z-index:45;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));width:54px;height:54px;border:0;border-radius:18px;display:grid;place-items:center;font-size:1.35rem;color:#fff;background:linear-gradient(135deg,var(--purple),var(--purple-deep));box-shadow:0 10px 26px rgba(44,31,99,.35);transition:transform .2s var(--ease)}
+.asst-dock{position:fixed;z-index:45;right:16px;bottom:calc(86px + env(safe-area-inset-bottom))}
+.asst-fab{width:54px;height:54px;border:0;border-radius:18px;display:grid;place-items:center;font-size:1.35rem;color:#fff;background:linear-gradient(135deg,var(--purple),var(--purple-deep));box-shadow:0 10px 26px rgba(44,31,99,.35);transition:transform .2s var(--ease)}
 .asst-fab:hover{transform:translateY(-3px)}
-body:has(.chat-page) .asst-fab{bottom:calc(156px + env(safe-area-inset-bottom))}
+body:has(.chat-page) .asst-dock{bottom:calc(156px + env(safe-area-inset-bottom))}
+/* ปุ่มย่อ: วงเล็กมุมขวาบน พื้นที่กดจริง 32px ตามขนาดนิ้ว */
+.asst-hide{position:absolute;top:-12px;right:-12px;width:32px;height:32px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer}
+.asst-hide i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--purple-deep);font-size:1rem;box-shadow:0 2px 8px rgba(44,31,99,.3)}
+.asst-tab{display:none;width:30px;height:54px;padding:0;border:0;border-radius:14px 0 0 14px;place-items:center;color:#fff;background:linear-gradient(135deg,var(--purple),var(--purple-deep));box-shadow:0 6px 18px rgba(44,31,99,.3);cursor:pointer}
+.asst-dock.min{right:0}.asst-dock.min .asst-fab,.asst-dock.min .asst-hide{display:none}.asst-dock.min .asst-tab{display:grid}
 dialog.asst{position:fixed;inset:0 0 auto;z-index:60;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#f5f3fa;box-shadow:var(--shadow)}
 dialog.asst[open]{display:flex;flex-direction:column}
 .asst header{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;padding-top:calc(10px + env(safe-area-inset-top));background:#fff;color:var(--purple-deep)}.asst header strong{flex:1;display:flex;flex-direction:column;line-height:1.25}.asst-left{font-weight:400;color:var(--muted);font-size:.78rem}
@@ -224,4 +230,4 @@ dialog.asst[open]{display:flex;flex-direction:column}
 .asst-form{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff}
 .asst-form{align-items:flex-end}.asst-form textarea.input{flex:1;min-height:46px;resize:none;max-height:120px}.asst-send{flex:none;width:46px;padding:0}.asst-send:disabled{opacity:.5}
 @media (min-width:640px){dialog.asst{inset:auto 20px 20px auto;width:400px;height:min(620px,calc(100dvh - 40px));border-radius:22px;overflow:hidden}}
-@media (min-width:960px){.asst-fab{bottom:24px;right:24px}body:has(.chat-page) .asst-fab{bottom:96px}}
+@media (min-width:960px){.asst-dock{bottom:24px;right:24px}body:has(.chat-page) .asst-dock{bottom:96px}.asst-dock.min{right:0}}
