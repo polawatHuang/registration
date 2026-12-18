@@ -1,8 +1,8 @@
 import { query, queryOne } from '../config/db.js';
 
 const DAY = "DATE_FORMAT(DATE(DATE_ADD(created_at, INTERVAL 7 HOUR)), '%Y-%m-%d')";
-export const insert = (i) => query(`INSERT INTO ai_interactions (conversation_id, channel, mode, intent, question_enc, sources_json, model, tokens_in, tokens_out, tokens_total, response_ms, cost, created_at)
-  VALUES (:conversationId, :channel, :mode, :intent, :question, :sources, :model, :tokensIn, :tokensOut, :tokensTotal, :ms, :cost, UTC_TIMESTAMP())`, i);
+export const insert = (i) => query(`INSERT INTO ai_interactions (conversation_id, admin_id, channel, mode, intent, question_enc, sources_json, model, tokens_in, tokens_out, tokens_total, response_ms, cost, created_at)
+  VALUES (:conversationId, :adminId, :channel, :mode, :intent, :question, :sources, :model, :tokensIn, :tokensOut, :tokensTotal, :ms, :cost, UTC_TIMESTAMP())`, i);
 /** ต้นเดือนตามเวลาไทย แปลงกลับเป็น UTC */
 const MONTH_START = "DATE_SUB(DATE_FORMAT(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 HOUR), '%Y-%m-01'), INTERVAL 7 HOUR)";
 export const monthTokens = async () => Number((await queryOne(`SELECT COALESCE(SUM(tokens_total), 0) AS n FROM ai_interactions WHERE created_at >= ${MONTH_START}`)).n);

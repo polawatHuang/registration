@@ -33,6 +33,8 @@ export const chatLimiter = limiter(3000, 5);
 export const webhookLimiter = limiter(6000, 5);
 export const submitLimiter = limiter(60, 60);
 export const authLimiter = limiter(30, 15);
+// ผู้ช่วย Admin เรียก AI ที่เสียเงินต่อครั้ง แยกตัวนับจาก login ไม่ให้ถามบ่อยแล้วล็อกอินไม่ได้
+export const assistantLimiter = limiter(60, 15);
 
 /** กัน cross-site write: ถ้าเบราว์เซอร์ส่ง Origin มา ต้องเป็นเว็บเราเท่านั้น */
 export function checkOrigin(req, _res, next) {

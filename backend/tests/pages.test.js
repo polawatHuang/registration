@@ -18,7 +18,7 @@ describe('ความเร็วการโหลดหน้า', () => {
     }
   });
   test('เมนูครบทุกหน้า แต่ละหน้าอยู่ในหมวด และไม่มีลิงก์ไปหน้าที่ไม่มีจริง', async () => {
-    const src = await fs.readFile(path.join(ROOT, 'frontend/assets/js/admin.js'), 'utf8');
+    const src = await fs.readFile(path.join(ROOT, 'frontend/assets/js/admin-menu.js'), 'utf8');
     const block = src.slice(src.indexOf('export const GROUPS'), src.indexOf('export const MENU'));
     const linked = new Set([...block.matchAll(/^\s*(?:\['', \[)?\['([a-z-]+)', '[a-z0-9-]+', '/gm)].map((m) => m[1]).concat([...block.matchAll(/\[\['(dashboard)'/g)].map((m) => m[1])));
     const pages = (await fs.readdir(path.join(ROOT, 'backend/views/admin'))).map((f) => f.replace('.html', '')).filter((p) => p !== 'login');

@@ -10,8 +10,8 @@ export const thb = (v) => (v === null ? '—' : fmt(v, 'THB'));
 export const usd = (v) => (v === null ? '—' : `US${fmt(v, 'USD')}`);
 /** MiniMax คิดเป็น USD: มีอัตราแลกเปลี่ยนแล้วแสดงเป็นบาท */
 export const money = (v, c) => (v === null || v === undefined ? '—' : c === 'USD' && FX?.rate ? thb(v * FX.rate) : c === 'USD' ? usd(v) : fmt(v, c));
-const MODE = { answer: ['ok', 'ตอบได้'], faq: ['ok', 'ตอบจากคลังโดยตรง'], offline: ['bad', 'AI หยุด'], personal: ['info', 'สถานะส่วนตัว'], fallback: ['warn', 'ไม่มีข้อมูล'], error: ['bad', 'ขัดข้อง'], limit: ['bad', 'ครบเพดาน'], search: ['', 'ค้นหาเท่านั้น'] };
-const CHANNEL = { line: 'LINE', suggest: 'ช่วยร่าง', test: 'ทดสอบ' };
+const MODE = { answer: ['ok', 'ตอบได้'], faq: ['ok', 'ตอบจากคลังโดยตรง'], offline: ['bad', 'AI หยุด'], personal: ['info', 'สถานะส่วนตัว'], fallback: ['warn', 'ไม่มีข้อมูล'], error: ['bad', 'ขัดข้อง'], limit: ['bad', 'ครบเพดาน'], search: ['', 'ค้นหาเท่านั้น'], assistant: ['ok', 'ตอบได้'] };
+const CHANNEL = { line: 'LINE', suggest: 'ช่วยร่าง', test: 'ทดสอบ', admin: 'ผู้ช่วย Admin' };
 const days14 = (list, pick) => { const m = new Map(list.map((d) => [d.day, pick(d)])); return Array.from({ length: 14 }, (_, i) => { const day = new Date(Date.now() + 7 * 3_600_000 - (13 - i) * 86_400_000).toISOString().slice(0, 10); return { day, v: m.get(day) ?? 0 }; }); };
 const label = (day) => new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(day));
 export async function barChart(canvas, series, { color = '#6a4fc0', name }) {
@@ -39,7 +39,7 @@ export const reportView = (addFaq) => lazy(async (reload) => {
 });
 export const historyView = () => lazy(async () => {
   const list = await get('/ai/history');
-  return [h('section', { class: 'box' }, h('h2', {}, 'การถามล่าสุด 200 รายการ'), h('div', { class: 'list' }, list.length ? list.map((x) => h('div', { class: 'qrow' }, h('div', {}, h('b', {}, x.question ?? '(ถอดรหัสไม่ได้)'), h('small', {}, [fmtDateTime(x.at), CHANNEL[x.channel], x.intent, x.sources.length ? `แหล่ง: ${x.sources.join(', ')}` : null, x.tokens ? `${num(x.tokens)} token` : null, `${(x.ms / 1000).toFixed(1)} วินาที`].filter(Boolean).join(' · '))), h('span', { class: `badge ${MODE[x.mode]?.[0] ?? ''}` }, MODE[x.mode]?.[1] ?? x.mode))) : empty('clock-history', 'ยังไม่มีการถาม')))];
+  return [h('section', { class: 'box' }, h('h2', {}, 'การถามล่าสุด 200 รายการ'), h('div', { class: 'list' }, list.length ? list.map((x) => h('div', { class: 'qrow' }, h('div', {}, h('b', {}, x.channel === 'admin' ? '(คำถามถึงผู้ช่วย Admin ไม่เก็บข้อความ)' : x.question ?? '(ถอดรหัสไม่ได้)'), h('small', {}, [fmtDateTime(x.at), CHANNEL[x.channel], x.intent, x.sources.length ? `แหล่ง: ${x.sources.join(', ')}` : null, x.tokens ? `${num(x.tokens)} token` : null, `${(x.ms / 1000).toFixed(1)} วินาที`].filter(Boolean).join(' · '))), h('span', { class: `badge ${MODE[x.mode]?.[0] ?? ''}` }, MODE[x.mode]?.[1] ?? x.mode))) : empty('clock-history', 'ยังไม่มีการถาม')))];
 });
 export const settingsView = () => lazy(async (reload) => {
   const { settings: s, model, price, fx } = await get('/ai/report'); setFx(fx);

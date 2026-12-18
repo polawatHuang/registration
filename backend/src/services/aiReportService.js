@@ -36,12 +36,12 @@ export async function overBudget() {
   return monthlyTokens !== null && (await repo.monthTokens()) >= monthlyTokens;
 }
 /** บันทึกไม่สำเร็จต้องไม่ทำให้ลูกค้าไม่ได้คำตอบ */
-export async function record(r, { channel, conversationId = null, ms }) {
+export async function record(r, { channel, conversationId = null, adminId = null, ms }) {
   try {
     const p = r.tokens ? await prices() : null;
     const split = r.tokensIn !== null && r.tokensIn !== undefined;
     const cost = p && p.in !== null ? ((split ? r.tokensIn : r.tokens) * p.in + (split ? r.tokensOut ?? 0 : 0) * p.out) / 1e6 : null;
-    await repo.insert({ cost, conversationId, channel, mode: r.mode, intent: (r.sources?.[0]?.category ?? (r.mode === 'personal' ? 'สถานะส่วนตัว' : null))?.slice(0, 60) ?? null, question: encryptText(r.question || '-', 'ai_question'), sources: JSON.stringify((r.sources ?? []).slice(0, 5).map((x) => x.title.slice(0, 80))).slice(0, 1000), model: r.model ?? null, tokensIn: r.tokensIn ?? null, tokensOut: r.tokensOut ?? null, tokensTotal: r.tokens ?? 0, ms: Math.round(ms) });
+    await repo.insert({ cost, conversationId, adminId, channel, mode: r.mode, intent: (r.sources?.[0]?.category ?? (r.mode === 'personal' ? 'สถานะส่วนตัว' : null))?.slice(0, 60) ?? null, question: encryptText(r.question || '-', 'ai_question'), sources: JSON.stringify((r.sources ?? []).slice(0, 5).map((x) => x.title.slice(0, 80))).slice(0, 1000), model: r.model ?? null, tokensIn: r.tokensIn ?? null, tokensOut: r.tokensOut ?? null, tokensTotal: r.tokens ?? 0, ms: Math.round(ms) });
   } catch (err) { logger.error({ err: { message: err.message, code: err.code } }, 'ai interaction not recorded'); }
 }
 const dec = (v) => { try { return decryptText(v, 'ai_question'); } catch { return null; } };

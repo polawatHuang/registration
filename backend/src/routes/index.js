@@ -5,8 +5,9 @@ import { requireAdmin, requirePermission as can } from '../middleware/adminAuth.
 import { loadApplicant, requireApplicant, requireLine } from '../middleware/applicantAuth.js';
 import * as chat from '../controllers/chatController.js';
 import * as notify from '../controllers/notificationController.js';
-import { apiLimiter, authLimiter, chatLimiter, checkOrigin, lineLimiter, submitLimiter, webhookLimiter } from '../middleware/security.js';
+import { apiLimiter, assistantLimiter, authLimiter, chatLimiter, checkOrigin, lineLimiter, submitLimiter, webhookLimiter } from '../middleware/security.js';
 import * as ai from '../controllers/aiController.js';
+import * as assistant from '../controllers/assistantController.js';
 import * as lineAdmin from '../controllers/lineController.js';
 import * as att from '../controllers/attendanceController.js';
 import { uploadBrandAsset, uploadCertImage, uploadDocuments, uploadKnowledge, uploadRichMenu, uploadSiteAsset, uploadSiteDocument } from '../middleware/upload.js';
@@ -59,6 +60,8 @@ admin.post('/auth/login', authLimiter, adm.login);
 admin.use(requireAdmin);
 admin.post('/auth/logout', adm.logout);
 admin.get('/auth/me', adm.me);
+// ทุกบทบาทใช้ได้ ผู้ช่วยตอบตามเมนูที่คนนั้นมีสิทธิ์อยู่แล้ว
+admin.post('/assistant', assistantLimiter, assistant.ask);
 admin.get('/dashboard', can('applicants.view'), adm.dashboard);
 admin.get('/applications', can('applicants.view'), adm.listApplications);
 admin.get('/applications/export', can('applicants.export'), adm.exportApplications);

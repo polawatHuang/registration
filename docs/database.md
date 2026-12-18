@@ -47,3 +47,8 @@ Migration อยู่ที่ `backend/database/migrations` รันด้ว
   - `contact_phone` `contact_email` ใส่จาก `seeds/project-website/contact.json` เฉพาะช่องที่ว่าง (ตอน seed แรกด้วย)
   - `site_documents` แถวที่ `sha256` ตรงกับ `replaces` ใน `document.json` (เอกสารตั้งต้นฉบับเดิมที่ Admin ยังไม่เปลี่ยน) ถูกแทนเนื้อไฟล์ด้วย `training-document.pdf` ฉบับใหม่ คงชื่อและลำดับเดิม
 
+
+## ผู้ช่วย Admin (017)
+- `ai_interactions.channel` เพิ่มค่า `admin` และคอลัมน์ `admin_id` (อ้าง `admin_users` ลบผู้ใช้แล้วเป็น NULL, index `(admin_id, created_at)` ใช้นับโควตาต่อคนต่อวัน)
+- แถวของผู้ช่วยเก็บแค่ token เวลา และ `mode` (`assistant` = ตอบได้, `error` = เสีย token แต่ใช้คำตอบไม่ได้) `question_enc` เป็น `-` ที่เข้ารหัส ไม่เก็บข้อความคำถาม เพราะ admin อาจพิมพ์ข้อมูลผู้สมัครมาถาม
+- นับรวมในเพดาน token รายเดือนเดียวกับ AI ตอบแชต

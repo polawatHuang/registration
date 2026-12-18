@@ -13,7 +13,7 @@ async function request(messages, opt) {
   if (!c.minimax_api_key || !c.minimax_model) throw fail('ยังไม่ได้ตั้งค่า MiniMax');
   const model = canonicalModel(c.minimax_model); // ค่าที่บันทึกไว้ก่อนหน้าอาจขาดคำนำหน้า
   const base = (!env.isProd && env.MINIMAX_TEST_URL) || (MINIMAX_URLS.includes(c.minimax_base_url) ? c.minimax_base_url : MINIMAX_URLS[0]);
-  const deadline = AbortSignal.timeout(45_000); // รวมทุกครั้งที่ลอง
+  const deadline = AbortSignal.timeout(opt.timeoutMs ?? 45_000); // รวมทุกครั้งที่ลอง
   const call = async (options) => {
     try {
       const res = await fetch(`${base}/chat/completions`, { method: 'POST', redirect: 'error', signal: deadline, headers: { authorization: `Bearer ${c.minimax_api_key}`, 'content-type': 'application/json' }, body: JSON.stringify({ model, messages, ...options }) });
@@ -25,6 +25,8 @@ async function request(messages, opt) {
   // MiniMax เปลี่ยนพารามิเตอร์ที่รับ: ลองแบบพื้นฐานอีกครั้งเดียว ดีกว่าให้ AI หยุดทั้งระบบ
   if (bad(r) && classify(r.status, r.body).kind === 'params') r = await call({ max_tokens: opt.maxTokens });
   if (bad(r)) {
+    // ผู้เรียกตั้งเวลารอสั้นเอง (ผู้ช่วย Admin): หมดเวลาไม่ได้แปลว่า MiniMax ล่ม จึงไม่นับเป็นความล้มเหลว ไม่ให้ AI ตอบลูกค้าหยุดตาม
+    if (opt.timeoutMs && deadline.aborted) throw Object.assign(fail('MiniMax ตอบช้าเกินเวลาที่รอ'), { kind: 'timeout' });
     const { kind, code } = classify(r.status, r.body);
     await reportFail(kind, code);
     throw Object.assign(fail(`${KIND_TEXT[kind]}${code ? ` (${code})` : ''}`), { kind, vendorCode: code });
@@ -37,8 +39,8 @@ export async function ping() {
   try { const { model } = await request([{ role: 'user', content: 'ping' }], { maxTokens: 64, temperature: 0.1, effort: 'low' }); return { ok: true, model }; } catch (err) { return { ok: false, kind: err.kind ?? null, code: err.vendorCode ?? null, message: err.message }; }
 }
 /** ผู้ให้บริการ AI เดียวของระบบ คืนข้อความคำตอบ (ตัดส่วน <think> ของ reasoning model ออก) */
-export async function chat(messages, { maxTokens = 4000, temperature = 0.1, effort = 'low' } = {}) {
-  const { model, body } = await request(messages, { maxTokens, temperature, effort });
+export async function chat(messages, { maxTokens = 4000, temperature = 0.1, effort = 'low', timeoutMs } = {}) {
+  const { model, body } = await request(messages, { maxTokens, temperature, effort, timeoutMs });
   const usage = { model, tokens: body.usage?.total_tokens ?? null, tokensIn: body.usage?.prompt_tokens ?? null, tokensOut: body.usage?.completion_tokens ?? null };
   const choice = body.choices?.[0];
   // คำตอบที่ถูกตัดกลางคันอาจให้ข้อมูลผิด จึงไม่ใช้
