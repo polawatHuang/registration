@@ -4,7 +4,7 @@
 คำขอที่ใช้ cookie และไม่ใช่ GET ต้องส่ง `X-CSRF-Token` (จาก `/auth/session` หรือ `/admin/auth/me`)
 
 ## สาธารณะ
-`GET /health` · `GET /catalog/universities` · `GET /catalog/sessions?universityId=` · `GET /catalog/options` · `GET /catalog/site-info` (มี `poweredBy: {text, url} | null` จาก `.env`) · `GET /catalog/legal` · `GET /catalog/brand` (ชื่อเว็บ ชื่อเต็ม หน่วยงาน ชื่อหลักสูตร ชื่อผู้ช่วย AI และรุ่นของแบรนด์)
+`GET /health` · `GET /catalog/universities` · `GET /catalog/sessions?universityId=` (data = รุ่นที่สมัครได้ตอนนี้ · `meta.nextOpening` = วันเปิดรับที่ใกล้ที่สุดของรุ่นที่ยังไม่ถึงวันเปิดรับ หรือ `null`) · `GET /catalog/options` · `GET /catalog/site-info` (มี `poweredBy: {text, url} | null` จาก `.env`) · `GET /catalog/legal` · `GET /catalog/brand` (ชื่อเว็บ ชื่อเต็ม หน่วยงาน ชื่อหลักสูตร ชื่อผู้ช่วย AI และรุ่นของแบรนด์)
 `POST /applications` (multipart: ช่องข้อมูล + `id_card`, `previous_certificate`, `payment_slip`, `portrait_photo`, ต้องมี `idempotencyKey` UUID)
 
 ## ผู้สมัคร

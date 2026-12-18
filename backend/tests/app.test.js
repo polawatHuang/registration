@@ -320,6 +320,26 @@ describe('ความปลอดภัยฝั่งเจ้าหน้า�
     const pub = (await new Client(s.base).get(`/api/v1/catalog/sessions?universityId=${s.uni}`)).body.data;
     assert.equal(pub.find((x) => x.name === 'รุ่นใหม่').startsAt, '2030-01-02T02:00:00.000Z');
   });
+  test('ก่อนวันเปิดรับ ฟอร์มได้วันเปิดรับรุ่นถัดไป (meta.nextOpening) โดยรายการรุ่นยังเป็นรูปแบบเดิม', async () => {
+    const admin = await s.adminClient();
+    const C = `${A}/catalog`;
+    const uid = (await admin.post(`${C}/universities`, { name: `ม.รอเปิด ${crypto.randomUUID()}` })).body.data.id;
+    const ses = (o) => admin.post(`${C}/sessions`, { courseId: 1, universityId: uid, startsAt: '2031-03-01T02:00:00Z', endsAt: '2031-03-02T02:00:00Z', status: 'open', ...o });
+    const get = async () => (await new Client(s.base).get(`/api/v1/catalog/sessions?universityId=${uid}`)).body;
+    assert.deepEqual(await get().then((b) => [b.data, b.meta.nextOpening]), [[], null], 'ไม่มีรุ่นเลย = null');
+    await ses({ sessionName: 'ร่าง', opensAt: '2030-01-01T00:00:00Z', status: 'draft' });
+    await ses({ sessionName: 'เริ่มไปแล้ว', opensAt: '2029-12-01T00:00:00Z', startsAt: '2020-01-01T02:00:00Z', endsAt: '2020-01-02T02:00:00Z' });
+    assert.equal((await get()).meta.nextOpening, null, 'รุ่นที่ไม่ใช่สถานะเปิดรับ หรือเริ่มอบรมแล้ว ไม่นับ');
+    await ses({ sessionName: 'รุ่นช้า', opensAt: '2030-06-01T00:00:00Z' });
+    await ses({ sessionName: 'รุ่นเร็ว', opensAt: '2030-02-01T00:00:00Z' });
+    const b = await get();
+    assert.deepEqual(b.data, [], 'ยังไม่ถึงวันเปิดรับ ไม่อยู่ในรายการที่สมัครได้');
+    assert.equal(b.meta.nextOpening, '2030-02-01T00:00:00.000Z');
+    const open = (await ses({ sessionName: 'เปิดแล้ว', opensAt: '2020-01-01T00:00:00Z' })).body.data.id;
+    const after = await get();
+    assert.deepEqual(after.data.map((x) => x.id), [open]);
+    assert.equal(after.meta.nextOpening, '2030-02-01T00:00:00.000Z', 'มีรุ่นเปิดรับแล้วก็ยังบอกรุ่นถัดไป');
+  });
 });
 
 describe('ตั้งค่า API key', () => {

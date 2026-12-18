@@ -1,5 +1,5 @@
-import { get, upload } from './api.js';
-import { $, $$, confirmDialog, fmtRange, h, icon, num, toast } from './ui.js';
+import { api, get, upload } from './api.js';
+import { $, $$, confirmDialog, fmtDate, fmtRange, h, icon, num, toast } from './ui.js';
 import { celebrate, floatingLeaves, parallax } from './fx.js';
 import { initShell, lineButton } from './shell.js';
 import { prepareFile } from './files.js';
@@ -129,6 +129,9 @@ async function loadUniversities() {
     const list = await get('/catalog/universities');
     fillSelect(sel, list.length ? 'กรุณาเลือกมหาวิทยาลัย' : 'ยังไม่เปิดรับสมัคร', list.map((u) => h('option', { value: u.id }, u.name)));
     sel.disabled = !list.length;
+    // ลิงก์ "สมัครเลย" จาก LINE ส่ง ?universityId= มา เลือกไว้ให้เฉพาะเมื่อตรงกับตัวเลือกจริง
+    const pre = new URLSearchParams(location.search).get('universityId');
+    if (pre && list.some((u) => String(u.id) === pre)) { sel.value = pre; loadSessions(); }
   } catch (e) {
     fillSelect(sel, 'โหลดไม่สำเร็จ กรุณารีเฟรชหน้า', []);
     toast(e.message, 'error');
@@ -144,10 +147,13 @@ async function loadSessions() {
   if (!val('universityId')) { fillSelect(sel, 'กรุณาเลือกรุ่นและช่วงเวลา', []); progress(); return; }
   fillSelect(sel, 'กำลังโหลด…', []);
   try {
-    const list = await get(`/catalog/sessions?universityId=${val('universityId')}`);
+    const { data: list, meta } = await api(`/catalog/sessions?universityId=${val('universityId')}`);
     if (seq !== loadSeq) return;
     sessions = list;
-    fillSelect(sel, list.length ? 'กรุณาเลือกรุ่นและช่วงเวลา' : 'ยังไม่มีรุ่นที่เปิดรับสมัคร',
+    // บอกวันเปิดรับรุ่นถัดไปแทน "ไม่มีรุ่น" เพื่อไม่ให้ดูเหมือนระบบพังก่อนวันเปิดรับ
+    const next = !list.length && meta?.nextOpening;
+    if (next) $('#seat').replaceChildren(h('p', { class: 'next-open' }, icon('calendar-event'), `รุ่นถัดไปเปิดรับสมัคร ${fmtDate(next)}`));
+    fillSelect(sel, list.length ? 'กรุณาเลือกรุ่นและช่วงเวลา' : next ? 'ยังไม่ถึงวันเปิดรับสมัคร' : 'ยังไม่มีรุ่นที่เปิดรับสมัคร',
       list.map((s) => h('option', { value: s.id, disabled: s.seatsLeft === 0 }, `${s.name} · ${fmtRange(s.startsAt, s.endsAt)}${s.seatsLeft === 0 ? ' (เต็ม)' : ''}`)));
     sel.disabled = !list.length;
     if (list.some((s) => String(s.id) === keep && s.seatsLeft !== 0)) { sel.value = keep; showSeat(); }

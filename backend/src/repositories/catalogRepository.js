@@ -11,18 +11,25 @@ const SESSION = `SELECT s.*, c.name AS course_name, u.name AS university_name,
   FROM training_sessions s JOIN courses c ON c.id = s.course_id JOIN universities u ON u.id = s.university_id`;
 export const listSessions = () => query(`${SESSION} ORDER BY s.starts_at DESC, s.id DESC`);
 export const findSession = (id, conn) => queryOne(`${SESSION} WHERE s.id = :id`, { id }, conn);
+/** "เปิดรับ" ที่เดียว ใช้ทั้งรายการที่สมัครได้ การล็อกตอนสมัคร และการแจ้งเตือนเมื่อเปิดรับ เพื่อไม่ให้ฟอร์มกับการส่ง LINE ตัดสินต่างกัน
+ * ต้องใช้กับ alias s = training_sessions, u = universities, c = courses */
+export const OPEN_NOW = `s.status = 'open' AND s.starts_at > UTC_TIMESTAMP() AND u.is_active = 1 AND c.is_active = 1
+    AND (s.registration_opens_at IS NULL OR s.registration_opens_at <= UTC_TIMESTAMP())
+    AND (s.registration_closes_at IS NULL OR s.registration_closes_at > UTC_TIMESTAMP())`;
 /** ไม่ระบุมหาวิทยาลัย = ทุกแห่ง */
 export const listOpenSessions = (universityId = null) => query(`${SESSION}
-  WHERE (:universityId IS NULL OR s.university_id = :universityId) AND s.status = 'open' AND s.starts_at > UTC_TIMESTAMP() AND u.is_active = 1 AND c.is_active = 1
-    AND (s.registration_opens_at IS NULL OR s.registration_opens_at <= UTC_TIMESTAMP())
-    AND (s.registration_closes_at IS NULL OR s.registration_closes_at > UTC_TIMESTAMP())
+  WHERE (:universityId IS NULL OR s.university_id = :universityId) AND ${OPEN_NOW}
   ORDER BY s.starts_at`, { universityId });
+/** วันเปิดรับที่ใกล้ที่สุดของรุ่นที่ตั้งไว้ล่วงหน้า ให้ผู้สนใจรู้ว่าต้องกลับมาเมื่อไร แทนการเห็นว่าไม่มีรุ่น */
+export const nextOpening = async (universityId) => (await queryOne(`SELECT MIN(s.registration_opens_at) AS at
+  FROM training_sessions s JOIN universities u ON u.id = s.university_id JOIN courses c ON c.id = s.course_id
+  WHERE s.university_id = :universityId AND s.status = 'open' AND s.starts_at > UTC_TIMESTAMP() AND u.is_active = 1 AND c.is_active = 1
+    AND s.registration_opens_at > UTC_TIMESTAMP()
+    AND (s.registration_closes_at IS NULL OR s.registration_closes_at > s.registration_opens_at)`, { universityId })).at;
 /** ล็อกแถวรุ่นไว้จนจบ transaction เพื่อนับที่นั่งให้ถูกแม้สมัครพร้อมกัน */
 export const lockOpenSession = (id, universityId, conn) => queryOne(`SELECT s.id, s.capacity FROM training_sessions s
   JOIN universities u ON u.id = s.university_id JOIN courses c ON c.id = s.course_id
-  WHERE s.id = :id AND s.university_id = :universityId AND s.status = 'open' AND s.starts_at > UTC_TIMESTAMP() AND u.is_active = 1 AND c.is_active = 1
-    AND (s.registration_opens_at IS NULL OR s.registration_opens_at <= UTC_TIMESTAMP())
-    AND (s.registration_closes_at IS NULL OR s.registration_closes_at > UTC_TIMESTAMP()) FOR UPDATE`, { id, universityId }, conn);
+  WHERE s.id = :id AND s.university_id = :universityId AND ${OPEN_NOW} FOR UPDATE`, { id, universityId }, conn);
 export const countActive = async (sessionId, conn) => (await queryOne('SELECT COUNT(*) AS n FROM applications WHERE session_id = :sessionId AND active_flag = 1', { sessionId }, conn)).n;
 
 export const insertUniversity = async (u, conn) => (await query('INSERT INTO universities (name, is_active, sort_order) VALUES (:name, :isActive, :sortOrder)', u, conn)).insertId;

@@ -34,7 +34,12 @@ export async function jobs(req, res) {
   return res.status(500).json({ success: false, message: `งานล้มเหลว: ${failed.join(', ')}`, data: results, meta: { code: 'JOBS_FAILED', requestId: req.id } });
 }
 export const universities = async (_req, res) => ok(res, await catalog.publicUniversities());
-export const sessions = async (req, res) => ok(res, await catalog.publicSessions(parse(id, req.query.universityId)));
+/** nextOpening อยู่ใน meta เพื่อให้ data ยังเป็นรายการรุ่นแบบเดิม หน้าที่ใช้อยู่ไม่ต้องแก้ */
+export const sessions = async (req, res) => {
+  const universityId = parse(id, req.query.universityId);
+  const [list, nextOpening] = await Promise.all([catalog.publicSessions(universityId), catalog.nextOpening(universityId)]);
+  return ok(res, list, { meta: { nextOpening } });
+};
 export const options = async (_req, res) => ok(res, await catalog.publicOptions());
 export const legal = async (_req, res) => ok(res, await getLegal());
 export const brand = async (_req, res) => ok(res, await publicBrand());

@@ -14,6 +14,8 @@ export const publicSessions = async (universityId) => (await repo.listOpenSessio
   id: s.id, name: s.session_name, courseName: s.course_name, startsAt: s.starts_at, endsAt: s.ends_at, location: s.location,
   seatsLeft: s.capacity === null ? null : Math.max(0, s.capacity - s.registered), capacity: s.capacity,
 }));
+/** ไม่เลือกมหาวิทยาลัย = ไม่มีรุ่นถัดไปให้บอก */
+export const nextOpening = async (universityId) => (universityId ? (await repo.nextOpening(universityId)) ?? null : null);
 export const publicSchedule = async () => (await repo.listOpenSessions()).map((s) => ({ id: s.id, name: s.session_name, courseName: s.course_name, universityName: s.university_name, startsAt: s.starts_at, endsAt: s.ends_at, location: s.location, mapUrl: s.map_url, seatsLeft: s.capacity === null ? null : Math.max(0, s.capacity - s.registered) }));
 export async function siteInfo() {
   const [s, legal, login, config] = await Promise.all([repo.getSettings(SETTING_KEYS), getLegal(), lineLoginConfig(), getConfig()]);

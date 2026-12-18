@@ -558,3 +558,4 @@ body.public:has(.has-banner)::before{content:none}
   .how-pic{width:100%;position:sticky;top:96px}
   .how-wrap .how{grid-template-columns:1fr}
 }
+.next-open{display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:.9rem;color:var(--purple-deep);font-weight:600}
