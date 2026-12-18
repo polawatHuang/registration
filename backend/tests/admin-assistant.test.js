@@ -114,3 +114,66 @@ describe('ผู้ช่วย Admin: ถามวิธีใช้ระบ�
     assert.match(server, /frontend\/assets\/js\/admin-menu\.js/);
   });
 });
+
+describe('ผู้ช่วย Admin: ตัวเลขผู้สมัคร งานค้าง และรุ่น', () => {
+  const prompt = () => JSON.parse(lastRequest()).messages[0].content;
+  let sessionId; let pii;
+  before(async () => {
+    await setupAi();
+    sessionId = await s.newSession(5);
+    await s.query("UPDATE training_sessions SET session_name = 'รุ่นผู้ช่วย 1/2570', registration_closes_at = '2099-01-31 17:00:00' WHERE id = :sessionId", { sessionId });
+    const a = await s.apply({ sessionId, fullName: 'สมหญิง ผู้ช่วยทดสอบ', email: 'pii-assistant@example.com', mobile: '0891112233' });
+    const b = await s.apply({ sessionId });
+    assert.equal(a.status, 201); assert.equal(b.status, 201);
+    pii = { name: a.fields.fullName, email: a.fields.email, mobile: a.fields.mobile, nationalId: a.fields.nationalId, no: a.body.data.applicationNo };
+    // ใบแรกค้างตรวจมา 5 วัน ใบที่สองเป็นใบที่ส่งเอกสารแก้กลับมาแล้ว (ตั้งข้อมูลตรงๆ เพื่อจำลองเวลาที่ผ่านไป)
+    await s.query('UPDATE applications SET submitted_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 5 DAY) WHERE id = :id', { id: a.body.data.id });
+    await s.query('UPDATE application_status_history SET created_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 5 DAY) WHERE application_id = :id', { id: a.body.data.id });
+    await s.query("UPDATE applications SET status = 'under_review' WHERE id = :id", { id: b.body.data.id });
+    await s.query("INSERT INTO application_status_history (application_id, from_status, to_status, actor_type) VALUES (:id, 'documents_incomplete', 'under_review', 'applicant')", { id: b.body.data.id });
+  });
+
+  test('Super Admin ได้ข้อมูลสรุปครบ 3 หมวด ตรงกับฐานข้อมูล และไม่มีข้อมูลรายคน', async () => {
+    const c = await s.adminClient();
+    s.line.aiReply = 'ตามข้อมูลสรุป';
+    assert.equal((await ask(c, 'รุ่นผู้ช่วย 1/2570 สมัครกี่คน ค้างตรวจกี่ใบ')).status, 200);
+    const p = prompt();
+    const [{ total }] = await s.query('SELECT COUNT(*) AS total FROM applications');
+    const [{ pending }] = await s.query("SELECT COUNT(*) AS pending FROM applications WHERE status IN ('submitted','under_review')");
+    assert.match(p, /### ผู้สมัคร/); assert.match(p, /### งานค้าง/); assert.match(p, /### รุ่น/);
+    assert.match(p, new RegExp(`ใบสมัครทั้งหมด ${total} ใบ`));
+    assert.match(p, new RegExp(`รอตรวจ ${pending} ใบ`));
+    assert.match(p, /ค้างเกิน 3 วัน [1-9]\d* ใบ/);
+    assert.match(p, /ส่งเอกสารแก้กลับมารอตรวจ [1-9]\d* ใบ/);
+    assert.match(p, /รุ่นผู้ช่วย 1\/2570[^\n]*ที่นั่ง 5 สมัคร 2 เหลือ 3[^\n]*ปิดรับ/);
+    assert.match(p, /รุ่นผู้ช่วย 1\/2570[^\n]*เข้าอบรม 0 ผ่าน 0 ได้ใบประกาศ 0/);
+    assert.match(p, /สมัครรายวัน 30 วันล่าสุด:/);
+    assert.match(p, /นับเมื่อ [^\n]+ เวลาไทย/);
+    for (const v of Object.values(pii)) assert.ok(!lastRequest().includes(v), 'ไม่ส่งข้อมูลรายคนให้ MiniMax');
+    assert.match(p, /รายคน[^\n]*(Ctrl K|ค้นหา)/, 'ถามรายคนให้แนะนำค้นเอง');
+    assert.match(p, /นอก[^\n]*ยังไม่มีข้อมูล/, 'ถามนอกหมวดให้ตอบว่ายังไม่มีข้อมูล');
+  });
+
+  test('หมวดที่ไม่มีสิทธิ์ไม่ถูกส่ง และให้ตอบว่าไม่มีสิทธิ์', async () => {
+    const c = await s.adminClient('attendance_staff');
+    s.line.aiReply = 'ไม่มีสิทธิ์ดูข้อมูลนี้';
+    assert.equal((await ask(c, 'ค้างตรวจกี่ใบ', 'attendance')).status, 200);
+    const p = prompt();
+    assert.match(p, /### ผู้สมัคร/);
+    assert.doesNotMatch(p, /### งานค้าง|### รุ่น|รอตรวจ \d|ที่นั่ง \d/);
+    assert.match(p, /ไม่มีสิทธิ์ดูข้อมูลนี้/);
+  });
+
+  test('ตัวเลขที่ไม่มีในข้อมูลถูกแทนด้วย "ยังไม่มีข้อมูลนี้" ตัวเลขจริงตอบได้พร้อมเวลาที่นับ', async () => {
+    const c = await s.adminClient();
+    s.line.aiReply = 'รุ่นนี้สมัครแล้ว 987654 คน';
+    assert.equal((await ask(c, 'สมัครกี่คน')).body.data.answer, 'ยังไม่มีข้อมูลนี้');
+    const [{ total }] = await s.query('SELECT COUNT(*) AS total FROM applications');
+    s.line.aiReply = `ใบสมัครทั้งหมด ${total} ใบ ดูที่ [[applications]]`;
+    const ok = (await ask(c, 'สมัครกี่คน')).body.data;
+    assert.match(ok.answer, new RegExp(`ใบสมัครทั้งหมด ${total} ใบ`));
+    assert.match(ok.answer, /ข้อมูล ณ [^\n]+น\./);
+    s.line.aiReply = 'คำขอลบข้อมูลต้องพิจารณาภายใน 90 วัน';
+    assert.match((await ask(c, 'คำขอลบข้อมูลต้องตอบภายในกี่วัน')).body.data.answer, /90 วัน/, 'ตัวเลขจากคู่มือไม่ถูกตัด');
+  });
+});

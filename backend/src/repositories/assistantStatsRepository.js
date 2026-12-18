@@ -1,0 +1,32 @@
+import { query, queryOne } from '../config/db.js';
+
+// ทุกคำสั่งในไฟล์นี้คืนเฉพาะตัวเลขรวม (COUNT/GROUP BY) ห้ามเลือกคอลัมน์ข้อมูลผู้สมัคร เพราะผลลัพธ์ถูกส่งให้ MiniMax ทั้งก้อน
+const PENDING = "('submitted','under_review')";
+
+export async function applicants() {
+  const [total, statuses, sessions, universities, daily] = await Promise.all([
+    queryOne('SELECT COUNT(*) AS n FROM applications'),
+    query('SELECT status, COUNT(*) AS n FROM applications GROUP BY status'),
+    query(`SELECT u.name AS university, s.session_name, COUNT(*) AS n FROM applications a JOIN training_sessions s ON s.id = a.session_id JOIN universities u ON u.id = s.university_id
+      WHERE a.active_flag = 1 GROUP BY s.id, u.name, s.session_name ORDER BY MIN(s.starts_at), u.name LIMIT 60`),
+    query(`SELECT u.name AS university, COUNT(*) AS n FROM applications a JOIN training_sessions s ON s.id = a.session_id JOIN universities u ON u.id = s.university_id
+      WHERE a.active_flag = 1 GROUP BY u.id, u.name ORDER BY n DESC`),
+    query(`SELECT DATE_FORMAT(DATE(DATE_ADD(submitted_at, INTERVAL 7 HOUR)), '%Y-%m-%d') AS day, COUNT(*) AS n FROM applications
+      WHERE submitted_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY) GROUP BY day ORDER BY day`),
+  ]);
+  return { total: Number(total.n), statuses, sessions, universities, daily };
+}
+
+/** เวลาที่ค้างนับจากครั้งล่าสุดที่สถานะเปลี่ยน ไม่ใช่วันสมัคร เพราะใบที่ส่งแก้กลับมาเพิ่งเข้าคิวใหม่ */
+export const backlog = () => queryOne(`SELECT COUNT(*) AS pending,
+    COALESCE(SUM(COALESCE((SELECT MAX(h.created_at) FROM application_status_history h WHERE h.application_id = a.id), a.submitted_at) < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 3 DAY)), 0) AS stale,
+    COALESCE(SUM(a.status = 'under_review' AND EXISTS (SELECT 1 FROM application_status_history h WHERE h.application_id = a.id AND h.from_status = 'documents_incomplete' AND h.to_status = 'under_review')), 0) AS resubmitted
+  FROM applications a WHERE a.status IN ${PENDING}`);
+
+/** รุ่นที่เปิดรับ และรุ่นที่จบไม่เกิน 90 วัน (ใช้ดูสัดส่วนเข้าอบรม/ผ่าน) */
+export const sessions = () => query(`SELECT u.name AS university, s.session_name, s.status, s.capacity, s.starts_at, s.registration_closes_at,
+    COUNT(a.id) AS registered, COALESCE(SUM(a.status IN ('attended','passed','certified')), 0) AS attended,
+    COALESCE(SUM(a.status IN ('passed','certified')), 0) AS passed, COALESCE(SUM(a.status = 'certified'), 0) AS certified
+  FROM training_sessions s JOIN universities u ON u.id = s.university_id LEFT JOIN applications a ON a.session_id = s.id AND a.active_flag = 1
+  WHERE s.status = 'open' OR (s.status IN ('closed','completed') AND s.ends_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 90 DAY))
+  GROUP BY s.id, u.name, s.session_name, s.status, s.capacity, s.starts_at, s.registration_closes_at ORDER BY s.starts_at, u.name LIMIT 60`);

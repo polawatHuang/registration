@@ -23,7 +23,7 @@
 | Endpoint | สิทธิ์ |
 |---|---|
 | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | — |
-| `POST /assistant` `{question ≤500, page}` → `{answer, links:[{label, href}], at, remaining}` ผู้ช่วย Admin ตอบวิธีใช้จากคู่มือ + เมนูที่ผู้ถามมีสิทธิ์ `page` = รหัสหน้าในเมนู (ค่าอื่นไม่ใช้) ลิงก์ในคำตอบมีเฉพาะหน้าที่มีสิทธิ์ MiniMax ไม่ตอบใน 25 วินาทีหรือล้มได้ 503 `ASSISTANT_UNAVAILABLE` (หมดเวลาไม่นับเป็น MiniMax ล่ม) จำกัด 60 ครั้ง/15 นาที/IP `remaining` เป็น null จนกว่าจะมีโควตารายวัน | ผู้ดูแลทุกบทบาท |
+| `POST /assistant` `{question ≤500, page}` → `{answer, links:[{label, href}], at, remaining}` ผู้ช่วย Admin ตอบวิธีใช้จากคู่มือ + เมนูที่ผู้ถามมีสิทธิ์ และตัวเลขรวมเฉพาะหมวดที่มีสิทธิ์ (ผู้สมัคร: applicants.view · งานค้าง: applicants.review · รุ่น: catalog.manage) ตัวเลข 2 หลักขึ้นไปที่ไม่มีในข้อมูลที่ส่งหรือคำถาม คำตอบเป็น "ยังไม่มีข้อมูลนี้" คำตอบที่มีตัวเลขต่อท้าย "(ข้อมูล ณ …)" `page` = รหัสหน้าในเมนู (ค่าอื่นไม่ใช้) ลิงก์ในคำตอบมีเฉพาะหน้าที่มีสิทธิ์ MiniMax ไม่ตอบใน 25 วินาทีหรือล้มได้ 503 `ASSISTANT_UNAVAILABLE` (หมดเวลาไม่นับเป็น MiniMax ล่ม) จำกัด 60 ครั้ง/15 นาที/IP `remaining` เป็น null จนกว่าจะมีโควตารายวัน | ผู้ดูแลทุกบทบาท |
 | `GET /dashboard`, `GET /applications`, `GET /applications/:id` | applicants.view |
 | `POST /applications/:id/status`, `/documents/:docId/review`, `/resend-email` | applicants.review |
 | `GET /applications/:id/documents/:docId`, `POST /applications/:id/reveal-ids` | documents.view (ลง audit) |

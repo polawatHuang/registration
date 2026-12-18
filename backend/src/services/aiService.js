@@ -103,4 +103,4 @@ async function respond(rawQuestion, conversationId = null) {
   if (invented.length || !clean) return { ...fallback, ...usage };
   return { mode: 'answer', answer: clean, sources: sources.filter((s) => cited.includes(s.no)), ...usage, question };
 }
-const redactDigits = (t) => t.replace(/[๐-๙]/g, (d) => String(d.charCodeAt(0) - 0x0e50)).replace(/(?<=\d)[,-](?=\d)/g, '');
+export const redactDigits = (t) => t.replace(/[๐-๙]/g, (d) => String(d.charCodeAt(0) - 0x0e50)).replace(/(?<=\d)[,-](?=\d)/g, '');
