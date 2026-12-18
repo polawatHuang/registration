@@ -20,6 +20,12 @@ export const OPEN_NOW = `s.status = 'open' AND s.starts_at > UTC_TIMESTAMP() AND
 export const listOpenSessions = (universityId = null) => query(`${SESSION}
   WHERE (:universityId IS NULL OR s.university_id = :universityId) AND ${OPEN_NOW}
   ORDER BY s.starts_at`, { universityId });
+/** รุ่นที่ยังเปิดรับอยู่ตอนส่งข้อความ ใช้ชื่อคอลัมน์เดียวกับใบสมัครเพื่อใช้แม่แบบข้อความร่วมกัน */
+export const findOpenSession = (id) => queryOne(`${SESSION} WHERE s.id = :id AND ${OPEN_NOW}`, { id });
+/** มหาวิทยาลัยที่มีผู้ลงชื่อรอและมีรุ่นเปิดรับแล้ว เลือกรุ่นที่ปิดรับเร็วที่สุดเพราะเป็นรุ่นที่ต้องรีบสมัคร (ไม่กำหนดวันปิด = ปิดเมื่อเริ่มอบรม) */
+export const openForWaitlist = () => query(`SELECT w.university_id, (SELECT s.id FROM training_sessions s JOIN universities u ON u.id = s.university_id JOIN courses c ON c.id = s.course_id
+    WHERE s.university_id = w.university_id AND ${OPEN_NOW} ORDER BY COALESCE(s.registration_closes_at, s.starts_at), s.id LIMIT 1) AS session_id
+  FROM (SELECT DISTINCT university_id FROM registration_waitlist) w HAVING session_id IS NOT NULL`);
 /** วันเปิดรับที่ใกล้ที่สุดของรุ่นที่ตั้งไว้ล่วงหน้า ให้ผู้สนใจรู้ว่าต้องกลับมาเมื่อไร แทนการเห็นว่าไม่มีรุ่น */
 export const nextOpening = async (universityId) => (await queryOne(`SELECT MIN(s.registration_opens_at) AS at
   FROM training_sessions s JOIN universities u ON u.id = s.university_id JOIN courses c ON c.id = s.course_id

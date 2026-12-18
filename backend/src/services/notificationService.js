@@ -3,7 +3,8 @@ import { withTransaction } from '../config/db.js';
 import { logger } from '../config/logger.js';
 import * as repo from '../repositories/notificationRepository.js';
 import * as apps from '../repositories/applicationRepository.js';
-import { getSettings, setSetting } from '../repositories/catalogRepository.js';
+import { findOpenSession, getSettings, setSetting } from '../repositories/catalogRepository.js';
+import { deleteForLineUser as cancelWaitlist } from '../repositories/waitlistRepository.js';
 import { permissionsOf } from '../repositories/adminRepository.js';
 import { insertAudit } from '../repositories/auditRepository.js';
 import * as line from '../integrations/lineMessagingClient.js';
@@ -190,6 +191,16 @@ setStatusRenderer(async (job, app) => {
   const t = await templateOf(type);
   return t.active ? statusEmail(compose(t.content, app, { evaluationUrl: (await settings()).evaluationUrl }), app, await getBrand()) : null;
 });
+/** ผู้ลงชื่อรอไม่มีใบสมัคร: สร้างข้อความจากรุ่นที่ยังเปิดรับอยู่ตอนส่ง รุ่นปิดไปแล้วไม่ส่งเพราะกดสมัครไม่ได้ */
+export async function buildRegistrationOpen(q) {
+  const s = await findOpenSession(JSON.parse(q.payload_json).sessionId);
+  if (!s) return { cancel: 'รุ่นปิดรับสมัครแล้ว' };
+  const t = await templateOf(q.notification_type);
+  if (!t.active) return { cancel: 'ปิดใช้ข้อความนี้แล้ว' };
+  const message = compose(t.content, s);
+  if (message.button) message.button.url += `?universityId=${s.university_id}`;
+  return { message };
+}
 async function buildAdmin(q) {
   const event = ADMIN_EVENTS[q.notification_type.slice(6)];
   const a = await repo.adminRecipient(q.admin_id);
@@ -201,7 +212,7 @@ async function buildAdmin(q) {
 async function sendOne(q, token) {
   const end = (status, error = null, tried = 0) => repo.finish({ id: q.id, token, status, error, tried });
   if (!(await settings()).enabled) return end('cancelled', 'ปิดระบบแจ้งเตือน');
-  const built = q.admin_id ? await buildAdmin(q) : await buildApplicant(q);
+  const built = q.admin_id ? await buildAdmin(q) : q.notification_type === 'registration_open' ? await buildRegistrationOpen(q) : await buildApplicant(q);
   if (built.cancel) return end('cancelled', built.cancel);
   const user = await repo.findLineUser(q.admin_id ? built.lineId : q.line_user_id);
   if (!user || user.status !== 'active') return end('cancelled', 'บัญชี LINE ถูกระงับ');
@@ -351,6 +362,7 @@ export async function unlinkAdmin({ adminId, ip }) {
 export async function command(text, lineUser) {
   const t = text.trim();
   if (t === 'หยุดรับข่าว' || t === 'รับข่าว') { await repo.setOptOut(lineUser.id, t === 'หยุดรับข่าว' ? 1 : 0); return t === 'หยุดรับข่าว' ? 'หยุดส่งข้อความกลุ่มแล้ว คุณยังได้รับแจ้งสถานะใบสมัครตามปกติ พิมพ์ "รับข่าว" เพื่อรับอีกครั้ง' : 'เปิดรับข้อความกลุ่มแล้ว'; }
+  if (t === 'ยกเลิกแจ้งเตือน') { await cancelWaitlist(lineUser.id); return 'ยกเลิกการแจ้งเตือนเปิดรับสมัครแล้ว ลงชื่อใหม่ได้ที่หน้าสมัคร'; }
   if (!CODE.test(t)) return null;
   return withTransaction(async (conn) => {
     const c = await repo.takeCode(sha256(t.toUpperCase()), conn);

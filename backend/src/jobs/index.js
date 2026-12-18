@@ -6,12 +6,14 @@ import { maintenance } from '../services/chatService.js';
 import { creditJob } from '../services/aiCreditService.js';
 import { autoBackup } from '../services/backupService.js';
 import { processQueue } from '../services/emailService.js';
+import { alertJob } from '../services/waitlistService.js';
 
 /** งานตั้งเวลา: ล็อกใน DB กันรันซ้อนเมื่อมีหลายโปรเซส */
 const JOBS = {
   // เก็บงานลบไฟล์ที่ค้าง ไม่มีการลบข้อมูลใหม่อัตโนมัติ
   purgeFiles: async () => ({ ...(await flushFiles()), ...(await syncLedger()) }),
   chat: () => maintenance(),
+  waitlist: () => alertJob(), // ก่อน notifications เพื่อให้ส่งในรอบเดียวกัน
   notifications: () => job(),
   aiCredit: () => creditJob(),
   emails: () => processQueue(30),

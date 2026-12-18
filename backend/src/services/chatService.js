@@ -129,7 +129,7 @@ async function handle(e, attempts) {
   return undefined;
 }
 
-const COMMANDS = /^\s*(ADMIN-[2-9A-HJ-NP-Z]{10}|หยุดรับข่าว|รับข่าว)\s*$/i;
+const COMMANDS = /^\s*(ADMIN-[2-9A-HJ-NP-Z]{10}|หยุดรับข่าว|รับข่าว|ยกเลิกแจ้งเตือน)\s*$/i;
 const isCommand = (t) => typeof t === 'string' && COMMANDS.test(t);
 /** เรียกเจ้าหน้าที่: ติดป้ายในแชต และส่งเหตุการณ์แจ้งเตือน */
 async function callStaff(conversationId, reason, event = 'chat.ai_unanswered') {

@@ -23,7 +23,7 @@ describe('ตัวปลุก', () => {
     await s.query("UPDATE job_locks SET last_finished_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 HOUR), locked_until = UTC_TIMESTAMP()");
     await runDue({ throttleMs: 0 });
     const [{ n }] = await s.query('SELECT COUNT(*) n FROM job_locks WHERE last_finished_at > DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 MINUTE)');
-    assert.equal(n, 7);
+    assert.equal(n, 8);
     assert.equal(await runDue({ throttleMs: 0 }), null, 'เพิ่งรันไป ไม่รันซ้ำ');
     await s.query("UPDATE job_locks SET last_finished_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 HOUR)");
     await s.query('RENAME TABLE email_queue TO email_queue_x');
@@ -171,8 +171,8 @@ describe('สำรองและกู้คืน', () => {
     const keep = setInterval(() => {}, 50); // timer ของตัวตั้งเวลาไม่ค้ำโปรเซส
     const stop = startScheduler({ every: 60_000, first: 10 });
     let n = 0;
-    for (let i = 0; i < 60 && n < 7; i += 1) { await new Promise((x) => setTimeout(x, 50)); [{ n }] = await s.query('SELECT COUNT(*) n FROM job_locks WHERE last_finished_at IS NOT NULL'); }
+    for (let i = 0; i < 60 && n < 8; i += 1) { await new Promise((x) => setTimeout(x, 50)); [{ n }] = await s.query('SELECT COUNT(*) n FROM job_locks WHERE last_finished_at IS NOT NULL'); }
     stop(); clearInterval(keep);
-    assert.equal(n, 7);
+    assert.equal(n, 8);
   });
 });

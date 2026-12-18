@@ -5,3 +5,8 @@ export const add = (lineUserId, universityId) => query('INSERT IGNORE INTO regis
 export const friendStatus = async (lineUserId) => (await queryOne('SELECT friend_status FROM line_users WHERE id = :lineUserId', { lineUserId }))?.friend_status ?? 'unknown';
 /** นับอย่างเดียว ไม่มี API คืนรายชื่อ เพราะ Admin ไม่ต้องติดต่อผู้ลงชื่อรอรายคน */
 export const countByUniversity = async () => new Map((await query('SELECT university_id, COUNT(*) AS n FROM registration_waitlist GROUP BY university_id')).map((r) => [r.university_id, Number(r.n)]));
+/** ล็อกรายการไว้จนจบ transaction: คนที่ลงชื่อระหว่างนี้จะรอรอบถัดไป ไม่ถูกลบโดยไม่ได้รับข้อความ */
+export const lockByUniversity = (universityId, conn) => query('SELECT id, line_user_id FROM registration_waitlist WHERE university_id = :universityId FOR UPDATE', { universityId }, conn);
+export const deleteIds = (ids, conn) => query('DELETE FROM registration_waitlist WHERE id IN (:ids)', { ids }, conn);
+export const deleteForLineUser = async (lineUserId) => (await query('DELETE FROM registration_waitlist WHERE line_user_id = :lineUserId', { lineUserId })).affectedRows;
+export const purgeOld = async (days) => (await query('DELETE FROM registration_waitlist WHERE created_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL :days DAY)', { days })).affectedRows;
