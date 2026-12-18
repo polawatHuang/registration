@@ -43,3 +43,14 @@ export const unanswered = () => query(`SELECT question_enc FROM ai_interactions 
 /** คำถามที่ผู้ช่วยตอบแล้ววันนี้ (เวลาไทย) ครั้งที่ล้มเหลว (mode error) ไม่นับ เพราะ Admin ไม่ได้คำตอบ */
 export const askedToday = async (adminId) => Number((await queryOne(`SELECT COUNT(*) AS n FROM ai_interactions WHERE admin_id = :adminId AND channel = 'admin' AND mode = 'assistant'
   AND created_at >= DATE_SUB(DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 HOUR)), INTERVAL 7 HOUR)`, { adminId })).n);
+
+/** วันไทยเริ่ม 00:00 น. = 17:00 UTC ของวันก่อน */
+const THAI_TODAY = 'DATE_SUB(DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 HOUR)), INTERVAL 7 HOUR)';
+export const newYesterday = async () => Number((await queryOne(`SELECT COUNT(*) AS n FROM applications
+  WHERE submitted_at >= DATE_SUB(${THAI_TODAY}, INTERVAL 1 DAY) AND submitted_at < ${THAI_TODAY}`)).n);
+/** รุ่นที่จะเปิดรับใน 7 วัน พร้อมจำนวนผู้ลงชื่อรอของมหาวิทยาลัยนั้น (นับอย่างเดียว) */
+export const opensSoon = () => query(`SELECT u.name AS university, s.session_name, s.registration_opens_at,
+    (SELECT COUNT(*) FROM registration_waitlist w WHERE w.university_id = s.university_id) AS waiting
+  FROM training_sessions s JOIN universities u ON u.id = s.university_id AND u.is_active = 1
+  WHERE s.status = 'open' AND s.starts_at > UTC_TIMESTAMP() AND s.registration_opens_at > UTC_TIMESTAMP()
+    AND s.registration_opens_at <= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 DAY) ORDER BY s.registration_opens_at, u.name LIMIT 10`);

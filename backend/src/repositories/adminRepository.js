@@ -31,3 +31,4 @@ export const findSession = (tokenHash) => queryOne(`SELECT s.id AS session_id, s
   WHERE s.token_hash = :tokenHash AND s.expires_at > UTC_TIMESTAMP() AND u.status = 'active'`, { tokenHash });
 export const deleteSession = (id) => query('DELETE FROM admin_sessions WHERE id = :id', { id });
 export const deleteSessionsOf = (adminId, conn) => query('DELETE FROM admin_sessions WHERE admin_id = :adminId', { adminId }, conn);
+export const addNotificationPref = (adminId, event, conn) => query('INSERT IGNORE INTO admin_notification_prefs (admin_id, event_type) VALUES (:adminId, :event)', { adminId, event }, conn);

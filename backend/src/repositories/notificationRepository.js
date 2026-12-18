@@ -25,6 +25,10 @@ export const deleteTemplate = async (key, conn) => (await query('DELETE FROM not
 const INSERT = `INSERT IGNORE INTO notification_queue (line_user_id, application_id, admin_id, campaign_id, notification_type, payload_json, scheduled_at, expires_at, next_attempt_at, idempotency_key, retry_key, created_at)`;
 export const enqueue = async (n, conn) => (await query(`${INSERT} VALUES (:lineUserId, :applicationId, NULL, NULL, :type, :payload, COALESCE(:at, UTC_TIMESTAMP()), COALESCE(:expires, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 48 HOUR)), COALESCE(:at, UTC_TIMESTAMP()), :key, UUID(), UTC_TIMESTAMP())`,
   { payload: null, at: null, expires: null, ...n }, conn)).affectedRows;
+/** สรุปรายวัน: คีย์ต่อคนต่อวันไทย จึงรันซ้ำกี่รอบในวันเดียวกันก็ได้คิวเดียว หมดอายุสิ้นวัน */
+export const enqueueDigest = async (day, expires) => (await query(`INSERT IGNORE INTO notification_queue (admin_id, notification_type, payload_json, scheduled_at, expires_at, next_attempt_at, idempotency_key, retry_key, created_at)
+  SELECT p.admin_id, 'admin_daily_digest', JSON_OBJECT('day', :day), UTC_TIMESTAMP(), :expires, UTC_TIMESTAMP(), CONCAT('digest:', p.admin_id, ':', :day), UUID(), UTC_TIMESTAMP()
+  FROM admin_notification_prefs p JOIN admin_users u ON u.id = p.admin_id AND u.status = 'active' AND u.line_user_id IS NOT NULL WHERE p.event_type = 'daily_digest'`, { day, expires })).affectedRows;
 /** หน้าต่างเวลา (วินาที): รายการในหน้าต่างเดียวกันรวมเป็นข้อความเดียว และส่งเมื่อหน้าต่างปิดแล้วเท่านั้นจึงไม่มีการนับตกหล่น */
 export const enqueueAdmin = (event, seconds, conn) => query(`INSERT INTO notification_queue (admin_id, notification_type, scheduled_at, expires_at, next_attempt_at, idempotency_key, retry_key, created_at)
   SELECT p.admin_id, :type, w.at, DATE_ADD(w.at, INTERVAL 12 HOUR), w.at, CONCAT('admin:', :event, ':', p.admin_id, ':', UNIX_TIMESTAMP(w.at)), UUID(), UTC_TIMESTAMP()

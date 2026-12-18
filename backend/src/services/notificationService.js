@@ -10,6 +10,7 @@ import { insertAudit } from '../repositories/auditRepository.js';
 import * as line from '../integrations/lineMessagingClient.js';
 import { ADMIN_EVENTS, APPLICANT_TYPES, LINE_ONLY, STATUS_TO_TYPE, VARIABLES } from '../config/notificationTypes.js';
 import { adminFlex, compose, SAMPLE, toFlex, unknownVariables } from './notificationTemplates.js';
+import { digestMessage } from './dailyDigestService.js';
 import { emailConfig } from './integrationService.js';
 import { kick as kickEmail, queueStatus, setStatusRenderer } from './emailService.js';
 import { statusEmail } from './emailTemplates.js';
@@ -206,7 +207,13 @@ async function buildAdmin(q) {
   const a = await repo.adminRecipient(q.admin_id);
   if (!event || !a || a.status !== 'active') return { cancel: 'ผู้รับถูกปิดใช้งาน' };
   if (!a.line_id) return { cancel: 'ผู้รับยกเลิกการเชื่อม LINE แล้ว' };
-  if (!(await permissionsOf(a.role_id)).includes(event.permission)) return { cancel: 'ผู้รับไม่มีสิทธิ์แล้ว' };
+  const perms = await permissionsOf(a.role_id);
+  if (event.permission && !perms.includes(event.permission)) return { cancel: 'ผู้รับไม่มีสิทธิ์แล้ว' };
+  if (q.notification_type === 'admin_daily_digest') {
+    // สร้างตอนส่งเพื่อให้ตัวเลขล่าสุดและตรงสิทธิ์ปัจจุบัน
+    const m = await digestMessage(perms);
+    return m ? { flex: toFlex(m, await getBrand()), lineId: a.line_id } : { cancel: 'วันนี้ไม่มีตัวเลขที่ต้องแจ้ง' };
+  }
   return { flex: adminFlex(event, q.item_count, await getBrand()), lineId: a.line_id };
 }
 async function sendOne(q, token) {
@@ -276,7 +283,14 @@ export function kick() {
   running = track((async () => { do { again = false; await processEvents(); kickEmail(); await processQueue(); } while (again); })().catch((err) => logger.error({ err: { message: err.message } }, 'notification run failed')).finally(() => { running = null; wake(); }));
   return running;
 }
-export async function job() { const events = await processEvents(); return { events, ...(await scheduleReminders()), ...(await processQueue()) }; }
+/** ใส่คิวสรุปรายวันเมื่อถึง 08:00 น. เวลาไทย ปิดระบบแจ้งเตือนอยู่ไม่ใส่ (คิวจะถูกยกเลิกทั้งหมดอยู่ดี) */
+export async function scheduleDigest(now = new Date()) {
+  const th = new Date(now.getTime() + 7 * 3_600_000);
+  if (th.getUTCHours() < 8 || !(await settings()).enabled) return { digests: 0 };
+  const day = th.toISOString().slice(0, 10);
+  return { digests: await repo.enqueueDigest(day, new Date(Date.parse(`${day}T17:00:00Z`))) };
+}
+export async function job() { const events = await processEvents(); return { events, ...(await scheduleReminders()), ...(await scheduleDigest()), ...(await processQueue()) }; }
 
 // ---------- หน้า Admin ----------
 export async function state(adminId) {
@@ -338,7 +352,7 @@ export async function recipients() {
   const perms = new Map();
   const rows = await repo.prefs();
   for (const r of rows) if (!perms.has(r.role_id)) perms.set(r.role_id, await permissionsOf(r.role_id));
-  return { events: Object.entries(ADMIN_EVENTS).map(([key, e]) => ({ key, title: e.title })), admins: rows.map((r) => ({ id: r.id, name: r.display_name, role: r.role_name, linked: Boolean(r.linked), lineName: r.line_name, events: r.events ? r.events.split(',') : [], allowed: Object.entries(ADMIN_EVENTS).filter(([, e]) => perms.get(r.role_id).includes(e.permission)).map(([k]) => k) })) };
+  return { events: Object.entries(ADMIN_EVENTS).map(([key, e]) => ({ key, title: e.title })), admins: rows.map((r) => ({ id: r.id, name: r.display_name, role: r.role_name, linked: Boolean(r.linked), lineName: r.line_name, events: r.events ? r.events.split(',') : [], allowed: Object.entries(ADMIN_EVENTS).filter(([, e]) => !e.permission || perms.get(r.role_id).includes(e.permission)).map(([k]) => k) })) };
 }
 export async function setRecipient(adminId, events, actor) {
   const target = (await recipients()).admins.find((a) => a.id === adminId);

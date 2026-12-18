@@ -18,6 +18,7 @@ export async function createAdminUser({ username, displayName, password, roleId 
     return await withTransaction(async (conn) => {
       if (!(await repo.findRole(roleId, conn))) throw badRequest('INVALID_ROLE', 'ไม่พบบทบาทที่เลือก');
       const id = await repo.insertUser({ username, displayName, passwordHash, roleId }, conn);
+      await repo.addNotificationPref(id, 'daily_digest', conn); // สรุปรายวันเปิดเป็นค่าตั้งต้น ปิดได้ที่หน้าแจ้งเตือน
       await insertAudit({ actorType: adminId ? 'admin' : 'system', adminId, action: 'user.create', entityType: 'admin_user', entityId: id, ip, metadata: { username, roleId } }, conn);
       return id;
     });

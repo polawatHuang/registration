@@ -48,6 +48,9 @@ Migration อยู่ที่ `backend/database/migrations` รันด้ว
   - `site_documents` แถวที่ `sha256` ตรงกับ `replaces` ใน `document.json` (เอกสารตั้งต้นฉบับเดิมที่ Admin ยังไม่เปลี่ยน) ถูกแทนเนื้อไฟล์ด้วย `training-document.pdf` ฉบับใหม่ คงชื่อและลำดับเดิม
 
 
+## สรุปรายวัน (019)
+- ใส่ `admin_notification_prefs (admin_id, 'daily_digest')` ให้ผู้ใช้ที่มีอยู่ เพราะสรุปรายวันเปิดเป็นค่าตั้งต้น ผู้ใช้ใหม่ได้แถวนี้ตอนสร้าง · คิวใช้ `notification_type = 'admin_daily_digest'` คีย์ `digest:<admin_id>:<วันไทย>`
+
 ## ผู้ลงชื่อรอ (018)
 - `registration_waitlist (id, line_user_id, university_id, created_at)` UNIQUE `(line_user_id, university_id)` อ้าง `line_users.id` และ `universities.id` แบบลบตาม · เก็บแค่บัญชี LINE กับมหาวิทยาลัย ลบเมื่อส่งแจ้งเตือนแล้วหรือครบ 365 วัน
 

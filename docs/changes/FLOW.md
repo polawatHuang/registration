@@ -95,23 +95,23 @@ flowchart LR
   classDef todo fill:#fff,stroke:#49378a
 ```
 
-## registration-alert-daily-digest · เสร็จ 3/4
+## registration-alert-daily-digest · เสร็จ 4/4
 
-**Can start now:** 04 สรุปรายวัน 08:00 น. ทาง LINE ถึง Admin ตามสิทธิ์
+**Can start now:** เสร็จครบแล้ว
 
 | # | งาน | สถานะ | ต้องเสร็จก่อน | ไฟล์ |
 |---|---|---|---|---|
 | 01 | ฟอร์มบอกวันเปิดรับรุ่นถัดไปของมหาวิทยาลัยที่เลือก | ✓ done | — | [01-next-opening-on-form.md](registration-alert-daily-digest/issues/01-next-opening-on-form.md) |
 | 02 | ปุ่ม "แจ้งฉันทาง LINE เมื่อเปิดรับ" ลงชื่อรอด้วย LINE และ Admin เห็นจำนวนรอ | ✓ done | 01 | [02-waitlist-signup.md](registration-alert-daily-digest/issues/02-waitlist-signup.md) |
 | 03 | ส่ง LINE ครั้งเดียวเมื่อเปิดรับ ยกเลิกด้วยคำสั่งแชต และลบรายการเกิน 1 ปี | ✓ done | 02 | [03-send-alert-and-cancel.md](registration-alert-daily-digest/issues/03-send-alert-and-cancel.md) |
-| 04 | สรุปรายวัน 08:00 น. ทาง LINE ถึง Admin ตามสิทธิ์ | ○ todo | 02 | [04-admin-daily-digest.md](registration-alert-daily-digest/issues/04-admin-daily-digest.md) |
+| 04 | สรุปรายวัน 08:00 น. ทาง LINE ถึง Admin ตามสิทธิ์ | ✓ done | 02 | [04-admin-daily-digest.md](registration-alert-daily-digest/issues/04-admin-daily-digest.md) |
 
 ```mermaid
 flowchart LR
   t01["01 ฟอร์มบอกวันเปิดรับรุ่นถัดไปของมหาวิทยาลัยที่เลือก"]:::done
   t02["02 ปุ่ม 'แจ้งฉันทาง LINE เมื่อเปิดรับ' ลงชื่อรอด้วย LINE และ Admin เห็นจำนวนรอ"]:::done
   t03["03 ส่ง LINE ครั้งเดียวเมื่อเปิดรับ ยกเลิกด้วยคำสั่งแชต และลบรายการเกิน 1 ปี"]:::done
-  t04["04 สรุปรายวัน 08:00 น. ทาง LINE ถึง Admin ตามสิทธิ์"]:::todo
+  t04["04 สรุปรายวัน 08:00 น. ทาง LINE ถึง Admin ตามสิทธิ์"]:::done
   t01 --> t02
   t02 --> t03
   t02 --> t04

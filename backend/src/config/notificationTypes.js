@@ -34,5 +34,7 @@ export const ADMIN_EVENTS = {
   help_requested: { window: 60, title: 'ขอคุยกับเจ้าหน้าที่', permission: 'chat.reply', text: 'มีลูกค้าขอคุยกับเจ้าหน้าที่ {{count}} คน', path: '/admin/chat.html' },
   ai_unanswered: { title: 'AI ตอบไม่ได้', permission: 'chat.reply', text: 'AI ตอบไม่ได้ {{count}} ครั้ง', path: '/admin/chat.html' },
   send_failed: { title: 'ส่งแจ้งเตือนไม่สำเร็จ', permission: 'notifications.manage', text: 'ส่งข้อความไม่สำเร็จ {{count}} รายการ', path: '/admin/notifications.html' },
+  // ไม่ผูกสิทธิ์เดียว ทุกบทบาทรับได้ ตัวเลขแต่ละบรรทัดผูกสิทธิ์เอง ใส่คิวโดยงานตั้งเวลา 08:00 น. ไม่ใช่จากเหตุการณ์
+  daily_digest: { title: 'สรุปรายวัน 08:00 น.', permission: null, text: '', path: '/admin/dashboard.html' },
   privacy_request: { title: 'คำขอลบ/ถอนความยินยอม', permission: 'retention.manage', text: 'มีคำขอใช้สิทธิ PDPA {{count}} รายการ', path: '/admin/retention.html' },
 };
