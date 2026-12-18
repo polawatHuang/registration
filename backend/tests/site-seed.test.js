@@ -96,7 +96,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     for (const x of PAGES) assert.equal((await get(x)).status, 200, x);
     const course = (await get('/course.html')).text;
     assert.match(course, /<p class="ask-who"><b>คุณพงศ์ภัทร ศิริกุลปิยรัตน์<\/b> \(มูลนิธิคลังสมองสหกรณ์ไทย\)<\/p>/);
-    assert.match(course, /<th scope="col">จำนวนบท<\/th>/);
+    assert.match(course, /<th scope="col">หัวข้อ<\/th><th scope="col">วิทยากร<\/th><th scope="col">จำนวนบท<\/th>/, 'หัวคอลัมน์ใช้คำว่า วิทยากร ตามเอกสารลูกค้า');
     assert.match(course, /<tfoot><tr><th scope="row" colspan="2">รวม<\/th><td class="num">43<\/td>/);
     assert.match((await get('/network.html')).text, /<section class="block" id="posters"><h2>กำหนดการอบรม ประจำปี 2570<\/h2>/);
     assert.match(home, /<section class="schedule" aria-labelledby="scheduleTitle"><h2 id="scheduleTitle">กำหนดการอบรม 2570<\/h2>/);

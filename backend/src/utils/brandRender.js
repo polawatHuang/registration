@@ -189,7 +189,7 @@ const gallery = (site, list) => { const x = list.map((im) => siteImg(site, im, '
 const figure = (site, im) => { const x = siteImg(site, im, '', ' loading="lazy"'); return x ? `<figure class="fig">${x}</figure>` : ''; };
 const topicsTable = (title, rows) => (rows.length
   ? `<div class="table-wrap" role="region" aria-label="${html(title || 'หัวข้ออบรม')}" tabindex="0"><table class="topics"><caption>${html(title || 'หัวข้ออบรม')}</caption>`
-    + '<thead><tr><th scope="col">หัวข้อ</th><th scope="col">ผู้บรรยาย</th><th scope="col">จำนวนบท</th></tr></thead>'
+    + '<thead><tr><th scope="col">หัวข้อ</th><th scope="col">วิทยากร</th><th scope="col">จำนวนบท</th></tr></thead>'
     + `<tbody>${rows.map((x) => `<tr><td>${html(x.topic)}</td><td>${html(x.speaker)}</td><td class="num">${hrs(x.hours)}</td></tr>`).join('')}</tbody>`
     + `<tfoot><tr><th scope="row" colspan="2">รวม</th><td class="num">${hrs(rows.reduce((a, x) => a + x.hours, 0))}</td></tr></tfoot></table></div>`
   : '');
