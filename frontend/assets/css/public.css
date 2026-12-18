@@ -526,9 +526,9 @@ body.public:has(.has-banner)::before{content:none}
 .ask-box .ask-who{margin:0 0 8px}.ask-contact{margin:0;display:flex;flex-wrap:wrap;gap:8px 18px}
 .ask-contact a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;background:#fff;border:1px solid var(--lilac-4,#ddd);color:var(--purple-deep);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
 .foot-coord{margin:0 0 10px;display:flex;align-items:center;gap:10px;font-weight:600;line-height:1.4}.foot-coord i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.12);color:#ffd23a;font-size:1rem}
-/* ช่องทางติดต่อต่อท้ายขั้นตอนสมัครในหน้าแรก: ผู้สมัครที่ติดขั้นตอนไหนถามได้ทันที */
-.how-contact{margin:18px 0 0;padding:16px 18px;border-radius:18px;background:linear-gradient(135deg,#fff8e1,#fff);border:1px solid #f6d77a}
-.how-contact h3{margin:0 0 8px;font-size:1.05rem;color:var(--purple-deep)}
+/* การ์ดช่องทางติดต่อในหน้าแรก แยกต่อจากการ์ดขั้นตอนสมัคร: พื้นเหลืองให้ต่างจากการ์ดขาว ผู้สมัครที่ติดขั้นตอนไหนเห็นทันที */
+.about>section.how-contact{background:linear-gradient(135deg,#fff8e1,#fff);border:1px solid #f6d77a}
+.about .how-contact h2{margin:0 0 8px;font-size:1.05rem}
 .how-contact ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.how-contact li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
 .how-contact li i{color:#f5821f}.how-contact a{font-weight:600;color:var(--purple-deep)}
 @media (min-width:760px){.how-contact ul{grid-template-columns:repeat(3,auto);justify-content:start;column-gap:28px}}

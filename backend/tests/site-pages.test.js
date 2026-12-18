@@ -146,7 +146,7 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
   test('ขั้นตอนมีหมายเหตุแถบเหลือง และหน้าแรกใช้ขั้นตอนชุดเดียวกับหน้าขั้นตอนการสมัคร', async () => {
     const admin = await s.adminClient('admin');
     const how = (html) => html.match(/<section aria-labelledby="howTitle">[\s\S]*?<\/section>/)[0];
-    const howTitles = (html) => [...how(html).replace(/<div class="how-contact"[\s\S]*$/, '').matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1]);
+    const howTitles = (html) => [...how(html).matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1]);
     const GENERIC = ['กรอกแบบฟอร์ม', 'แนบเอกสาร', 'ติดตามสถานะ', 'เข้าอบรมและรับใบประกาศ'];
 
     // ซ่อนหมวดขั้นตอน: หน้าแรกใช้ 4 ขั้นทั่วไปเดิม
@@ -268,14 +268,18 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     assert.equal((await save(admin, 'footer', (c) => { c.sections.footer.coordinator = 'ก'.repeat(121); return c; })).body.meta?.errors?.[0]?.field, 'content.sections.footer.coordinator');
   });
 
-  test('หน้าแรก: ช่องทางติดต่อสอบถามต่อท้ายขั้นตอนสมัคร (อีเมล ผู้ประสานงาน โทรศัพท์)', async () => {
+  test('หน้าแรก: การ์ดช่องทางติดต่อสอบถามแยกต่อจากการ์ดขั้นตอนสมัคร (อีเมล ผู้ประสานงาน โทรศัพท์)', async () => {
     const admin = await s.adminClient('admin');
-    const how = (html) => html.match(/<section aria-labelledby="howTitle">[\s\S]*?<\/section>/)[0];
+    const after = (html) => html.slice(html.indexOf('<section aria-labelledby="howTitle">')).replace(/^[\s\S]*?<\/section>/, '');
     await save(admin, 'footer', (c) => { Object.assign(c.sections.footer, { visible: true, coordinator: 'คุณ ข <ค>' }); return c; });
-    assert.ok(how((await get('/')).text).endsWith('</ol><div class="how-contact" id="howContact"><h3>ช่องทางติดต่อสอบถาม</h3><ul>'
-      + '<li data-contact="email" hidden></li><li><i class="bi bi-person-fill" aria-hidden="true"></i> ติดต่อ: คุณ ข &#60;ค&#62;</li><li data-contact="phone" hidden></li></ul></div></section>'), how((await get('/')).text));
-    // ไม่มีผู้ประสานงาน: กล่องซ่อนไว้ก่อน shell.js เปิดเมื่อมีอีเมลหรือโทรศัพท์
+    const home = (await get('/')).text;
+    // การ์ดขั้นตอนไม่มีช่องทางติดต่ออยู่ข้างใน
+    assert.doesNotMatch(home.match(/<section aria-labelledby="howTitle">[\s\S]*?<\/section>/)[0], /howContact/);
+    assert.ok(after(home).startsWith('<section class="how-contact" id="howContact" aria-labelledby="contactTitle"><h2 id="contactTitle">ช่องทางติดต่อสอบถาม</h2><ul>'
+      + '<li data-contact="email" hidden></li><li><i class="bi bi-person-fill" aria-hidden="true"></i> ติดต่อ: คุณ ข &#60;ค&#62;</li>'
+      + '<li data-contact="phone" hidden></li></ul></section>'), after(home).slice(0, 600));
+    // ไม่มีผู้ประสานงาน: การ์ดซ่อนไว้ก่อน shell.js เปิดเมื่อมีอีเมลหรือโทรศัพท์
     await save(admin, 'footer', (c) => { c.sections.footer.coordinator = ''; return c; });
-    assert.match(how((await get('/')).text), /<div class="how-contact" id="howContact" hidden><h3>ช่องทางติดต่อสอบถาม<\/h3><ul><li data-contact="email" hidden><\/li><li data-contact="phone" hidden><\/li><\/ul><\/div>/);
+    assert.ok(after((await get('/')).text).startsWith('<section class="how-contact" id="howContact" aria-labelledby="contactTitle" hidden><h2 id="contactTitle">ช่องทางติดต่อสอบถาม</h2><ul><li data-contact="email" hidden></li><li data-contact="phone" hidden></li></ul></section>'));
   });
 });
