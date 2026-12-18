@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { pool, query } from '../config/db.js';
 import { ROOT } from '../config/env.js';
 import { PERMISSIONS, ROLES } from '../config/permissions.js';
-import { seedHeroBanner, seedLegacySite, seedSite2570, seedSiteDocument } from '../services/siteSeedService.js';
+import { seedAboutCover, seedHeroBanner, seedLegacySite, seedSite2570, seedSiteDocument } from '../services/siteSeedService.js';
 
 const DIR = path.join(ROOT, 'backend/database/migrations');
 
@@ -154,6 +154,7 @@ export function seedSiteContent() {
     const done = await seedLegacySite(conn, { force: true });
     await seedSiteDocument(conn);
     await seedHeroBanner(conn);
+    await seedAboutCover(conn);
     const y = await seedSite2570(conn);
     return { done: done || y.done, skippedPages: y.skipped };
   });
@@ -180,6 +181,7 @@ async function seedRoles(conn) {
   await seedLegacySite(conn);
   await seedSiteDocument(conn);
   await seedHeroBanner(conn);
+  await seedAboutCover(conn);
   // ชื่อหน้าที่ข้ามเพราะ Admin แก้เอง ให้ db:migrate พิมพ์บอกผู้ดูแล
   const y = await seedSite2570(conn);
   return { skippedPages: y.skipped };

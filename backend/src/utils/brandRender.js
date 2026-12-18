@@ -241,6 +241,17 @@ const faqOnSteps = (brand, site) => {
 };
 const faqHere = (brand, site, path) => (path === '/steps.html' ? faqOnSteps(brand, site) : path === '/' && !faqOnSteps(brand, site));
 
+// ภาพปกอยู่นอก main.sheet จึงกว้างเต็มจอ หัวข้อหน้าย้ายไปวางบนภาพให้เห็นชัด ไม่มีภาพหรือซ่อน = หัวข้ออยู่ใน main ตามเดิม (h1 มีที่เดียวเสมอ)
+const coverImg = (site, path) => {
+  const c = pageOf(site, path)?.sections.cover;
+  return c?.visible && c.image ? siteImg(site, c.image, '', ' fetchpriority="high"') : '';
+};
+const pageH1 = (brand, site, path) => `<h1 class="page-title">${html(pageValue(brand, site, path, 'title'))}</h1>`;
+const pageCover = (brand, site, path) => {
+  const img = coverImg(site, path);
+  return img ? `<div class="page-cover">${img}<div class="page-cover-body">${pageH1(brand, site, path)}</div></div>` : '';
+};
+
 /** ชื่อหน้าและคำอธิบายสำหรับ Google ของหน้าเนื้อหา ว่างใช้ค่าจากแบรนด์ */
 const pageValue = (brand, site, path, key) => {
   const pg = pageOf(site, path);
@@ -271,6 +282,8 @@ export function renderBrand(text, type, brand, appUrl, { path = '', site } = {})
     if (scope === 'html' && type === 'html' && key === 'homeHero') return homeHero(brand, pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'homePath') return homePath(pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'askBox') return askBox(site);
+    if (scope === 'html' && type === 'html' && key === 'pageCover') return pageCover(brand, site, path);
+    if (scope === 'html' && type === 'html' && key === 'pageTitle') return coverImg(site, path) ? '' : pageH1(brand, site, path);
     if (scope === 'html' && type === 'html' && key === 'homeSchedule') return homeSchedule(pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'homeHow') return homeHow(pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'homeSessions') return homeSessions(pageOf(site, path));

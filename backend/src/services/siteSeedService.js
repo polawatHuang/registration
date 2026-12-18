@@ -147,6 +147,45 @@ export async function seedHeroBanner(conn) {
   }
 }
 
+const COVER = '26-about-cover.webp';
+
+/**
+ * ภาพปกหน้ารู้จักมูลนิธิที่ลูกค้าส่งมาทีหลัง: เครื่องที่ใช้งานอยู่ได้ภาพครั้งเดียว (ธง site_about_cover_seeded)
+ * ใส่แม้ Admin เคยบันทึกหน้านี้ เพราะเป็นช่องใหม่ที่ Admin ยังไม่เคยมีโอกาสตั้ง แตะเฉพาะช่องภาพปกที่ยังว่าง ข้อความอื่นคงเดิม
+ * Admin เอาภาพออกภายหลังแล้วไม่ใส่ซ้ำ (ธงตั้งไว้แล้ว)
+ */
+export async function seedAboutCover(conn) {
+  const s = await settingsOf(['site_seeded', 'site_about_cover_seeded'], conn);
+  if (!s.site_seeded || s.site_about_cover_seeded) return false;
+  const content = JSON.parse(await fs.readFile(path.join(DIR, 'content.json'), 'utf8'));
+  const alt = content.about.sections.cover?.image?.alt;
+  const data = await fs.readFile(path.join(DIR, COVER));
+  const info = imageInfo(data);
+  if (!alt || !info) throw new Error(`ภาพปกตั้งต้นอ่านไม่ได้: ${COVER}`);
+  const sha256 = crypto.createHash('sha256').update(data).digest('hex');
+
+  await conn.beginTransaction();
+  try {
+    const claim = await query("INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES ('site_about_cover_seeded', '1')", {}, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return false; }
+    const [row] = await query("SELECT content_json, revision FROM site_pages WHERE page_key = 'about' FOR UPDATE", {}, conn);
+    let stored = null;
+    try { stored = row && JSON.parse(row.content_json); } catch { stored = null; }
+    // เนื้อหาเสียหายไม่ให้ db:migrate ล้มบนเครื่องจริง ข้ามไป Admin ใส่ภาพเองได้
+    const parsed = stored && SITE_PAGES.about.safeParse(stored);
+    if (parsed?.success && !parsed.data.sections.cover.image) {
+      await repo.insertAsset({ sha256, mime: info.mime, width: info.width, height: info.height, data }, conn);
+      parsed.data.sections.cover = { visible: true, image: { file: `${sha256.slice(0, 8)}.${info.ext}`, alt } };
+      await repo.updatePage({ key: 'about', json: JSON.stringify(parsed.data), revision: row.revision, adminId: null }, conn);
+    }
+    await conn.commit();
+    return true;
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}
+
 const fileOfAsset = (a) => `${a.sha256.slice(0, 8)}.${{ 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg' }[a.mime]}`;
 const refsOf = (node, out = new Set()) => {
   if (Array.isArray(node)) node.forEach((x) => refsOf(x, out));
@@ -184,7 +223,8 @@ export async function seedSite2570(conn) {
     return { name, data, info, sha256: crypto.createHash('sha256').update(data).digest('hex') };
   }));
   const names = new Map(images.map((im) => [im.name, `${im.sha256.slice(0, 8)}.${im.info.ext}`]));
-  const next = mapImages(content, names);
+  // แปลงเฉพาะหน้าที่อัปเดต ภาพของหน้าอื่น (เช่น ภาพปกที่เพิ่มทีหลัง) ไม่ได้โหลดในขั้นนี้
+  const next = Object.fromEntries(Object.keys(PATCH_2570).map((k) => [k, mapImages(content[k], names)]));
 
   await conn.beginTransaction();
   try {

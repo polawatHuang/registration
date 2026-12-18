@@ -62,6 +62,25 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     assert.ok(audit);
   });
 
+  test('ภาพปกเต็มความกว้าง: หัวข้อ "รู้จักมูลนิธิ" อยู่บนภาพ ไม่มีภาพหรือซ่อนแล้วหัวข้ออยู่ที่เดิม', async () => {
+    const admin = await s.adminClient('admin');
+    const cover = await upload(admin);
+    assert.equal((await save(admin, 'about', (c) => { c.sections.cover = { visible: true, image: { file: cover, alt: 'ทุ่งนา <ข้าว>' } }; return c; })).status, 200);
+    let page = (await get('/about.html')).text;
+    // ภาพปกอยู่นอก <main class="sheet"> จึงกว้างเต็มจอ หัวข้อหน้าย้ายเข้าไปในภาพ ไม่ซ้ำใน main
+    assert.ok(page.includes(`<div class="page-cover"><img src="/site/${cover}" width="1200" height="800" alt="ทุ่งนา &#60;ข้าว&#62;" fetchpriority="high">`
+      + '<div class="page-cover-body"><h1 class="page-title">รู้จักมูลนิธิ</h1></div></div>\n<main class="sheet content-page page-about">'), page.slice(page.indexOf('<body'), page.indexOf('<body') + 3000));
+    assert.equal(page.match(/<h1/g).length, 1);
+
+    await save(admin, 'about', (c) => { c.sections.cover.visible = false; return c; });
+    page = (await get('/about.html')).text;
+    assert.doesNotMatch(page, /page-cover/);
+    assert.match(page, /<main class="sheet content-page page-about">\s*<div id="announce"><\/div>\s*<h1 class="page-title">รู้จักมูลนิธิ<\/h1>/);
+
+    await save(admin, 'about', (c) => { c.sections.cover = { visible: true, image: null }; return c; });
+    assert.doesNotMatch((await get('/about.html')).text, /page-cover/);
+  });
+
   test('เครือข่าย: หน่วยงานพร้อมโลโก้ โปสเตอร์ไม่เกิน 4 ภาพ และซ่อนทุกหมวดแล้วหน้ากลับเป็น 404', async () => {
     const admin = await s.adminClient('admin');
     const [logo, poster] = [await upload(admin), await upload(admin)];

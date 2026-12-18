@@ -46,7 +46,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
 
     assert.equal(await setting('site_seeded'), '1');
     assert.equal(await setting('contact_line_url'), 'https://lin.ee/ynr6r8G');
-    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 16);
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 17);
     const p = await pages();
     assert.deepEqual(Object.keys(p).sort(), ['about', 'course', 'footer', 'home', 'network', 'steps']);
     const h = p.home.sections;
@@ -84,7 +84,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
 
     // ทุกภาพที่อ้างในเนื้อหามีอยู่จริงและเปิดได้
     const files = [...JSON.stringify(p).matchAll(/"file":"([0-9a-f]{8}\.webp)"/g)].map((m) => m[1]);
-    assert.equal(new Set(files).size, 16);
+    assert.equal(new Set(files).size, 17);
     for (const f of new Set(files)) assert.equal((await fetch(`${s.base}/site/${f}`)).status, 200, f);
 
     const home = (await get('/')).text;
@@ -133,6 +133,32 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     imgs = (await pages()).home.sections.hero.images;
     assert.equal(imgs.length, 5, 'Admin เอาออกแล้วต้องไม่กลับมา');
     assert.notEqual(imgs[0].file, banner.file);
+  });
+
+  test('ภาพปกหน้ารู้จักมูลนิธิ: เครื่องที่ใช้งานอยู่ได้ภาพครั้งเดียวแม้ Admin เคยแก้หน้านี้ และเอาออกแล้วไม่กลับมา', async () => {
+    const admin = await s.adminClient('admin');
+    const seeded = (await pages()).about.sections.cover.image;
+    assert.match(seeded.alt, /ทุ่งนา/);
+    // จำลองเครื่องจริงก่อนมีช่องภาพปก: Admin บันทึกหน้านี้เองแล้ว และยังไม่มีภาพปก
+    const cur = (await admin.get(`${A}/site/pages/about`)).body.data;
+    cur.content.sections.cover.image = null;
+    cur.content.sections.intro.motto = 'คำขวัญที่ Admin แก้';
+    assert.equal((await admin.put(`${A}/site/pages/about`, { revision: cur.revision, content: cur.content })).status, 200);
+    await s.query("DELETE FROM system_settings WHERE setting_key = 'site_about_cover_seeded'");
+
+    await reseed();
+    const about = (await pages()).about.sections;
+    assert.deepEqual(about.cover.image, seeded);
+    assert.equal(about.intro.motto, 'คำขวัญที่ Admin แก้', 'ไม่ทับข้อความที่ Admin แก้');
+    const [row] = await s.query("SELECT updated_by FROM site_pages WHERE page_key = 'about'");
+    assert.notEqual(row.updated_by, null, 'ยังจำได้ว่า Admin เคยแก้หน้านี้ seed รอบหน้าจึงไม่ทับ');
+    assert.match((await get('/about.html')).text, new RegExp(`<div class="page-cover"><img src="/site/${seeded.file}"`));
+
+    const again = (await admin.get(`${A}/site/pages/about`)).body.data;
+    again.content.sections.cover.image = null;
+    assert.equal((await admin.put(`${A}/site/pages/about`, { revision: again.revision, content: again.content })).status, 200);
+    await reseed();
+    assert.equal((await pages()).about.sections.cover.image, null, 'Admin เอาออกแล้วต้องไม่กลับมา');
   });
 
   test('เอกสารอบรมตั้งต้น: เครื่องที่ใส่เนื้อหาไว้ก่อนได้เอกสารตอน migrate และ Admin ลบแล้วไม่กลับมา', async () => {
@@ -252,7 +278,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal((await seedSiteContent()).done, true);
     forgetSite();
     assert.equal(await setting('site_2570_seeded'), '1', 'ติดตั้งครั้งแรกได้เนื้อหา 2570 แล้ว ไม่ต้องอัปเดตซ้ำ');
-    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 16);
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 17);
     assert.deepEqual(menu((await get('/')).text), ['/', ...PAGES]);
     const head = (await get('/')).text.match(/<header class="site-head"[\s\S]*?<\/header>/)[0];
     assert.match(head, /<span class="org-logos">.*logo-coop\.webp.*logo-doa-official\.webp/, 'เครื่องของมูลนิธิที่ brand_legacy เป็น 0 ก็เห็นโลโก้หน่วยงานบนแถบเมนู');

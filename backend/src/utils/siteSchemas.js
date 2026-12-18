@@ -37,6 +37,8 @@ export const SITE_PAGES = {
   about: z.object({
     seo: t(160),
     sections: z.object({
+      // ภาพปกเต็มความกว้างบนสุดของหน้า หัวข้อหน้าวางบนภาพ ไม่ใช่หมวดเนื้อหา (มีแต่ภาพปก หน้ายังไม่เปิด)
+      cover: section({ image: optImage }),
       intro: section({ name: t(120), nameEn: t(120), motto: t(200), image: optImage, text: t(2000) }),
       vision: section({ title: t(120), text: t(2000) }),
       mission: section({ title: t(120), items: list(z.object({ title: required(120), text: t(600) }).strict(), 10, 'พันธกิจ') }),
