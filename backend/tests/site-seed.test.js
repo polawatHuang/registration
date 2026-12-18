@@ -46,7 +46,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
 
     assert.equal(await setting('site_seeded'), '1');
     assert.equal(await setting('contact_line_url'), 'https://lin.ee/ynr6r8G');
-    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 17);
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 18);
     const p = await pages();
     assert.deepEqual(Object.keys(p).sort(), ['about', 'course', 'footer', 'home', 'network', 'steps']);
     const h = p.home.sections;
@@ -69,7 +69,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(c.topics.rows.length, 14, 'บทนำ + 13 หัวข้อ');
     assert.equal(c.topics.rows[0].topic, 'บทนำ: แนะนำหลักสูตร');
     assert.match(c.topics.rows[9].topic, /พ\.ศ\. 2535/);
-    assert.equal(c.topics.image, null, 'ไม่ใช้ภาพตาราง');
+    assert.match(c.topics.image.alt, /หลักสูตรการอบรม/, 'ภาพตารางหลักสูตรอยู่ใต้ตารางตัวอักษร (ลูกค้าขอเพิ่มภายหลัง)');
     assert.equal(c.access.steps.length, 5);
     assert.equal(c.access.images.length, 1);
     assert.deepEqual(p.steps.sections.steps.items.map((x) => x.title), ['กรอกแบบฟอร์ม', 'แนบเอกสาร', 'ติดตามสถานะ', 'เข้าอบรม', 'ติวและเสริมความรู้', 'สอบวัดผลและรับใบประกาศฯ']);
@@ -84,7 +84,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
 
     // ทุกภาพที่อ้างในเนื้อหามีอยู่จริงและเปิดได้
     const files = [...JSON.stringify(p).matchAll(/"file":"([0-9a-f]{8}\.webp)"/g)].map((m) => m[1]);
-    assert.equal(new Set(files).size, 17);
+    assert.equal(new Set(files).size, 18);
     for (const f of new Set(files)) assert.equal((await fetch(`${s.base}/site/${f}`)).status, 200, f);
 
     const home = (await get('/')).text;
@@ -159,6 +159,30 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal((await admin.put(`${A}/site/pages/about`, { revision: again.revision, content: again.content })).status, 200);
     await reseed();
     assert.equal((await pages()).about.sections.cover.image, null, 'Admin เอาออกแล้วต้องไม่กลับมา');
+  });
+
+  test('ภาพตารางหลักสูตร: เครื่องที่ใช้งานอยู่ได้ภาพใต้ตารางครั้งเดียวแม้ Admin เคยแก้หน้านี้ และเอาออกแล้วไม่กลับมา', async () => {
+    const admin = await s.adminClient('admin');
+    const seeded = (await pages()).course.sections.topics.image;
+    assert.match(seeded.alt, /หลักสูตรการอบรม.*43 บท/);
+    const cur = (await admin.get(`${A}/site/pages/course`)).body.data;
+    cur.content.sections.topics.image = null;
+    cur.content.sections.intro.tagline = 'คำโปรยที่ Admin แก้';
+    assert.equal((await admin.put(`${A}/site/pages/course`, { revision: cur.revision, content: cur.content })).status, 200);
+    await s.query("DELETE FROM system_settings WHERE setting_key = 'site_course_table_seeded'");
+
+    await reseed();
+    const course = (await pages()).course.sections;
+    assert.deepEqual(course.topics.image, seeded);
+    assert.equal(course.intro.tagline, 'คำโปรยที่ Admin แก้', 'ไม่ทับข้อความที่ Admin แก้');
+    // ภาพอยู่ใต้ตาราง ตารางตัวอักษรยังเป็นข้อมูลหลัก
+    assert.match((await get('/course.html')).text, new RegExp(`</table></div><figure class="fig"><a href="/site/${seeded.file}" target="_blank" rel="noopener"><img src="/site/${seeded.file}"`), 'จอแคบตัวอักษรในภาพเล็ก กดเปิดภาพเต็มได้');
+
+    const again = (await admin.get(`${A}/site/pages/course`)).body.data;
+    again.content.sections.topics.image = null;
+    assert.equal((await admin.put(`${A}/site/pages/course`, { revision: again.revision, content: again.content })).status, 200);
+    await reseed();
+    assert.equal((await pages()).course.sections.topics.image, null, 'Admin เอาออกแล้วต้องไม่กลับมา');
   });
 
   test('เอกสารอบรมตั้งต้น: เครื่องที่ใส่เนื้อหาไว้ก่อนได้เอกสารตอน migrate และ Admin ลบแล้วไม่กลับมา', async () => {
@@ -278,7 +302,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal((await seedSiteContent()).done, true);
     forgetSite();
     assert.equal(await setting('site_2570_seeded'), '1', 'ติดตั้งครั้งแรกได้เนื้อหา 2570 แล้ว ไม่ต้องอัปเดตซ้ำ');
-    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 17);
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 18);
     assert.deepEqual(menu((await get('/')).text), ['/', ...PAGES]);
     const head = (await get('/')).text.match(/<header class="site-head"[\s\S]*?<\/header>/)[0];
     assert.match(head, /<span class="org-logos">.*logo-coop\.webp.*logo-doa-official\.webp/, 'เครื่องของมูลนิธิที่ brand_legacy เป็น 0 ก็เห็นโลโก้หน่วยงานบนแถบเมนู');

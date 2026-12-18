@@ -214,7 +214,8 @@ const SECTIONS = {
     format: (x, site) => [x.title, figure(site, x.image) + P(x.text)
       + (x.cards.length ? `<ul class="format-cards">${x.cards.map((c) => `<li>${siteImg(site, c.image, '', ' loading="lazy"')}<div><h3>${html(c.title)}</h3>${P(c.text)}</div></li>`).join('')}</ul>` : '')],
     structure: (x) => [x.title, facts(x.items)],
-    topics: (x, site) => [x.title, topicsTable(x.title, x.rows) + figure(site, x.image)],
+    // ภาพตารางมีตัวอักษรเล็ก จอแคบอ่านไม่ออก จึงกดเปิดภาพเต็มได้
+    topics: (x, site) => { const im = siteImg(site, x.image, '', ' loading="lazy"'); return [x.title, topicsTable(x.title, x.rows) + (im ? `<figure class="fig"><a href="/site/${html(x.image.file)}" target="_blank" rel="noopener">${im}</a></figure>` : '')]; },
     access: (x, site) => [x.title, P(x.text) + (x.steps.length ? `${x.stepsTitle ? `<h3 class="sub">${html(x.stepsTitle)}</h3>` : ''}<ol class="access-steps">${x.steps.map((i) => `<li><h3>${html(i.title)}</h3>${P(i.text)}</li>`).join('')}</ol>` : '') + gallery(site, x.images)],
   },
   steps: {
