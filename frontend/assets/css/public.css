@@ -500,3 +500,7 @@ body.public:has(.has-banner)::before{content:none}
 @media (min-width:1100px){.site-nav a{white-space:nowrap}}
 .mini .ol-doa,.foot .ol-doa{width:48px;height:48px}.mini .ol-coop img{width:auto}
 @media (max-width:420px){.mini .ol-doa{width:40px;height:40px}}
+/* หมายเหตุของขั้นตอน: แถบเหลืองตามอินโฟกราฟิกของลูกค้า ให้เงื่อนไขที่ต้องทำก่อน (เช่น Pre-test) ไม่จมในคำอธิบาย */
+.steps .note,.how .note{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#fff3b0;border-left:4px solid #f5c400;color:#4a3b00;font-weight:600;font-size:.94rem}
+.how-sub{margin:-8px 0 14px;color:var(--muted);font-size:.92rem;letter-spacing:.02em}
+.how li>div{min-width:0}

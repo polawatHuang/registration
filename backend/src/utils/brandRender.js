@@ -128,6 +128,22 @@ const homeSessions = (home) => {
   if (x && !x.visible) return '';
   return `<section aria-labelledby="openTitle" id="openBox"><h2 id="openTitle">${html(x?.title || 'รุ่นที่เปิดรับสมัคร')}</h2>${x?.fee ? `<p class="fee pl">${html(x.fee)}</p>` : ''}<p class="muted" id="openEmpty">ยังไม่เปิดรับสมัคร ติดตามได้ทาง LINE</p><div id="openList" class="open-list"></div></section>`;
 };
+// ขั้นตอนทั่วไปของระบบรับสมัคร ใช้เมื่อหน้าขั้นตอนการสมัครไม่มีขั้นตอน (ชุดติดตั้งใหม่หน้าตาเหมือนเดิม)
+const GENERIC_STEPS = [
+  { title: 'กรอกแบบฟอร์ม', text: 'เลือกมหาวิทยาลัยและรุ่น กรอกข้อมูลผู้สมัครและร้านค้า' },
+  { title: 'แนบเอกสาร', text: 'อัปโหลดภาพบัตร สลิป และภาพหน้าตรง' },
+  { title: 'ติดตามสถานะ', text: 'เจ้าหน้าที่ตรวจเอกสารและแจ้งผล' },
+  { title: 'เข้าอบรมและรับใบประกาศ', text: 'เช็กชื่อด้วย QR และดาวน์โหลดใบประกาศ' },
+];
+// ขั้นตอนในหน้าแรกใช้ชุดเดียวกับหน้าขั้นตอนการสมัคร ผู้สมัครจึงไม่เห็นจำนวนขั้นไม่ตรงกัน และ Admin แก้ที่เดียว
+const homeHow = (home, site) => {
+  const x = home?.sections.how;
+  if (x && !x.visible) return '';
+  const s = site?.pages?.steps?.sections.steps;
+  const items = s?.visible && s.items.length ? s.items : GENERIC_STEPS;
+  return `<section aria-labelledby="howTitle"><h2 id="howTitle">${html(x?.title || 'ขั้นตอนสมัครอบรมออนไลน์')}</h2>${x?.subtitle ? `<p class="how-sub" lang="en">${html(x.subtitle)}</p>` : ''}`
+    + `<ol class="how">${items.map((i, n) => `<li><b aria-hidden="true">${n + 1}</b><div>${stepBody(i)}</div></li>`).join('')}</ol></section>`;
+};
 // ---------- เอกสารดาวน์โหลด ----------
 const size = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(0.1, n / 1024).toFixed(1)} KB`);
 const downloadList = (site) => `<ul class="docs">${(site?.documents ?? []).map((d) => `<li><a href="/site/docs/${d.id}" download><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span>${html(d.title)}</span><small>PDF · ${size(d.sizeBytes)}</small></a></li>`).join('')}</ul>`;
@@ -144,6 +160,8 @@ const topicsTable = (title, rows) => (rows.length
     + `<tbody>${rows.map((x) => `<tr><td>${html(x.topic)}</td><td>${html(x.speaker)}</td><td class="num">${hrs(x.hours)}</td></tr>`).join('')}</tbody>`
     + `<tfoot><tr><th scope="row" colspan="2">รวม</th><td class="num">${hrs(rows.reduce((a, x) => a + x.hours, 0))}</td></tr></tfoot></table></div>`
   : '');
+// หมายเหตุเป็นแถบเหลืองแยกจากคำอธิบาย เพื่อให้เงื่อนไขที่ต้องทำ (เช่น Pre-test) เด่นกว่าข้อความทั่วไป
+const stepBody = (i) => `<h3>${html(i.title)}</h3>${P(i.text)}${P(i.note, 'note pl')}`;
 const titled = (items) => (items.length ? `<ol class="items">${items.map((x) => `<li><h3>${html(x.title)}</h3>${P(x.text)}</li>`).join('')}</ol>` : '');
 // แต่ละหมวด: [หัวข้อ h2, เนื้อหา] เนื้อหาว่าง = ไม่แสดงหมวด
 const SECTIONS = {
@@ -162,7 +180,7 @@ const SECTIONS = {
     access: (x, site) => [x.title, P(x.text) + gallery(site, x.images)],
   },
   steps: {
-    steps: (x, site) => [x.title, figure(site, x.image) + (x.items.length ? `<ol class="steps">${x.items.map((i, n) => `<li><b aria-hidden="true">${n + 1}</b><div><h3>${html(i.title)}</h3>${P(i.text)}</div></li>`).join('')}</ol>` : '')],
+    steps: (x, site) => [x.title, figure(site, x.image) + (x.items.length ? `<ol class="steps">${x.items.map((i, n) => `<li><b aria-hidden="true">${n + 1}</b><div>${stepBody(i)}</div></li>`).join('')}</ol>` : '')],
     faq: (x, _site, brand) => [x.title || 'คำถามที่พบบ่อย', faqItems(brand)],
   },
   network: {
@@ -219,6 +237,7 @@ export function renderBrand(text, type, brand, appUrl, { path = '', site } = {})
     if (scope === 'html' && type === 'html' && key === 'siteFooter') return siteFooter(brand, site);
     if (scope === 'html' && type === 'html' && key === 'homeHero') return homeHero(brand, pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'homePath') return homePath(pageOf(site, path), site);
+    if (scope === 'html' && type === 'html' && key === 'homeHow') return homeHow(pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'homeSessions') return homeSessions(pageOf(site, path));
     if (scope === 'ld' && esc === json && key === 'faq') return faqHere(brand, site, path) ? ldFaq(brand, appUrl, path) : '';
     if (scope === 'html' || scope === 'ld') return m;

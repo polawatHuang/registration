@@ -59,7 +59,10 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(p.course.sections.highlights.items.length, 5);
     assert.equal(p.course.sections.topics.rows.length, 14, 'กล่าวเปิด + 13 หัวข้อ');
     assert.equal(p.course.sections.access.images.length, 2);
-    assert.equal(p.steps.sections.steps.items.length, 10);
+    assert.deepEqual(p.steps.sections.steps.items.map((x) => x.title), ['กรอกแบบฟอร์ม', 'แนบเอกสาร', 'ติดตามสถานะ', 'เข้าอบรม', 'ติวและเสริมความรู้', 'สอบวัดผลและรับใบประกาศฯ']);
+    assert.match(p.steps.sections.steps.items[3].note, /Pre-test 50 ข้อ/);
+    assert.equal(p.steps.sections.steps.items.filter((x) => x.note).length, 1);
+    assert.equal(h.how.subtitle, 'Online Training Registration Steps');
     assert.equal(p.network.sections.expertise.partners.length, 3);
     assert.equal(p.network.sections.posters.visible, false);
     assert.equal(p.network.sections.posters.images.length, 2);
@@ -72,6 +75,9 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
 
     const home = (await get('/')).text;
     assert.deepEqual(menu(home), ['/', ...PAGES]);
+    const how = home.match(/<section aria-labelledby="howTitle">[\s\S]*?<\/section>/)[0];
+    assert.equal((how.match(/<h3>/g) ?? []).length, 6, 'หน้าแรกแสดง 6 ขั้นชุดเดียวกับหน้าขั้นตอนการสมัคร');
+    assert.match(how, /Online Training Registration Steps/);
     assert.match(home, /หัวข้อที่ Admin เคยตั้ง/);
     for (const x of PAGES) assert.equal((await get(x)).status, 200, x);
     const course = (await get('/course.html')).text;

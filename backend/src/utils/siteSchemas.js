@@ -26,6 +26,8 @@ export const SITE_PAGES = {
       hero: section({ title: t(120), text: t(300), button: t(40), images: list(image, 6, 'ภาพแบนเนอร์') }),
       path: section({ title: t(120), intro: t(2000), subtitle: t(120), cards: list(z.object({ title: required(120), text: t(600), image: optImage }).strict(), 6, 'การ์ด') }),
       sessions: section({ title: t(120), fee: t(200) }),
+      // ขั้นตอนดึงจากหน้าขั้นตอนการสมัคร (แก้ที่เดียว) หมวดนี้เก็บแค่หัวข้อ หัวรอง และการซ่อน
+      how: section({ title: t(120), subtitle: t(120) }),
     }).strict().prefault({}),
   }).strict(),
   about: z.object({
@@ -51,7 +53,7 @@ export const SITE_PAGES = {
   steps: z.object({
     seo: t(160),
     sections: z.object({
-      steps: section({ title: t(120), image: optImage, items: list(z.object({ title: required(120), text: t(600) }).strict(), 15, 'ขั้นตอน') }),
+      steps: section({ title: t(120), image: optImage, items: list(z.object({ title: required(120), text: t(600), note: t(300) }).strict(), 15, 'ขั้นตอน') }),
       // คำถามเก็บที่ brand_faq_json ตามเดิม (siteService แยกออกตอนบันทึก) เงื่อนไขเท่าเดิม
       faq: section({ title: t(120), items: list(z.object({ q: required(200), a: required(1000) }).strict(), 20, 'คำถามที่พบบ่อย') }),
     }).strict().prefault({}),

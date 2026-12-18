@@ -142,4 +142,50 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     assert.deepEqual(h2s(empty), ['steps']);
     assert.ok(!ld(empty).some((x) => x['@type'] === 'FAQPage'));
   });
+
+  test('ขั้นตอนมีหมายเหตุแถบเหลือง และหน้าแรกใช้ขั้นตอนชุดเดียวกับหน้าขั้นตอนการสมัคร', async () => {
+    const admin = await s.adminClient('admin');
+    const how = (html) => html.match(/<section aria-labelledby="howTitle">[\s\S]*?<\/section>/)[0];
+    const howTitles = (html) => [...how(html).matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1]);
+    const GENERIC = ['กรอกแบบฟอร์ม', 'แนบเอกสาร', 'ติดตามสถานะ', 'เข้าอบรมและรับใบประกาศ'];
+
+    // ซ่อนหมวดขั้นตอน: หน้าแรกใช้ 4 ขั้นทั่วไปเดิม
+    await save(admin, 'steps', (c) => { c.sections.steps.visible = false; return c; });
+    assert.deepEqual(howTitles((await get('/')).text), GENERIC);
+    assert.match((await get('/')).text, /<h2 id="howTitle">ขั้นตอนสมัครอบรมออนไลน์<\/h2><ol class="how">/);
+
+    const items = [
+      { title: 'กรอกแบบฟอร์ม', text: 'เลือกมหาวิทยาลัย', note: '' },
+      { title: 'เข้าอบรม', text: 'เรียนออนไลน์', note: 'ต้องทำ Pre-test <50> ข้อ' },
+      { title: 'สอบ', text: 'สอบ ณ มหาวิทยาลัย\nสอบออนไลน์' },
+    ];
+    const r = await save(admin, 'steps', (c) => { Object.assign(c.sections.steps, { visible: true, items }); return c; });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.data.content.sections.steps.items[2].note, '', 'ข้อมูลเดิมที่ไม่มีหมายเหตุอ่านได้');
+    const page = (await get('/steps.html')).text;
+    assert.match(page, /<h3>เข้าอบรม<\/h3><p class="pl">เรียนออนไลน์<\/p><p class="note pl">ต้องทำ Pre-test &#60;50&#62; ข้อ<\/p>/);
+    assert.equal((page.match(/class="note pl"/g) ?? []).length, 1, 'ขั้นที่ไม่มีหมายเหตุไม่มีแถบเปล่า');
+
+    // หน้าแรก: ขั้นตอนชุดเดียวกัน หัวข้อตั้งต้นเดิม หัวรองแสดงเมื่อมีค่า
+    let home = (await get('/')).text;
+    assert.deepEqual(howTitles(home), items.map((x) => x.title));
+    assert.match(how(home), /<p class="note pl">ต้องทำ Pre-test &#60;50&#62; ข้อ<\/p>/);
+    assert.match(home, /<h2 id="howTitle">ขั้นตอนสมัครอบรมออนไลน์<\/h2><ol class="how">/);
+    const hr = await save(admin, 'home', (c) => { Object.assign(c.sections.how, { title: 'ขั้นตอนสมัคร <x>', subtitle: 'Online Training Registration Steps' }); return c; });
+    assert.equal(hr.status, 200, JSON.stringify(hr.body));
+    home = (await get('/')).text;
+    assert.match(home, /<h2 id="howTitle">ขั้นตอนสมัคร &#60;x&#62;<\/h2><p class="how-sub" lang="en">Online Training Registration Steps<\/p><ol class="how">/);
+    await save(admin, 'home', (c) => { c.sections.how.visible = false; return c; });
+    assert.doesNotMatch((await get('/')).text, /howTitle/, 'ซ่อนหมวดได้');
+    await save(admin, 'home', (c) => { c.sections.how.visible = true; return c; });
+
+    // ความยาวสูงสุดตรงกับหน้า Admin
+    const field = async (key, fn) => (await save(admin, key, (c) => { fn(c); return c; })).body.meta?.errors?.[0]?.field;
+    assert.equal(await field('steps', (c) => { c.sections.steps.items = [{ title: 'ก', note: 'ข'.repeat(301) }]; }), 'content.sections.steps.items.0.note');
+    assert.equal(await field('home', (c) => { c.sections.how.subtitle = 'ข'.repeat(121); }), 'content.sections.how.subtitle');
+
+    // ไม่มีขั้นตอน: กลับเป็น 4 ขั้นทั่วไป
+    await save(admin, 'steps', (c) => { c.sections.steps.items = []; return c; });
+    assert.deepEqual(howTitles((await get('/')).text), GENERIC);
+  });
 });
