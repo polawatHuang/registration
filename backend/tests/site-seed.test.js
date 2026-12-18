@@ -33,6 +33,8 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 0);
     assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_pages'))[0].n), 0);
     assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_documents'))[0].n), 0, 'ไม่มีเอกสารอบรมของมูลนิธิ');
+    assert.equal(Number((await s.query("SELECT COUNT(*) n FROM universities WHERE name = 'มหาวิทยาลัยแม่โจ้'"))[0].n), 0, 'ไม่มีมหาวิทยาลัยและรุ่นของมูลนิธิ');
+    assert.equal(await setting('legal_controller_name'), undefined, 'ประกาศ PDPA ไม่มีชื่อมูลนิธิ');
     assert.deepEqual(menu((await get('/')).text), ['/']);
     assert.doesNotMatch((await get('/')).text, /org-logos|logo-coop/, 'ลูกค้ารายอื่นไม่เห็นโลโก้ของมูลนิธิ');
     for (const p of PAGES) assert.equal((await get(p)).status, 404, p);
@@ -183,6 +185,80 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal((await admin.put(`${A}/site/pages/course`, { revision: again.revision, content: again.content })).status, 200);
     await reseed();
     assert.equal((await pages()).course.sections.topics.image, null, 'Admin เอาออกแล้วต้องไม่กลับมา');
+  });
+
+  test('รุ่นปี 2570: ระบบเดิมได้ 9 มหาวิทยาลัย × 3 รุ่นตามโปสเตอร์ครั้งเดียว ไม่ซ้ำของที่ Admin ตั้งไว้', async () => {
+    const n = async (sql) => Number((await s.query(sql))[0].n);
+    // test ก่อนหน้า seed ระบบเดิมไปแล้ว ล้างให้เหมือนเครื่องจริงที่ยังไม่มีมหาวิทยาลัยของรุ่น 2570
+    await s.query("DELETE FROM training_sessions WHERE session_name LIKE '%/2570'");
+    await s.query("DELETE FROM universities WHERE name LIKE 'มหาวิทยาลัย%' AND name <> 'มหาวิทยาลัยทดสอบ'");
+    // มหาวิทยาลัยที่ Admin เพิ่มเองก่อน deploy ต้องไม่ซ้ำ และรุ่นที่ตั้งไว้แล้วไม่ถูกเพิ่มซ้ำ
+    const kps = (await s.query("INSERT INTO universities (name) VALUES ('มหาวิทยาลัยเกษตรศาสตร์ วิทยาเขตกำแพงแสน')")).insertId;
+    const course = (await s.query("INSERT IGNORE INTO courses (code, name) VALUES ('HAZ-SALES-CONTROLLER', 'หลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร')"), (await s.query("SELECT id FROM courses WHERE code = 'HAZ-SALES-CONTROLLER'"))[0].id);
+    await s.query("INSERT INTO training_sessions (course_id, university_id, session_name, starts_at, ends_at, status) VALUES (:course, :kps, 'รุ่นที่ 1/2570', '2027-03-01 02:00:00', '2027-04-03 09:00:00', 'open')", { course, kps });
+    // ไม่มีตัวเลือกข้อ 11 ที่ใช้งานอยู่ = ระบบใส่ 4 ช่วงให้
+    await s.query("UPDATE lookup_options SET is_active = 0 WHERE category = 'shop_duration'");
+    await s.query("DELETE FROM system_settings WHERE setting_key = 'catalog_2570_seeded'");
+    try {
+      await reseed();
+      assert.equal(await setting('catalog_2570_seeded'), '1');
+      const unis = await s.query("SELECT name FROM universities WHERE name LIKE 'มหาวิทยาลัย%' AND name <> 'มหาวิทยาลัยทดสอบ' ORDER BY sort_order, id");
+      assert.equal(unis.length, 9);
+      // ลำดับตามโปสเตอร์ ส่วนที่ Admin เพิ่มไว้เองคงลำดับเดิม
+      assert.deepEqual(unis.slice(1, 3).map((u) => u.name), ['มหาวิทยาลัยแม่โจ้', 'มหาวิทยาลัยนเรศวร']);
+      const rows = await s.query(`SELECT u.name, t.session_name, t.starts_at, t.ends_at, t.registration_opens_at o, t.registration_closes_at c, t.capacity, t.status, t.details
+        FROM training_sessions t JOIN universities u ON u.id = t.university_id JOIN courses k ON k.id = t.course_id
+        WHERE k.code = 'HAZ-SALES-CONTROLLER' AND t.session_name LIKE '%/2570' ORDER BY t.starts_at, u.sort_order`);
+      assert.equal(rows.length, 27, '9 มหาวิทยาลัย × 3 รุ่น ไม่ซ้ำรุ่นที่ Admin ตั้งไว้');
+      assert.equal(await n(`SELECT COUNT(*) n FROM training_sessions WHERE university_id = ${kps} AND session_name = 'รุ่นที่ 1/2570'`), 1);
+      const utc = (d) => new Date(d).toISOString();
+      const r1 = rows.find((r) => r.name === 'มหาวิทยาลัยแม่โจ้' && r.session_name === 'รุ่นที่ 1/2570');
+      // วันตามโปสเตอร์ เวลาไทย: รับสมัคร 1–20 ก.พ. 2570 เรียนออนไลน์ 1 มี.ค. สอบ 3 เม.ย. 2570
+      assert.equal(utc(r1.o), '2027-01-31T17:00:00.000Z');
+      assert.equal(utc(r1.c), '2027-02-20T17:00:00.000Z', 'ปิดรับเมื่อสิ้นวันที่ 20');
+      assert.equal(utc(r1.starts_at), '2027-03-01T02:00:00.000Z');
+      assert.equal(utc(r1.ends_at), '2027-04-03T09:00:00.000Z');
+      assert.equal(r1.capacity, null, 'ยังไม่จำกัดที่นั่ง');
+      assert.equal(r1.status, 'open');
+      assert.match(r1.details, /3 เมษายน 2570/);
+      const r3 = rows.find((r) => r.name === 'มหาวิทยาลัยบูรพา' && r.session_name === 'รุ่นที่ 3/2570');
+      assert.equal(utc(r3.o), '2027-06-10T17:00:00.000Z');
+      assert.equal(utc(r3.ends_at), '2027-08-14T09:00:00.000Z');
+      const opts = await s.query("SELECT label FROM lookup_options WHERE category = 'shop_duration' AND is_active = 1 ORDER BY sort_order");
+      assert.deepEqual(opts.map((o) => o.label), ['ยังไม่เปิดร้าน', 'น้อยกว่า 1 ปี', '1–5 ปี', 'มากกว่า 5 ปี']);
+
+      // ครั้งเดียว: Admin ลบรุ่นแล้วไม่กลับมา
+      await s.query("DELETE FROM training_sessions WHERE session_name = 'รุ่นที่ 3/2570' AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.session_id = training_sessions.id)");
+      await reseed();
+      assert.equal(await n("SELECT COUNT(*) n FROM training_sessions WHERE session_name = 'รุ่นที่ 3/2570'"), 0);
+    } finally {
+      await s.query("UPDATE lookup_options SET is_active = 1 WHERE category = 'shop_duration' AND label = 'ทดสอบ'");
+      await s.query("UPDATE lookup_options SET is_active = 0 WHERE category = 'shop_duration' AND label <> 'ทดสอบ'");
+      await s.query("UPDATE training_sessions SET status = 'draft' WHERE session_name LIKE '%/2570'");
+    }
+  });
+
+  test('ร่างประกาศ PDPA: ระบบเดิมได้ข้อมูลมูลนิธิครั้งเดียว ไม่ทับค่าที่ Admin กรอก และไม่เผยแพร่แทนผู้มีอำนาจ', async () => {
+    await s.query("DELETE FROM system_settings WHERE setting_key LIKE 'legal\\_%'");
+    await s.query("INSERT INTO system_settings (setting_key, setting_value) VALUES ('legal_copyright_owner', 'ค่าที่ Admin กรอก')");
+    await reseed();
+    const { getLegal } = await import('../src/services/legalService.js');
+    const l = await getLegal();
+    assert.equal(l.fields.controller_name, 'มูลนิธิคลังสมองสหกรณ์ไทย');
+    assert.match(l.fields.controller_address, /อาคารวชิรานุสรณ์ ชั้น 8/);
+    assert.match(l.fields.controller_contact, /065-512-1462/);
+    assert.equal(l.fields.basis_main, 'contract');
+    assert.match(l.fields.recipients, /กรมวิชาการเกษตร/);
+    assert.deepEqual([l.fields.retention_applications, l.fields.retention_documents, l.fields.retention_rejected, l.fields.retention_chats, l.fields.retention_logs], ['60', '12', '6', '12', '90']);
+    assert.match(l.fields.refund_policy, /เลื่อน.*1 ครั้ง/);
+    assert.equal(l.fields.copyright_owner, 'ค่าที่ Admin กรอก', 'ไม่ทับค่าที่ Admin กรอก');
+    // วันที่มีผลและการอนุมัติเป็นของผู้มีอำนาจ ระบบไม่ทำแทน
+    assert.deepEqual(l.missing, ['effective_date']);
+    assert.equal(l.approved, false);
+
+    await s.query("DELETE FROM system_settings WHERE setting_key = 'legal_recipients'");
+    await reseed();
+    assert.equal((await getLegal()).fields.recipients, null, 'Admin ลบแล้วไม่กลับมา');
   });
 
   test('เอกสารอบรมตั้งต้น: เครื่องที่ใส่เนื้อหาไว้ก่อนได้เอกสารตอน migrate และ Admin ลบแล้วไม่กลับมา', async () => {

@@ -266,3 +266,71 @@ export async function seedSite2570(conn) {
     throw err;
   }
 }
+
+// DATETIME ในฐานข้อมูลเป็น UTC (ตัวกรองรุ่นเทียบกับ UTC_TIMESTAMP) ไฟล์ข้อมูลเขียนเป็นเวลาไทยให้ตรวจกับโปสเตอร์ได้ง่าย
+const toUtc = (iso) => new Date(iso).toISOString().slice(0, 19).replace('T', ' ');
+
+/**
+ * มหาวิทยาลัยเครือข่ายและรุ่นปี 2570 ตามโปสเตอร์ ให้ระบบเดิมครั้งเดียว (ธง catalog_2570_seeded) ในธุรกรรมเดียว
+ * ใส่ตามชื่อ ไม่ซ้ำมหาวิทยาลัยหรือรุ่นที่ Admin ตั้งไว้ก่อน และ Admin ลบแล้วไม่กลับมา
+ * รุ่นเป็น open แต่ฟอร์มแสดงเฉพาะช่วงรับสมัคร จึงเปิดรับเองตามวันในโปสเตอร์
+ */
+export async function seedCatalog2570(conn) {
+  const s = await settingsOf(['site_seeded', 'catalog_2570_seeded'], conn);
+  if (!s.site_seeded || s.catalog_2570_seeded) return false;
+  const data = JSON.parse(await fs.readFile(path.join(DIR, 'catalog-2570.json'), 'utf8'));
+
+  await conn.beginTransaction();
+  try {
+    const claim = await query("INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES ('catalog_2570_seeded', '1')", {}, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return false; }
+    await query('INSERT IGNORE INTO courses (code, name) VALUES (:code, :name)', data.course, conn);
+    const [{ id: courseId }] = await query('SELECT id FROM courses WHERE code = :code', data.course, conn);
+    for (const [i, name] of data.universities.entries()) {
+      await query('INSERT IGNORE INTO universities (name, sort_order) VALUES (:name, :order)', { name, order: i + 1 }, conn);
+      const [{ id: universityId }] = await query('SELECT id FROM universities WHERE name = :name', { name }, conn);
+      for (const t of data.sessions) {
+        const [dup] = await query('SELECT id FROM training_sessions WHERE university_id = :universityId AND session_name = :name', { universityId, name: t.name }, conn);
+        if (dup) continue;
+        await query(`INSERT INTO training_sessions (course_id, university_id, session_name, starts_at, ends_at, details, capacity, registration_opens_at, registration_closes_at, status)
+          VALUES (:courseId, :universityId, :name, :startsAt, :endsAt, :details, NULL, :opensAt, :closesAt, 'open')`,
+        { courseId, universityId, name: t.name, details: t.details, startsAt: toUtc(t.startsAt), endsAt: toUtc(t.endsAt), opensAt: toUtc(t.opensAt), closesAt: toUtc(t.closesAt) }, conn);
+      }
+    }
+    // ฟอร์มบังคับตอบข้อ 11 ถ้ายังไม่มีตัวเลือกจะสมัครไม่ได้ ตัวเลือกที่ Admin ตั้งไว้แล้วไม่แตะ
+    const [{ n }] = await query("SELECT COUNT(*) AS n FROM lookup_options WHERE category = 'shop_duration' AND is_active = 1", {}, conn);
+    if (!Number(n)) {
+      for (const [i, label] of data.shopDurations.entries()) {
+        await query("INSERT INTO lookup_options (category, label, sort_order, is_active) VALUES ('shop_duration', :label, :order, 1) ON DUPLICATE KEY UPDATE is_active = 1, sort_order = :order", { label, order: i + 1 }, conn);
+      }
+    }
+    await conn.commit();
+    return true;
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}
+
+/**
+ * ร่างข้อมูลประกาศ PDPA ของมูลนิธิ ให้ระบบเดิมครั้งเดียว (ธง legal_draft_seeded) เติมเฉพาะช่องที่ยังว่าง
+ * ไม่ใส่วันที่มีผลและไม่ติ๊กอนุมัติ เพราะการเผยแพร่ต้องเป็นการตัดสินใจของผู้มีอำนาจ (บันทึก audit ตอนกดเผยแพร่)
+ */
+export async function seedLegalDraft(conn) {
+  const s = await settingsOf(['site_seeded', 'legal_draft_seeded'], conn);
+  if (!s.site_seeded || s.legal_draft_seeded) return false;
+  const { fields } = JSON.parse(await fs.readFile(path.join(DIR, 'legal.json'), 'utf8'));
+  await conn.beginTransaction();
+  try {
+    const claim = await query("INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES ('legal_draft_seeded', '1')", {}, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return false; }
+    for (const [k, v] of Object.entries(fields)) {
+      await query("INSERT INTO system_settings (setting_key, setting_value) VALUES (:key, :v) ON DUPLICATE KEY UPDATE setting_value = IF(setting_value IS NULL OR setting_value = '', VALUES(setting_value), setting_value)", { key: `legal_${k}`, v }, conn);
+    }
+    await conn.commit();
+    return true;
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}
