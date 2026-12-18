@@ -40,9 +40,9 @@ export async function mountAssistant(page, permissions = []) {
   const go = h('button', { class: 'btn btn-purple asst-send', type: 'submit', 'aria-label': 'ส่ง' }, icon('send-fill'));
   const form = h('form', { class: 'asst-form' }, input, go);
   const box = h('dialog', { class: 'asst', 'aria-label': 'ผู้ช่วย Admin' },
-    h('header', {}, icon('stars'), h('strong', {}, 'ผู้ช่วย Admin', left), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'ปิด', onclick: () => box.close() }, icon('x-lg'))),
+    h('header', {}, icon('stars'), h('strong', {}, 'ผู้ช่วย Admin', left), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'ปิด', onclick: () => hide() }, icon('x-lg'))),
     log, form);
-  const fab = h('button', { class: 'asst-fab', type: 'button', 'aria-label': 'เปิดผู้ช่วย Admin', title: 'ผู้ช่วย Admin', onclick: () => { box.show(); input.focus(); } }, icon('stars'));
+  const fab = h('button', { class: 'asst-fab', type: 'button', 'aria-label': 'เปิดผู้ช่วย Admin', title: 'ผู้ช่วย Admin', onclick: () => open() }, icon('stars'));
   let busy = false;
 
   const bubble = (who, ...kids) => { const b = h('div', { class: `asst-msg ${who}` }, ...kids); log.append(b); log.scrollTop = log.scrollHeight; return b; };
@@ -68,6 +68,28 @@ export async function mountAssistant(page, permissions = []) {
     ask(q);
   });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
-  box.addEventListener('keydown', (e) => { if (e.key === 'Escape') box.close(); });
+  box.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+
+  // มือถือ: คีย์บอร์ดทำให้เบราว์เซอร์เลื่อนหน้า แถบหัว (ปุ่มปิด) หลุดจอ จึงให้หน้าต่างพอดีกับพื้นที่เหนือคีย์บอร์ดเสมอ
+  const vv = window.visualViewport;
+  const mobile = () => innerWidth < 640;
+  const fit = () => {
+    const on = box.open && vv && mobile();
+    box.style.top = on ? `${vv.offsetTop}px` : '';
+    box.style.height = on ? `${vv.height}px` : '';
+  };
+  vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
+  // มือถือเปิดเต็มจอ ผู้ใช้มักกดปุ่มย้อนกลับเพื่อปิด จึงเพิ่มประวัติหนึ่งขั้นให้ย้อนกลับแล้วปิดหน้าต่าง ไม่ออกจากหน้า
+  function open() {
+    if (box.open) return;
+    box.show(); fit(); input.focus();
+    if (mobile()) history.pushState({ asst: true }, '');
+  }
+  function hide() {
+    if (!box.open) return;
+    if (history.state?.asst) history.back(); else box.close();
+  }
+  addEventListener('popstate', () => { if (box.open) box.close(); });
+  box.addEventListener('close', fit);
   document.body.append(fab, box);
 }
