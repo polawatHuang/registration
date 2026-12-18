@@ -2,23 +2,23 @@
 
 > สร้างอัตโนมัติด้วย `npm run tickets:flow` อย่าแก้ไฟล์นี้เอง
 
-## admin-assistant · เสร็จ 3/4
+## admin-assistant · เสร็จ 4/4
 
-**Can start now:** 04 จำกัด 30 คำถามต่อวัน หยุดเมื่อใช้เพดาน 90% และ Super Admin เปิด/ปิดได้
+**Can start now:** เสร็จครบแล้ว
 
 | # | งาน | สถานะ | ต้องเสร็จก่อน | ไฟล์ |
 |---|---|---|---|---|
 | 01 | ไอคอนผู้ช่วย Admin ทุกหน้า ถามวิธีใช้ระบบได้ พร้อมลิงก์ไปหน้าที่มีสิทธิ์ | ✓ done | — | [01-ask-how-to.md](admin-assistant/issues/01-ask-how-to.md) |
 | 02 | ผู้ช่วยตอบตัวเลขผู้สมัคร งานค้าง และรุ่น ตามสิทธิ์ ไม่เดาตัวเลข | ✓ done | 01 | [02-numbers-applicants-sessions.md](admin-assistant/issues/02-numbers-applicants-sessions.md) |
 | 03 | ผู้ช่วยตอบเรื่องแชตที่รอเจ้าหน้าที่ เครดิต AI และความพร้อมก่อนเปิดรับสมัคร | ✓ done | 02 | [03-numbers-chat-ai-readiness.md](admin-assistant/issues/03-numbers-chat-ai-readiness.md) |
-| 04 | จำกัด 30 คำถามต่อวัน หยุดเมื่อใช้เพดาน 90% และ Super Admin เปิด/ปิดได้ | ○ todo | 01 | [04-limits-and-switch.md](admin-assistant/issues/04-limits-and-switch.md) |
+| 04 | จำกัด 30 คำถามต่อวัน หยุดเมื่อใช้เพดาน 90% และ Super Admin เปิด/ปิดได้ | ✓ done | 01 | [04-limits-and-switch.md](admin-assistant/issues/04-limits-and-switch.md) |
 
 ```mermaid
 flowchart LR
   t01["01 ไอคอนผู้ช่วย Admin ทุกหน้า ถามวิธีใช้ระบบได้ พร้อมลิงก์ไปหน้าที่มีสิทธิ์"]:::done
   t02["02 ผู้ช่วยตอบตัวเลขผู้สมัคร งานค้าง และรุ่น ตามสิทธิ์ ไม่เดาตัวเลข"]:::done
   t03["03 ผู้ช่วยตอบเรื่องแชตที่รอเจ้าหน้าที่ เครดิต AI และความพร้อมก่อนเปิดรับสมัคร"]:::done
-  t04["04 จำกัด 30 คำถามต่อวัน หยุดเมื่อใช้เพดาน 90% และ Super Admin เปิด/ปิดได้"]:::todo
+  t04["04 จำกัด 30 คำถามต่อวัน หยุดเมื่อใช้เพดาน 90% และ Super Admin เปิด/ปิดได้"]:::done
   t01 --> t02
   t02 --> t03
   t01 --> t04

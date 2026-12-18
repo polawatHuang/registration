@@ -39,3 +39,7 @@ export const chatOpen = async () => Number((await queryOne("SELECT COUNT(*) AS n
 /** คำถามลูกค้าที่ AI ยังตอบไม่ได้ เก็บแบบเข้ารหัสและตัดข้อมูลส่วนบุคคลไว้ตั้งแต่ตอนบันทึก */
 export const unanswered = () => query(`SELECT question_enc FROM ai_interactions WHERE channel = 'line' AND mode IN ('fallback','error') AND resolved_at IS NULL
   AND created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY) ORDER BY id DESC LIMIT 10`);
+
+/** คำถามที่ผู้ช่วยตอบแล้ววันนี้ (เวลาไทย) ครั้งที่ล้มเหลว (mode error) ไม่นับ เพราะ Admin ไม่ได้คำตอบ */
+export const askedToday = async (adminId) => Number((await queryOne(`SELECT COUNT(*) AS n FROM ai_interactions WHERE admin_id = :adminId AND channel = 'admin' AND mode = 'assistant'
+  AND created_at >= DATE_SUB(DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 HOUR)), INTERVAL 7 HOUR)`, { adminId })).n);

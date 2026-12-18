@@ -100,6 +100,7 @@ export const creditEntrySchema = z.object({ kind: z.enum(['balance', 'topup']), 
 export const creditOptionsSchema = z.object({ lowPct: z.coerce.number().int().min(1).max(90), fxMode: z.enum(['auto', 'manual']).optional(), fxRate: z.preprocess((v) => (v === '' || v === null ? null : v === undefined ? undefined : Number(v)), z.number('กรอกเป็นตัวเลข').min(1, 'อัตราไม่ถูกต้อง').max(1000, 'อัตราไม่ถูกต้อง').nullable().optional()), email: z.preprocess((v) => clean(v) || null, z.email('อีเมลไม่ถูกต้อง').max(200).nullable()) });
 export const aiResolveSchema = z.object({ ids: z.array(z.number().int().positive()).min(1).max(2000) });
 export const askSchema = z.object({ question: text(500, 2) });
+export const assistantSettingsSchema = z.object({ enabled: z.boolean() });
 export const assistantAskSchema = z.object({ question: text(500), page: z.string().max(40).optional().default('') });
 export const liffSchema = z.object({ idToken: z.string().min(20).max(4000) });
 export const richMenuSchema = z.object({ chatBarText: text(14) });

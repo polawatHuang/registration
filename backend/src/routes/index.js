@@ -62,6 +62,9 @@ admin.post('/auth/logout', adm.logout);
 admin.get('/auth/me', adm.me);
 // ทุกบทบาทใช้ได้ ผู้ช่วยตอบตามเมนูที่คนนั้นมีสิทธิ์อยู่แล้ว
 admin.post('/assistant', assistantLimiter, assistant.ask);
+admin.get('/assistant/state', assistant.state);
+// เปิด/ปิดได้เฉพาะ Super Admin (สิทธิ์เดียวกับตั้ง API key ของ MiniMax เพราะเป็นเรื่องค่าใช้จ่าย)
+admin.put('/assistant/settings', can('integrations.manage'), assistant.settings);
 admin.get('/dashboard', can('applicants.view'), adm.dashboard);
 admin.get('/applications', can('applicants.view'), adm.listApplications);
 admin.get('/applications/export', can('applicants.export'), adm.exportApplications);

@@ -14,7 +14,10 @@ import { aiSettings } from './aiReportService.js';
 import { readiness } from './readinessService.js';
 import { decryptText } from '../utils/crypto.js';
 import { record } from './aiReportService.js';
-import { AppError } from '../utils/errors.js';
+import { AppError, tooMany } from '../utils/errors.js';
+import { getSettings, setSetting } from '../repositories/catalogRepository.js';
+import { insertAudit } from '../repositories/auditRepository.js';
+import { withTransaction } from '../config/db.js';
 
 const UNAVAILABLE = 'ผู้ช่วยตอบไม่ได้ตอนนี้ ลองใหม่อีกครั้ง';
 const unavailable = () => new AppError(503, 'ASSISTANT_UNAVAILABLE', UNAVAILABLE);
@@ -129,8 +132,34 @@ export function linkify(text, menu) {
   return { answer, links };
 }
 
+const DAILY = 30;
+const ENABLED_KEY = 'ai_admin_assistant_enabled';
+// ไม่มีแถว = เปิด (ค่าตั้งต้น) ปิดเก็บเป็น '0'
+const enabled = async () => (await getSettings([ENABLED_KEY]))[ENABLED_KEY] !== '0';
+/** ใช้ถึง 90% ของเพดานเดือนแล้วหยุดผู้ช่วยก่อน เพื่อเก็บเครดิตที่เหลือให้ AI ตอบลูกค้าใน LINE */
+async function paused() {
+  const cap = (await aiSettings()).monthlyTokens;
+  return Boolean(cap) && (await monthTokens()) >= cap * 0.9;
+}
+const canSetup = (admin) => admin.permissions.includes('integrations.manage');
+
+export async function state(admin) {
+  const [on, configured, stop, asked] = await Promise.all([enabled(), isConfigured(), paused(), stats.askedToday(admin.id)]);
+  return { enabled: on, configured, paused: stop, limit: DAILY, remaining: Math.max(DAILY - asked, 0), setupHref: !configured && canSetup(admin) ? '/admin/settings.html#api' : null };
+}
+
+export async function setEnabled(on, { adminId, ip }) {
+  await withTransaction(async (conn) => {
+    await setSetting(ENABLED_KEY, on ? '1' : '0', conn);
+    await insertAudit({ adminId, action: 'ai.admin_assistant', entityType: 'ai', ip, metadata: { enabled: on } }, conn);
+  });
+}
+
 export async function ask({ question, page }, admin) {
-  if (!(await isConfigured())) throw new AppError(503, 'ASSISTANT_UNAVAILABLE', 'ยังไม่ได้ตั้งค่า MiniMax ติดต่อ Super Admin ให้ตั้งค่าที่หน้า ตั้งค่า > API key');
+  if (!(await enabled())) throw new AppError(503, 'ASSISTANT_OFF', 'ผู้ช่วย Admin ปิดอยู่');
+  if (!(await isConfigured())) throw new AppError(503, 'ASSISTANT_NOT_READY', canSetup(admin) ? 'ยังไม่ได้ตั้งค่า MiniMax ตั้งค่าที่หน้า ตั้งค่า > API key' : 'ยังไม่ได้ตั้งค่า MiniMax ติดต่อ Super Admin');
+  if (await paused()) throw new AppError(503, 'ASSISTANT_PAUSED', 'ผู้ช่วย Admin หยุดชั่วคราว เพราะใช้ token เดือนนี้ถึง 90% ของเพดาน (เก็บไว้ให้ AI ตอบลูกค้า) เพิ่มเพดานได้ที่ ตั้งค่า AI');
+  if ((await stats.askedToday(admin.id)) >= DAILY) throw tooMany(`ใช้ครบ ${DAILY} คำถามของวันนี้แล้ว`);
   const menu = menuFor(admin.permissions);
   // รับเฉพาะรหัสหน้าที่รู้จัก ค่าอื่นทิ้งไป ไม่ให้ใครแทรกข้อความเข้า prompt ผ่านชื่อหน้า
   const current = menu.find((m) => m.key === page) ?? null;
@@ -156,5 +185,5 @@ export async function ask({ question, page }, admin) {
   const invented = (redactDigits(linked.answer).match(/\d+/g) ?? []).some((n) => n.length > 1 && !evidence.includes(n));
   const { answer, links } = invented ? { answer: 'ยังไม่มีข้อมูลนี้', links: [] }
     : { ...linked, answer: data.text && /\d/.test(linked.answer) ? `${linked.answer}\n(ข้อมูล ณ ${DT.format(data.at)} น.)` : linked.answer };
-  return { answer, links, at: new Date().toISOString(), remaining: null };
+  return { answer, links, at: new Date().toISOString(), remaining: Math.max(DAILY - (await stats.askedToday(admin.id)), 0) };
 }

@@ -1,18 +1,29 @@
-import { send } from './api.js';
+import { get, send } from './api.js';
 import { h, icon } from './ui.js';
 
 /**
  * ผู้ช่วย Admin: ปุ่มมุมล่างขวาทุกหน้า admin
  * ประวัติคุยเก็บในตัวแปรของแท็บนี้เท่านั้น ปิดแท็บแล้วหาย เพราะคำถามอาจมีข้อมูลผู้สมัครที่ไม่ควรค้างในเครื่อง
  */
-export function mountAssistant(page) {
+// ข้อผิดพลาดที่กดลองใหม่ไปก็ไม่หาย จึงไม่แสดงปุ่มลองใหม่
+const FINAL = ['ASSISTANT_OFF', 'ASSISTANT_NOT_READY', 'ASSISTANT_PAUSED', 'TOO_MANY_REQUESTS'];
+
+export async function mountAssistant(page) {
+  // อ่านสถานะไม่ได้ (เน็ตสะดุด) ยังแสดงปุ่มไว้ ผู้ใช้กดแล้วจะเห็นข้อความจากเซิร์ฟเวอร์เอง
+  const st = await get('/admin/assistant/state').catch(() => null);
+  if (st && !st.enabled) return;
+  const left = h('small', { class: 'asst-left' });
+  const showLeft = (n) => { if (typeof n === 'number') left.textContent = `เหลือ ${n} คำถามวันนี้`; };
+  showLeft(st?.remaining);
+  const notice = !st ? null : !st.configured ? h('p', { class: 'asst-hint' }, 'ยังไม่ได้ตั้งค่า MiniMax ', st.setupHref ? h('a', { href: st.setupHref }, 'ตั้งค่า API key') : 'ติดต่อ Super Admin')
+    : st.paused ? h('p', { class: 'asst-hint' }, 'ผู้ช่วยหยุดชั่วคราว เพราะใช้ token เดือนนี้ถึง 90% ของเพดาน') : null;
   const log = h('div', { class: 'asst-log', role: 'log', 'aria-live': 'polite' },
-    h('p', { class: 'asst-hint' }, 'ถามได้ว่าต้องไปหน้าไหน หรือทำอย่างไร เช่น "ออกใบประกาศยังไง"'));
+    notice ?? h('p', { class: 'asst-hint' }, 'ถามได้ว่าต้องไปหน้าไหน ทำอย่างไร หรือตัวเลขสรุป เช่น "ค้างตรวจกี่ใบ"'));
   const input = h('textarea', { class: 'input', rows: 1, maxlength: 500, placeholder: 'พิมพ์คำถาม', 'aria-label': 'คำถามถึงผู้ช่วย Admin' });
   const go = h('button', { class: 'btn btn-purple asst-send', type: 'submit', 'aria-label': 'ส่ง' }, icon('send-fill'));
   const form = h('form', { class: 'asst-form' }, input, go);
   const box = h('dialog', { class: 'asst', 'aria-label': 'ผู้ช่วย Admin' },
-    h('header', {}, icon('stars'), h('strong', {}, 'ผู้ช่วย Admin'), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'ปิด', onclick: () => box.close() }, icon('x-lg'))),
+    h('header', {}, icon('stars'), h('strong', {}, 'ผู้ช่วย Admin', left), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'ปิด', onclick: () => box.close() }, icon('x-lg'))),
     log, form);
   const fab = h('button', { class: 'asst-fab', type: 'button', 'aria-label': 'เปิดผู้ช่วย Admin', title: 'ผู้ช่วย Admin', onclick: () => { box.show(); input.focus(); } }, icon('stars'));
   let busy = false;
@@ -23,10 +34,12 @@ export function mountAssistant(page) {
     const wait = bubble('bot', h('span', { class: 'spin' }), ' กำลังคิด…');
     try {
       const r = await send('POST', '/admin/assistant', { question, page });
+      showLeft(r.remaining);
       wait.replaceChildren(h('p', {}, r.answer), ...(r.links.length ? [h('div', { class: 'asst-links' }, ...r.links.map((l) => h('a', { href: l.href }, l.label, icon('arrow-right-short'))))] : []));
     } catch (err) {
       // ข้อความจากเซิร์ฟเวอร์เป็นภาษาไทยที่บอกให้ลองใหม่แล้ว จึงแสดงตรงๆ พร้อมปุ่มถามซ้ำคำถามเดิม
       wait.classList.add('err');
+      if (FINAL.includes(err.code)) { wait.replaceChildren(h('p', {}, err.message)); if (err.code === 'TOO_MANY_REQUESTS') showLeft(0); return; }
       wait.replaceChildren(h('p', {}, err.message), h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { if (busy) return; wait.remove(); ask(question); } }, 'ลองใหม่'));
     } finally { busy = false; go.disabled = false; log.scrollTop = log.scrollHeight; }
   }

@@ -215,3 +215,87 @@ describe('ผู้ช่วย Admin: ตัวเลขแชต AI และ�
     assert.match(p, /หมวด[^\n]*AI[^\n]*ไม่มีสิทธิ์ดูข้อมูลนี้/);
   });
 });
+
+describe('ผู้ช่วย Admin: โควตา เพดาน และสวิตช์', () => {
+  const state = async (c) => (await c.get(`${A}/assistant/state`)).body.data;
+  const fill = (adminId, n, mode = 'assistant') => s.query(`INSERT INTO ai_interactions (admin_id, channel, mode, question_enc, tokens_total, response_ms, created_at)
+    SELECT :adminId, 'admin', :mode, '-', 0, 1, UTC_TIMESTAMP() FROM information_schema.columns LIMIT ${n}`, { adminId, mode });
+  before(setupAi);
+
+  test('30 คำถามต่อคนต่อวัน ครั้งที่ตอบไม่ได้ไม่นับ ครบแล้วไม่เรียก MiniMax', async () => {
+    const c = await s.adminClient('training_staff');
+    assert.deepEqual((await state(c)).remaining, 30);
+    await fill(c.admin.id, 28); await fill(c.admin.id, 5, 'error');
+    // แถวของเมื่อวาน (เวลาไทย) ไม่นับในวันนี้
+    await s.query("INSERT INTO ai_interactions (admin_id, channel, mode, question_enc, tokens_total, response_ms, created_at) VALUES (:id, 'admin', 'assistant', '-', 0, 1, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 DAY))", { id: c.admin.id });
+    assert.equal((await state(c)).remaining, 2);
+    s.line.aiReply = 'ไปที่ [[applications]]';
+    const r = await ask(c, 'ตรวจเอกสารยังไง', 'applications');
+    assert.equal(r.status, 200); assert.equal(r.body.data.remaining, 1);
+    await ask(c, 'ตรวจเอกสารยังไง', 'applications');
+    const before = s.line.aiRequests.length;
+    const over = await ask(c, 'ตรวจเอกสารยังไง', 'applications');
+    assert.equal(over.status, 429); assert.equal(over.body.message, 'ใช้ครบ 30 คำถามของวันนี้แล้ว');
+    assert.equal(s.line.aiRequests.length, before, 'ไม่เรียก MiniMax');
+    assert.equal((await state(c)).remaining, 0);
+  });
+
+  test('token เดือนนี้ถึง 90% ของเพดาน ผู้ช่วยหยุด ไม่ตั้งเพดาน = ไม่จำกัด และนับรวมในรายงาน AI', async () => {
+    const c = await s.adminClient();
+    const [{ used }] = await s.query("SELECT COALESCE(SUM(tokens_total), 0) AS used FROM ai_interactions ");
+    const cap = Math.ceil((Number(used) + 1000) / 0.8);
+    await s.query("INSERT INTO system_settings (setting_key, setting_value) VALUES ('ai_monthly_tokens', :cap) ON DUPLICATE KEY UPDATE setting_value = :cap", { cap: String(cap) });
+    try {
+      s.line.aiReply = 'ตอบ'; s.line.aiUsage = { total_tokens: 1000 };
+      assert.equal((await ask(c, 'ทดสอบ')).status, 200);
+      s.line.aiUsage = { total_tokens: Math.ceil(cap * 0.9) };
+      assert.equal((await ask(c, 'ทดสอบ')).status, 200);
+      const before = s.line.aiRequests.length;
+      const r = await ask(c, 'ทดสอบ');
+      assert.equal(r.status, 503); assert.match(r.body.message, /หยุดชั่วคราว/);
+      assert.equal(s.line.aiRequests.length, before);
+      assert.equal((await state(c)).paused, true);
+    } finally {
+      s.line.aiUsage = null;
+      await s.query("DELETE FROM system_settings WHERE setting_key = 'ai_monthly_tokens'");
+    }
+    assert.equal((await state(c)).paused, false, 'ไม่ตั้งเพดาน = ไม่จำกัด');
+    assert.equal((await ask(c, 'ทดสอบ')).status, 200);
+  });
+
+  test('Super Admin เปิด/ปิดได้ บันทึก audit ปิดแล้วตอบว่าปิดอยู่', async () => {
+    const boss = await s.adminClient(); const other = await s.adminClient('admin');
+    assert.equal((await state(other)).enabled, true, 'ค่าตั้งต้นเปิด');
+    assert.equal((await other.put(`${A}/assistant/settings`, { enabled: false })).status, 403);
+    assert.equal((await boss.put(`${A}/assistant/settings`, { enabled: false })).status, 200);
+    try {
+      const [audit] = await s.query("SELECT admin_id FROM admin_audit_logs WHERE action = 'ai.admin_assistant' ORDER BY id DESC LIMIT 1");
+      assert.equal(audit.admin_id, boss.admin.id);
+      assert.equal((await state(other)).enabled, false);
+      const before = s.line.aiRequests.length;
+      const r = await ask(other, 'ทดสอบ');
+      assert.equal(r.status, 503); assert.equal(r.body.message, 'ผู้ช่วย Admin ปิดอยู่');
+      assert.equal(s.line.aiRequests.length, before);
+    } finally { await boss.put(`${A}/assistant/settings`, { enabled: true }); }
+    assert.equal((await state(other)).enabled, true);
+  });
+
+  test('ยังไม่ตั้ง MiniMax: ลิงก์หน้า API key เฉพาะผู้มีสิทธิ์ integrations.manage', async () => {
+    const boss = await s.adminClient(); const staff = await s.adminClient('training_staff');
+    await s.query("UPDATE system_settings SET setting_key = 'minimax_model_off' WHERE setting_key = 'minimax_model'");
+    try {
+      const b = await state(boss); const t = await state(staff);
+      assert.equal(b.configured, false); assert.equal(b.setupHref, '/admin/settings.html#api');
+      assert.equal(t.configured, false); assert.equal(t.setupHref, null);
+      const r = await ask(staff, 'ทดสอบ');
+      assert.equal(r.status, 503); assert.doesNotMatch(r.body.message, /API key/);
+    } finally { await s.query("UPDATE system_settings SET setting_key = 'minimax_model' WHERE setting_key = 'minimax_model_off'"); }
+  });
+
+  test('หน้าเว็บ: ดึงสถานะก่อนแสดงไอคอน และรายงาน AI มีประเภทผู้ช่วย Admin', async () => {
+    const js = await fs.readFile(path.join(ROOT, 'frontend/assets/js/admin-assistant.js'), 'utf8');
+    assert.match(js, /\/admin\/assistant\/state/);
+    assert.match(await fs.readFile(path.join(ROOT, 'frontend/assets/js/ai-report.js'), 'utf8'), /admin: 'ผู้ช่วย Admin'/);
+    assert.match(await fs.readFile(path.join(ROOT, 'frontend/assets/js/ai-report.js'), 'utf8'), /\/admin\/assistant\/settings/);
+  });
+});

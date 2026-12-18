@@ -52,3 +52,4 @@ Migration อยู่ที่ `backend/database/migrations` รันด้ว
 - `ai_interactions.channel` เพิ่มค่า `admin` และคอลัมน์ `admin_id` (อ้าง `admin_users` ลบผู้ใช้แล้วเป็น NULL, index `(admin_id, created_at)` ใช้นับโควตาต่อคนต่อวัน)
 - แถวของผู้ช่วยเก็บแค่ token เวลา และ `mode` (`assistant` = ตอบได้, `error` = เสีย token แต่ใช้คำตอบไม่ได้) `question_enc` เป็น `-` ที่เข้ารหัส ไม่เก็บข้อความคำถาม เพราะ admin อาจพิมพ์ข้อมูลผู้สมัครมาถาม
 - นับรวมในเพดาน token รายเดือนเดียวกับ AI ตอบแชต
+- `system_settings.ai_admin_assistant_enabled`: `0` = ปิดผู้ช่วย Admin ไม่มีแถวหรือ `1` = เปิด · โควตา 30 คำถาม/คน/วันนับจากแถว `channel = 'admin' AND mode = 'assistant'` ของวันนั้นตามเวลาไทย (ใช้ index `ix_ai_admin_day`)
