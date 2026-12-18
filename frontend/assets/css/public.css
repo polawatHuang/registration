@@ -416,7 +416,8 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 /* เป้าหมายสูงสุด: แถบปิดท้ายสีส้มทอง ให้จบหน้าอย่างมีพลัง */
 .page-about #goal{color:#3b2400;border:0;background:radial-gradient(80% 120% at 100% 0,rgba(255,255,255,.35),transparent 60%),linear-gradient(135deg,#ffb238,#ffd85a);box-shadow:0 14px 32px rgba(255,154,31,.3)}
 .page-about #goal>h2{color:#3b2400}
-.page-about #goal>h2::before{content:"\f1de";background:#fff;color:#ff9a1f;box-shadow:0 6px 14px rgba(160,90,0,.2)}
+/* เป้าเล็งมีธงตรงกลางตามแบบลูกค้า ไม่มีในชุดไอคอนจึงเป็นไฟล์ SVG ในกล่องขาวขนาดเดิม */
+.page-about #goal>h2::before{content:"";background:#fff url(../images/icon-goal.svg) center/40px no-repeat;box-shadow:0 6px 14px rgba(160,90,0,.2)}
 .page-about #goal .pl{font-size:1.05rem;line-height:1.85}
 @media (prefers-reduced-motion:reduce){.page-about #mission .items li{transition:none}}
 .page-about #intro .motto{border-radius:18px}

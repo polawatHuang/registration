@@ -289,11 +289,16 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal((await seedSiteContent()).done, false, 'รันซ้ำไม่ทำอะไร');
   });
 
-  test('หน้ารู้จักมูลนิธิ: โลโก้ในหมวดแนะนำไม่เอียง และหมวดเป้าหมายใช้ไอคอนเป้า', async () => {
-    const css = await (await fetch(`${s.base}/assets/css/public.css`)).text();
+  test('หน้ารู้จักมูลนิธิ: โลโก้ในหมวดแนะนำไม่เอียง และหมวดเป้าหมายใช้ไอคอนเป้าเล็งมีธงตรงกลาง', async () => {
+    const css = (await (await fetch(`${s.base}/assets/css/public.css`)).text()).replace(/\/\*[\s\S]*?\*\//g, '');
     const rules = (sel) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((x) => x.trim() === sel)).map((m) => m[2]).join(';');
     assert.doesNotMatch(rules('.page-about #intro .fig'), /rotate/);
-    assert.match(rules('.page-about #goal>h2::before'), /content:"\\f1de"/, 'bi-bullseye');
-    assert.doesNotMatch(rules('.page-about #mission>h2::before'), /\\f1de/, 'พันธกิจไม่ใช้ไอคอนซ้ำกับเป้าหมาย');
+    // ไม่มีในชุดไอคอน (เป้าเล็ง + ธง ตามแบบลูกค้า) จึงเป็นไฟล์ SVG ในกล่องขาว
+    const goal = rules('.page-about #goal>h2::before');
+    assert.match(goal, /content:""/);
+    assert.match(goal, /url\(\.\.\/images\/icon-goal\.svg\)/);
+    const svg = await fetch(`${s.base}/assets/images/icon-goal.svg`);
+    assert.equal(svg.status, 200);
+    assert.match(await svg.text(), /<svg[^>]+viewBox="0 0 48 48"/);
   });
 });
