@@ -2,6 +2,31 @@
 
 > สร้างอัตโนมัติด้วย `npm run tickets:flow` อย่าแก้ไฟล์นี้เอง
 
+## admin-assistant · เสร็จ 0/4
+
+**Can start now:** 01 ไอคอนผู้ช่วย Admin ทุกหน้า ถามวิธีใช้ระบบได้ พร้อมลิงก์ไปหน้าที่มีสิทธิ์
+
+| # | งาน | สถานะ | ต้องเสร็จก่อน | ไฟล์ |
+|---|---|---|---|---|
+| 01 | ไอคอนผู้ช่วย Admin ทุกหน้า ถามวิธีใช้ระบบได้ พร้อมลิงก์ไปหน้าที่มีสิทธิ์ | ○ todo | — | [01-ask-how-to.md](admin-assistant/issues/01-ask-how-to.md) |
+| 02 | ผู้ช่วยตอบตัวเลขผู้สมัคร งานค้าง และรุ่น ตามสิทธิ์ ไม่เดาตัวเลข | ○ todo | 01 | [02-numbers-applicants-sessions.md](admin-assistant/issues/02-numbers-applicants-sessions.md) |
+| 03 | ผู้ช่วยตอบเรื่องแชตที่รอเจ้าหน้าที่ เครดิต AI และความพร้อมก่อนเปิดรับสมัคร | ○ todo | 02 | [03-numbers-chat-ai-readiness.md](admin-assistant/issues/03-numbers-chat-ai-readiness.md) |
+| 04 | จำกัด 30 คำถามต่อวัน หยุดเมื่อใช้เพดาน 90% และ Super Admin เปิด/ปิดได้ | ○ todo | 01 | [04-limits-and-switch.md](admin-assistant/issues/04-limits-and-switch.md) |
+
+```mermaid
+flowchart LR
+  t01["01 ไอคอนผู้ช่วย Admin ทุกหน้า ถามวิธีใช้ระบบได้ พร้อมลิงก์ไปหน้าที่มีสิทธิ์"]:::todo
+  t02["02 ผู้ช่วยตอบตัวเลขผู้สมัคร งานค้าง และรุ่น ตามสิทธิ์ ไม่เดาตัวเลข"]:::todo
+  t03["03 ผู้ช่วยตอบเรื่องแชตที่รอเจ้าหน้าที่ เครดิต AI และความพร้อมก่อนเปิดรับสมัคร"]:::todo
+  t04["04 จำกัด 30 คำถามต่อวัน หยุดเมื่อใช้เพดาน 90% และ Super Admin เปิด/ปิดได้"]:::todo
+  t01 --> t02
+  t02 --> t03
+  t01 --> t04
+  classDef done fill:#d3f0dd,stroke:#168447
+  classDef doing fill:#fff1d6,stroke:#f5821f
+  classDef todo fill:#fff,stroke:#49378a
+```
+
 ## content-2570 · เสร็จ 6/6
 
 **Can start now:** เสร็จครบแล้ว
