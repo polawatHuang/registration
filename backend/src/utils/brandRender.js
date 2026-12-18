@@ -156,6 +156,13 @@ const GENERIC_STEPS = [
   { title: 'ติดตามสถานะ', text: 'เจ้าหน้าที่ตรวจเอกสารและแจ้งผล' },
   { title: 'เข้าอบรมและรับใบประกาศ', text: 'เช็กชื่อด้วย QR และดาวน์โหลดใบประกาศ' },
 ];
+// ช่องทางติดต่อต่อท้ายขั้นตอนสมัคร: ผู้ประสานงานจากหมวดท้ายเว็บ อีเมล/โทรศัพท์จากหน้าตั้งค่า shell.js เติมที่ [data-contact]
+// (ค่าชุดเดียวกับท้ายเว็บและกล่องในหน้าหลักสูตร) ไม่มีผู้ประสานงานกล่องซ่อนไว้ก่อน shell.js เปิดเมื่อมีช่องทางติดต่อ
+const howContact = (site) => {
+  const c = footerOf(site)?.coordinator;
+  return `<div class="how-contact" id="howContact"${c ? '' : ' hidden'}><h3>ช่องทางติดต่อสอบถาม</h3><ul><li data-contact="email" hidden></li>`
+    + `${c ? `<li><i class="bi bi-person-fill" aria-hidden="true"></i> ติดต่อ: ${html(c)}</li>` : ''}<li data-contact="phone" hidden></li></ul></div>`;
+};
 // ขั้นตอนในหน้าแรกใช้ชุดเดียวกับหน้าขั้นตอนการสมัคร ผู้สมัครจึงไม่เห็นจำนวนขั้นไม่ตรงกัน และ Admin แก้ที่เดียว
 const homeHow = (home, site) => {
   const x = home?.sections.how;
@@ -163,7 +170,7 @@ const homeHow = (home, site) => {
   const s = site?.pages?.steps?.sections.steps;
   const items = s?.visible && s.items.length ? s.items : GENERIC_STEPS;
   return `<section aria-labelledby="howTitle"><h2 id="howTitle">${html(x?.title || 'ขั้นตอนสมัครอบรมออนไลน์')}</h2>${x?.subtitle ? `<p class="how-sub" lang="en">${html(x.subtitle)}</p>` : ''}`
-    + `<ol class="how">${items.map((i, n) => `<li><b aria-hidden="true">${n + 1}</b><div>${stepBody(i)}</div></li>`).join('')}</ol></section>`;
+    + `<ol class="how">${items.map((i, n) => `<li><b aria-hidden="true">${n + 1}</b><div>${stepBody(i)}</div></li>`).join('')}</ol>${howContact(site)}</section>`;
 };
 // ---------- เอกสารดาวน์โหลด ----------
 const size = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(0.1, n / 1024).toFixed(1)} KB`);

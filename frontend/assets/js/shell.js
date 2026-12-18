@@ -51,6 +51,11 @@ export async function initShell() {
     site?.contact_email && h('a', { href: `mailto:${site.contact_email}` }, icon('envelope-fill'), ` ${site.contact_email}`)].filter(Boolean);
   $('#askContact')?.append(...ask);
   if (ask.length && $('#askBox')) $('#askBox').hidden = false;
+  // ช่องทางติดต่อต่อท้ายขั้นตอนสมัครในหน้าแรก
+  const slot = { email: site?.contact_email && [icon('envelope-fill'), ' อีเมล: ', h('a', { href: `mailto:${site.contact_email}` }, site.contact_email)],
+    phone: site?.contact_phone && [icon('telephone-fill'), ' โทรศัพท์: ', h('a', { href: `tel:${site.contact_phone.replace(/[^\d+]/g, '')}` }, site.contact_phone)] };
+  document.querySelectorAll('[data-contact]').forEach((li) => { const v = slot[li.dataset.contact]; if (v) { li.append(...v); li.hidden = false; } });
+  if ((slot.email || slot.phone) && $('#howContact')) $('#howContact').hidden = false;
   $('#copyLine')?.replaceChildren(`© ${year} ${brandOrg() || site?.copyrightOwner || brandName()} สงวนลิขสิทธิ์ตามพระราชบัญญัติลิขสิทธิ์ พ.ศ. 2537`);
   if (site?.poweredBy) ($('#foot .foot-bottom') ?? $('#foot'))?.append(h('p', { class: 'copy-line powered' }, site.poweredBy.url ? h('a', { href: site.poweredBy.url, rel: 'noopener', target: '_blank' }, site.poweredBy.text) : site.poweredBy.text));
   return { session, site };

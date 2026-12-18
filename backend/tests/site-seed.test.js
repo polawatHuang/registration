@@ -90,7 +90,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     const home = (await get('/')).text;
     assert.deepEqual(menu(home), ['/', ...PAGES]);
     const how = home.match(/<section aria-labelledby="howTitle">[\s\S]*?<\/section>/)[0];
-    assert.equal((how.match(/<h3>/g) ?? []).length, 6, 'หน้าแรกแสดง 6 ขั้นชุดเดียวกับหน้าขั้นตอนการสมัคร');
+    assert.equal((how.match(/<ol class="how">[\s\S]*?<\/ol>/)[0].match(/<h3>/g) ?? []).length, 6, 'หน้าแรกแสดง 6 ขั้นชุดเดียวกับหน้าขั้นตอนการสมัคร');
     assert.match(how, /Online Training Registration Steps/);
     assert.match(home, /หัวข้อที่ Admin เคยตั้ง/);
     for (const x of PAGES) assert.equal((await get(x)).status, 200, x);
