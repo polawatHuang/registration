@@ -37,9 +37,11 @@ describe('ความเร็วการโหลดหน้า', () => {
     const c = spawn(process.execPath, ['app.cjs'], { cwd: ROOT, env: { ...env, PORT: String(port) }, stdio: 'ignore' });
     const res = await new Promise((resolve, reject) => { const t = Date.now(); const poll = () => { const r = http.get(`http://127.0.0.1:${port}/api/v1/warm.js`, (x) => { x.resume(); resolve(x); }); r.on('error', () => (Date.now() - t < 30_000 ? setTimeout(poll, 40) : reject(new Error('ไม่เปิด')))); }; poll(); });
     assert.equal(res.headers['cache-control'], 'no-store');
-    const exit = new Promise((r) => { c.once('exit', r); });
+    const closed = new Promise((r) => { c.once('close', (code, signal) => r({ code, signal })); });
     c.kill('SIGINT');
-    assert.equal(await exit, 0);
+    const result = await closed;
+    if (process.platform === 'win32') assert.deepEqual(result, { code: null, signal: 'SIGINT' });
+    else assert.deepEqual(result, { code: 0, signal: null });
   });
 });
 describe('SEO หน้าแรก', () => {

@@ -19,13 +19,14 @@ export async function stamp(write = true) {
   for (const p of pages) {
     const file = path.join(root, p);
     const html = await fs.readFile(file, 'utf8');
+    const newline = html.includes('\r\n') ? '\r\n' : '\n';
     const entry = html.match(/<script type="module" src="\/assets\/js\/([\w-]+\.js)">/)?.[1];
     if (!entry) continue;
     const mods = [...await deps(entry)].sort();
     const block = [START, '<script async src="/api/v1/warm.js"></script>', '<link rel="preload" href="/assets/fonts/prompt-thai-400.woff2" as="font" type="font/woff2" crossorigin>',
-      ...mods.map((m) => `<link rel="modulepreload" href="/assets/js/${m}">`), END].join('\n');
-    const clean = html.replace(new RegExp(`${START}[\\s\\S]*?${END}\\n?`), '').replace(/<script src="\/assets\/vendor\/(?:chart\.umd|jsqr)\.js"><\/script>\n?/g, '');
-    const next = clean.replace('<link rel="icon"', `${block}\n<link rel="icon"`);
+      ...mods.map((m) => `<link rel="modulepreload" href="/assets/js/${m}">`), END].join(newline);
+    const clean = html.replace(new RegExp(`${START}\\r?\\n[\\s\\S]*?${END}\\r?\\n?`), '').replace(/<script src="\/assets\/vendor\/(?:chart\.umd|jsqr)\.js"><\/script>\r?\n?/g, '');
+    const next = clean.replace('<link rel="icon"', `${block}${newline}<link rel="icon"`);
     if (next !== html) { stale.push(p); if (write) await fs.writeFile(file, next); }
   }
   return stale;

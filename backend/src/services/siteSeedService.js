@@ -267,6 +267,141 @@ export async function seedSite2570(conn) {
   }
 }
 
+const CUSTOMER_WEBSITE_UPDATE_2026 = 'site_customer_website_update_2026_seeded';
+const CUSTOMER_WEBSITE_PAGES_2026 = {
+  home: (current, next) => ({
+    ...current,
+    sections: {
+      ...current.sections,
+      hero: {
+        ...current.sections.hero,
+        images: current.sections.hero.images.map((image, index) => index === 2 ? next.bannerImages[0] : index === 3 ? next.bannerImages[1] : image),
+      },
+      how: { ...current.sections.how, visible: false },
+    },
+  }),
+  about: (current, next) => ({
+    ...current,
+    sections: { ...current.sections, intro: { ...current.sections.intro, text: next.text } },
+  }),
+  course: (current, next) => ({
+    ...current,
+    sections: { ...current.sections, access: { ...current.sections.access, images: next.images } },
+  }),
+  network: (current, next) => ({
+    ...current,
+    sections: {
+      ...current.sections,
+      expertise: { ...current.sections.expertise, image: next.image, logos: next.logos },
+    },
+  }),
+};
+
+/**
+ * อัปเดตหน้าเว็บลูกค้าปี 2569 ให้ระบบเดิมครั้งเดียว โดยรักษาส่วนที่ไม่เกี่ยวข้องและข้ามหน้าที่ Admin แก้แล้ว
+ */
+export async function seedCustomerWebsiteUpdate2026(conn) {
+  const s = await settingsOf(['site_seeded', CUSTOMER_WEBSITE_UPDATE_2026], conn);
+  if (!s.site_seeded || s[CUSTOMER_WEBSITE_UPDATE_2026]) return { done: false, skipped: [] };
+
+  const content = JSON.parse(await fs.readFile(path.join(DIR, 'content.json'), 'utf8'));
+  const source = {
+    home: { bannerImages: content.home.sections.hero.images.slice(2, 4) },
+    about: { text: content.about.sections.intro.text },
+    course: { images: content.course.sections.access.images },
+    network: { image: content.network.sections.expertise.image, logos: content.network.sections.expertise.logos },
+  };
+  const files = new Set([
+    ...source.home.bannerImages.map((image) => image.file),
+    ...source.course.images.map((image) => image.file),
+    ...source.network.logos.map((item) => item.logo.file),
+    source.network.image?.file,
+  ].filter(Boolean));
+  const assets = await Promise.all([...files].map(async (name) => {
+    const data = await fs.readFile(path.join(DIR, name));
+    const info = imageInfo(data);
+    if (!info) throw new Error(`ภาพตั้งต้นอ่านไม่ได้: ${name}`);
+    const sha256 = crypto.createHash('sha256').update(data).digest('hex');
+    return { name, data, info, sha256, file: `${sha256.slice(0, 8)}.${info.ext}` };
+  }));
+  const names = new Map(assets.map((asset) => [asset.name, asset.file]));
+  const mapImage = (image) => image && { ...image, file: names.get(image.file) };
+  const next = {
+    home: { bannerImages: source.home.bannerImages.map(mapImage) },
+    about: source.about,
+    course: { images: source.course.images.map(mapImage) },
+    network: {
+      image: mapImage(source.network.image),
+      logos: source.network.logos.map((item) => ({ ...item, logo: mapImage(item.logo) })),
+    },
+  };
+
+  await conn.beginTransaction();
+  try {
+    const claim = await query('INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES (:flag, \'1\')', { flag: CUSTOMER_WEBSITE_UPDATE_2026 }, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return { done: false, skipped: [] }; }
+
+    const skipped = [];
+    const dropped = new Set();
+    const updates = [];
+    const eligible = new Set();
+    for (const [key, patch] of Object.entries(CUSTOMER_WEBSITE_PAGES_2026)) {
+      const [row] = await query('SELECT content_json, revision, updated_by FROM site_pages WHERE page_key = :key FOR UPDATE', { key }, conn);
+      if (!row) throw new Error(`ไม่พบหน้า ${key} สำหรับอัปเดตเนื้อหาเว็บไซต์`);
+      if (row.updated_by != null) { skipped.push(key); continue; }
+      let stored;
+      try { stored = JSON.parse(row.content_json); } catch (err) {
+        throw new Error(`อ่านเนื้อหาหน้า ${key} ไม่ได้ จึงยกเลิกการอัปเดต`, { cause: err });
+      }
+      const parsed = SITE_PAGES[key].safeParse(stored);
+      if (!parsed.success) throw new Error(`โครงสร้างเนื้อหาหน้า ${key} ไม่ถูกต้อง จึงยกเลิกการอัปเดต`);
+      if (key === 'home' && parsed.data.sections.hero.images.length < 4) {
+        throw new Error('หน้า home มีภาพแบนเนอร์ไม่ครบสำหรับอัปเดตภาพตามคำขอลูกค้า');
+      }
+
+      const current = parsed.data;
+      const desired = SITE_PAGES[key].parse(patch(current, next[key]));
+      const json = JSON.stringify(desired);
+      eligible.add(key);
+      if (json === JSON.stringify(current)) continue;
+      refsOf(current).forEach((file) => dropped.add(file));
+      updates.push({ key, json, revision: row.revision });
+    }
+
+    const needed = new Set();
+    if (eligible.has('home')) source.home.bannerImages.forEach((image) => needed.add(image.file));
+    if (eligible.has('course')) source.course.images.forEach((image) => needed.add(image.file));
+    if (eligible.has('network')) {
+      source.network.logos.forEach((item) => needed.add(item.logo.file));
+      if (source.network.image?.file) needed.add(source.network.image.file);
+    }
+    for (const asset of assets) {
+      if (needed.has(asset.name)) await repo.insertAsset({ sha256: asset.sha256, mime: asset.info.mime, width: asset.info.width, height: asset.info.height, data: asset.data }, conn);
+    }
+    for (const update of updates) {
+      await repo.updatePage({ ...update, adminId: null }, conn);
+    }
+
+    const pageRows = await query('SELECT page_key, content_json FROM site_pages', {}, conn);
+    const inUse = new Set();
+    for (const row of pageRows) {
+      let content;
+      try { content = JSON.parse(row.content_json); } catch (err) {
+        throw new Error(`อ่านเนื้อหาหน้า ${row.page_key} ไม่ได้ จึงยกเลิกการอัปเดต`, { cause: err });
+      }
+      refsOf(content).forEach((file) => inUse.add(file));
+    }
+    const meta = await query('SELECT sha256, mime FROM site_assets', {}, conn);
+    await repo.deleteAssets(meta.filter((asset) => dropped.has(fileOfAsset(asset)) && !inUse.has(fileOfAsset(asset))).map((asset) => asset.sha256), conn);
+
+    await conn.commit();
+    return { done: true, skipped };
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}
+
 // DATETIME ในฐานข้อมูลเป็น UTC (ตัวกรองรุ่นเทียบกับ UTC_TIMESTAMP) ไฟล์ข้อมูลเขียนเป็นเวลาไทยให้ตรวจกับโปสเตอร์ได้ง่าย
 const toUtc = (iso) => new Date(iso).toISOString().slice(0, 19).replace('T', ' ');
 

@@ -149,33 +149,12 @@ const homeSessions = (home) => {
   if (x && !x.visible) return '';
   return `<section aria-labelledby="openTitle" id="openBox"><h2 id="openTitle">${html(x?.title || 'รุ่นที่เปิดรับสมัคร')}</h2>${x?.fee ? `<p class="fee pl">${html(x.fee)}</p>` : ''}<p class="muted" id="openEmpty">ยังไม่เปิดรับสมัคร ติดตามได้ทาง LINE</p><div id="openList" class="open-list"></div></section>`;
 };
-// ขั้นตอนทั่วไปของระบบรับสมัคร ใช้เมื่อหน้าขั้นตอนการสมัครไม่มีขั้นตอน (ชุดติดตั้งใหม่หน้าตาเหมือนเดิม)
-const GENERIC_STEPS = [
-  { title: 'กรอกแบบฟอร์ม', text: 'เลือกมหาวิทยาลัยและรุ่น กรอกข้อมูลผู้สมัครและร้านค้า' },
-  { title: 'แนบเอกสาร', text: 'อัปโหลดภาพบัตร สลิป และภาพหน้าตรง' },
-  { title: 'ติดตามสถานะ', text: 'เจ้าหน้าที่ตรวจเอกสารและแจ้งผล' },
-  { title: 'เข้าอบรมและรับใบประกาศ', text: 'เช็กชื่อด้วย QR และดาวน์โหลดใบประกาศ' },
-];
-// การ์ดช่องทางติดต่อแยกต่อจากการ์ดขั้นตอนสมัคร: ผู้ประสานงานจากหมวดท้ายเว็บ อีเมล/โทรศัพท์จากหน้าตั้งค่า shell.js เติมที่ [data-contact]
+// ผู้ประสานงานจากหมวดท้ายเว็บ อีเมล/โทรศัพท์จากหน้าตั้งค่า shell.js เติมที่ [data-contact]
 // (ค่าชุดเดียวกับท้ายเว็บและกล่องในหน้าหลักสูตร) ไม่มีผู้ประสานงานกล่องซ่อนไว้ก่อน shell.js เปิดเมื่อมีช่องทางติดต่อ
 const howContact = (site) => {
   const c = footerOf(site)?.coordinator;
   return `<section class="how-contact" id="howContact" aria-labelledby="contactTitle"${c ? '' : ' hidden'}><h2 id="contactTitle">ช่องทางติดต่อสอบถาม</h2><ul><li data-contact="email" hidden></li>`
     + `${c ? `<li><i class="bi bi-person-fill" aria-hidden="true"></i> ติดต่อ: ${html(c)}</li>` : ''}<li data-contact="phone" hidden></li></ul></section>`;
-};
-// ขั้นตอนในหน้าแรกใช้ชุดเดียวกับหน้าขั้นตอนการสมัคร ผู้สมัครจึงไม่เห็นจำนวนขั้นไม่ตรงกัน และ Admin แก้ที่เดียว
-const homeHow = (home, site) => {
-  const x = home?.sections.how;
-  if (x && !x.visible) return '';
-  const s = site?.pages?.steps?.sections.steps;
-  const own = s?.visible && s.items.length;
-  const items = own ? s.items : GENERIC_STEPS;
-  const list = `<ol class="how">${items.map((i, n) => `<li><b aria-hidden="true">${n + 1}</b><div>${stepBody(i)}</div></li>`).join('')}</ol>`;
-  // อินโฟกราฟิกภาพเดียวกับหน้าขั้นตอนการสมัคร (Admin เปลี่ยนที่เดียว) ข้อความขั้นตอนยังอยู่ครบ Google และโปรแกรมอ่านหน้าจออ่านได้
-  const img = own ? siteImg(site, s.image, '', ' loading="lazy"') : '';
-  const body = img ? `<div class="how-wrap"><a class="how-pic" href="/site/${html(s.image.file)}" target="_blank" rel="noopener">${img}</a>${list}</div>` : list;
-  return `<section aria-labelledby="howTitle"><h2 id="howTitle">${html(x?.title || 'ขั้นตอนสมัครอบรมออนไลน์')}</h2>${x?.subtitle ? `<p class="how-sub" lang="en">${html(x.subtitle)}</p>` : ''}`
-    + `${body}</section>${howContact(site)}`;
 };
 // ---------- เอกสารดาวน์โหลด ----------
 const size = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(0.1, n / 1024).toFixed(1)} KB`);
@@ -184,6 +163,7 @@ const downloadList = (site) => `<ul class="docs">${(site?.documents ?? []).map((
 // ---------- หน้าเนื้อหา (รู้จักมูลนิธิ หลักสูตร ขั้นตอน เครือข่าย) ----------
 // แต่ละหมวดคือรายการช่องที่แสดงตามลำดับ หัวข้อหมวดเป็น h2 หมวดที่ไม่มีเนื้อหานอกจากหัวข้อไม่แสดง (ไม่มีหัวข้อค้าง)
 const P = (v, cls = 'pl') => (v ? `<p class="${cls}">${html(v)}</p>` : '');
+const paragraphs = (v, cls = 'pl') => v.split(/\n\s*\n/).map((text) => P(text, cls)).join('');
 const hrs = (n) => String(Math.round(n * 10) / 10);
 const gallery = (site, list) => { const x = list.map((im) => siteImg(site, im, '', ' loading="lazy"')).join(''); return x ? `<div class="gallery">${x}</div>` : ''; };
 const figure = (site, im) => { const x = siteImg(site, im, '', ' loading="lazy"'); return x ? `<figure class="fig">${x}</figure>` : ''; };
@@ -198,10 +178,11 @@ const stepBody = (i) => `<h3>${html(i.title)}</h3>${P(i.text)}${P(i.note, 'note 
 // หัวข้อตัวหนา + คำอธิบาย (ทำไมต้องอบรม โครงสร้างหลักสูตร) เป็นตัวอักษรทั้งหมด Google และโปรแกรมอ่านหน้าจออ่านได้
 const facts = (items) => (items.length ? `<ul class="facts">${items.map((x) => `<li><h3>${html(x.title)}</h3>${P(x.text)}</li>`).join('')}</ul>` : '');
 const titled = (items) => (items.length ? `<ol class="items">${items.map((x) => `<li><h3>${html(x.title)}</h3>${P(x.text)}</li>`).join('')}</ol>` : '');
+const networkLogos = (site, items) => (items.length ? `<ul class="network-logos">${items.map((x) => `<li>${siteImg(site, x.logo, 'logo', ' loading="lazy"')}<h3>${html(x.name)}</h3></li>`).join('')}</ul>` : '');
 // แต่ละหมวด: [หัวข้อ h2, เนื้อหา] เนื้อหาว่าง = ไม่แสดงหมวด
 const SECTIONS = {
   about: {
-    intro: (x, site) => [x.name, P(x.nameEn, 'en') + P(x.motto, 'motto') + figure(site, x.image) + P(x.text)],
+    intro: (x, site) => [x.name, P(x.nameEn, 'en') + P(x.motto, 'motto') + figure(site, x.image) + paragraphs(x.text)],
     vision: (x) => [x.title, P(x.text)],
     mission: (x) => [x.title, titled(x.items)],
     goal: (x) => [x.title, P(x.text)],
@@ -224,8 +205,8 @@ const SECTIONS = {
   },
   network: {
     intro: (x) => [x.title, P(x.text)],
-    expertise: (x, site) => [x.title, P(x.tagline, 'lead pl') + P(x.text) + figure(site, x.image)
-      + (x.partners.length ? `<ul class="partners">${x.partners.map((m) => `<li>${siteImg(site, m.logo, 'logo', ' loading="lazy"')}<div><h3>${html(m.name)}</h3>${P(m.role, 'role')}${P(m.text)}</div></li>`).join('')}</ul>` : '')],
+    expertise: (x, site) => [x.title, P(x.tagline, 'lead pl') + networkLogos(site, x.logos) + P(x.text)
+      + (x.partners.length ? `<ul class="partners">${x.partners.map((m) => `<li>${siteImg(site, m.logo, 'logo', ' loading="lazy"')}<div><h3>${html(m.name)}</h3>${P(m.role, 'role')}${P(m.text)}</div></li>`).join('')}</ul>` : '') + figure(site, x.image)],
     together: (x) => [x.title, P(x.text)],
     posters: (x, site) => [x.title, gallery(site, x.images)],
   },
@@ -291,7 +272,7 @@ export function renderBrand(text, type, brand, appUrl, { path = '', site } = {})
     if (scope === 'html' && type === 'html' && key === 'pageCover') return pageCover(brand, site, path);
     if (scope === 'html' && type === 'html' && key === 'pageTitle') return coverImg(site, path) ? '' : pageH1(brand, site, path);
     if (scope === 'html' && type === 'html' && key === 'homeSchedule') return homeSchedule(pageOf(site, path), site);
-    if (scope === 'html' && type === 'html' && key === 'homeHow') return homeHow(pageOf(site, path), site);
+    if (scope === 'html' && type === 'html' && key === 'homeContact') return howContact(site);
     if (scope === 'html' && type === 'html' && key === 'homeSessions') return homeSessions(pageOf(site, path));
     if (scope === 'ld' && esc === json && key === 'faq') return faqHere(brand, site, path) ? ldFaq(brand, appUrl, path) : '';
     if (scope === 'html' || scope === 'ld') return m;

@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { pool, query } from '../config/db.js';
 import { ROOT } from '../config/env.js';
 import { PERMISSIONS, ROLES } from '../config/permissions.js';
-import { seedCatalog2570, seedHeroBanner, seedLegalDraft, seedLateImages, seedLegacySite, seedSite2570, seedSiteDocument } from '../services/siteSeedService.js';
+import { seedCatalog2570, seedCustomerWebsiteUpdate2026, seedHeroBanner, seedLegalDraft, seedLateImages, seedLegacySite, seedSite2570, seedSiteDocument } from '../services/siteSeedService.js';
 
 const DIR = path.join(ROOT, 'backend/database/migrations');
 
@@ -156,15 +156,16 @@ export function seedSiteContent() {
     await seedHeroBanner(conn);
     await seedLateImages(conn);
     const y = await seedSite2570(conn);
+    const h = await seedCustomerWebsiteUpdate2026(conn);
     await seedCatalog2570(conn);
     await seedLegalDraft(conn);
-    return { done: done || y.done, skippedPages: y.skipped };
+    return { done: done || y.done || h.done, skippedPages: [...new Set([...y.skipped, ...h.skipped])] };
   });
 }
 
 const PAGE_LABELS = { home: 'หน้าแรก', course: 'หลักสูตรอบรม', steps: 'ขั้นตอนการสมัคร', network: 'เครือข่ายการจัดอบรม', footer: 'ท้ายเว็บ' };
 /** ข้อความถึงผู้ดูแล: หน้าที่ไม่ได้รับเนื้อหา 2570 เพราะ Admin แก้เองแล้ว ต้องแก้เองในหน้า Admin */
-export const skippedMessage = (keys) => `เนื้อหาปี 2570: ข้ามหน้าที่ Admin แก้เองแล้ว (${keys.map((k) => PAGE_LABELS[k] ?? k).join(', ')}) ถ้าต้องการเนื้อหาใหม่ ให้แก้ที่ Admin > เนื้อหาเว็บ`;
+export const skippedMessage = (keys) => `เนื้อหาเว็บไซต์: ข้ามหน้าที่ Admin แก้เองแล้ว (${keys.map((k) => PAGE_LABELS[k] ?? k).join(', ')}) ถ้าต้องการเนื้อหาใหม่ ให้แก้ที่ Admin > เนื้อหาเว็บ`;
 
 export function seed() {
   return withLock(seedRoles);
@@ -186,7 +187,8 @@ async function seedRoles(conn) {
   await seedLateImages(conn);
   // ชื่อหน้าที่ข้ามเพราะ Admin แก้เอง ให้ db:migrate พิมพ์บอกผู้ดูแล
   const y = await seedSite2570(conn);
+  const h = await seedCustomerWebsiteUpdate2026(conn);
   await seedCatalog2570(conn);
   await seedLegalDraft(conn);
-  return { skippedPages: y.skipped };
+  return { skippedPages: [...new Set([...y.skipped, ...h.skipped])] };
 }

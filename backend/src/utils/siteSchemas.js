@@ -72,7 +72,11 @@ export const SITE_PAGES = {
     seo: t(160),
     sections: z.object({
       intro: section({ title: t(120), text: t(2000) }),
-      expertise: section({ title: t(120), tagline: t(300), text: t(2000), image: optImage, partners: list(z.object({ name: required(200), role: t(120), text: t(600), logo: optImage }).strict(), 10, 'หน่วยงาน') }),
+      expertise: section({
+        title: t(120), tagline: t(300), text: t(2000), image: optImage,
+        logos: list(z.object({ name: required(200), logo: image }).strict(), 10, 'โลโก้เครือข่าย'),
+        partners: list(z.object({ name: required(200), role: t(120), text: t(600), logo: optImage }).strict(), 10, 'หน่วยงาน'),
+      }),
       together: section({ title: t(120), text: t(2000) }),
       posters: section({ title: t(120), images: list(image, 4, 'โปสเตอร์') }),
     }).strict().prefault({}),

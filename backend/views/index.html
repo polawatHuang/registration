@@ -28,6 +28,7 @@
 <link rel="apple-touch-icon" href="{{brand.icon180}}">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"{{app.url}}/#org","name":"{{brand.name}}","url":"{{app.url}}/","logo":"{{app.url}}{{brand.icon512}}"},{"@type":"WebSite","@id":"{{app.url}}/#website","url":"{{app.url}}/","name":"{{brand.name}}","alternateName":"{{brand.fullName}}","inLanguage":"th-TH","publisher":{"@id":"{{app.url}}/#org"}},{"@type":"WebPage","@id":"{{app.url}}/#page","url":"{{app.url}}/","name":"{{page.title}} | {{brand.name}}","description":"{{page.description}}","inLanguage":"th-TH","isPartOf":{"@id":"{{app.url}}/#website"},"primaryImageOfPage":"{{app.url}}{{brand.shareUrl}}"},{"@type":"Course","@id":"{{app.url}}/#course","name":"{{brand.courseName}}","description":"{{brand.seoDescription}}","url":"{{app.url}}/","inLanguage":"th","provider":{"@id":"{{app.url}}/#org"}}{{ld.faq}}]}</script>
 <meta name="theme-color" content="{{brand.colorPrimary}}">
+
 <!-- preload -->
 <script async src="/api/v1/warm.js"></script>
 <link rel="preload" href="/assets/fonts/prompt-thai-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -57,7 +58,7 @@
   {{html.homeSchedule}}
   <div class="about" id="about">
     {{html.homeSessions}}
-    {{html.homeHow}}
+    {{html.homeContact}}
     {{html.faq}}
   </div>
 </main>

@@ -57,6 +57,34 @@ flowchart LR
   classDef todo fill:#fff,stroke:#49378a
 ```
 
+## customer-website-updates-2026 · เสร็จ 4/5
+
+**Can start now:** 05 อัปเดตเนื้อหาเว็บไซต์มูลนิธิครั้งเดียว
+
+| # | งาน | สถานะ | ต้องเสร็จก่อน | ไฟล์ |
+|---|---|---|---|---|
+| 01 | ปรับแบนเนอร์และหมวดขั้นตอนหน้าแรก | ✓ done | — | [01-home-banner-and-steps.md](customer-website-updates-2026/issues/01-home-banner-and-steps.md) |
+| 02 | ปรับข้อความแนะนำมูลนิธิ | ✓ done | — | [02-about-foundation-copy.md](customer-website-updates-2026/issues/02-about-foundation-copy.md) |
+| 03 | เปลี่ยนภาพแกลเลอรี MJUMOOC | ✓ done | — | [03-course-mjumooc-gallery.md](customer-website-updates-2026/issues/03-course-mjumooc-gallery.md) |
+| 04 | เพิ่มแถวโลโก้เครือข่ายและย้ายภาพความเชี่ยวชาญ | ✓ done | — | [04-network-logos-and-expertise.md](customer-website-updates-2026/issues/04-network-logos-and-expertise.md) |
+| 05 | อัปเดตเนื้อหาเว็บไซต์มูลนิธิครั้งเดียว | ◐ doing | 01, 02, 03, 04 | [05-seed-customer-website-update.md](customer-website-updates-2026/issues/05-seed-customer-website-update.md) |
+
+```mermaid
+flowchart LR
+  t01["01 ปรับแบนเนอร์และหมวดขั้นตอนหน้าแรก"]:::done
+  t02["02 ปรับข้อความแนะนำมูลนิธิ"]:::done
+  t03["03 เปลี่ยนภาพแกลเลอรี MJUMOOC"]:::done
+  t04["04 เพิ่มแถวโลโก้เครือข่ายและย้ายภาพความเชี่ยวชาญ"]:::done
+  t05["05 อัปเดตเนื้อหาเว็บไซต์มูลนิธิครั้งเดียว"]:::doing
+  t01 --> t05
+  t02 --> t05
+  t03 --> t05
+  t04 --> t05
+  classDef done fill:#d3f0dd,stroke:#168447
+  classDef doing fill:#fff1d6,stroke:#f5821f
+  classDef todo fill:#fff,stroke:#49378a
+```
+
 ## project-website · เสร็จ 8/8
 
 **Can start now:** เสร็จครบแล้ว

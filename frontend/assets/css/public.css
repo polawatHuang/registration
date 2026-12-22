@@ -291,6 +291,11 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 .steps li>b{flex:0 0 34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--purple);color:#fff}
 .partners{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}.partners li{display:flex;gap:14px;align-items:flex-start;padding:14px;border-radius:16px;background:var(--lilac)}
 .partners .logo{flex:0 0 72px;width:72px;height:auto;border-radius:10px;background:#fff}.partners .role{color:var(--purple);font-weight:600}
+.network-logos{list-style:none;margin:14px 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+.network-logos li{min-width:0;text-align:center}.network-logos .logo{display:block;width:100%;max-width:112px;height:112px;margin:0 auto 8px;object-fit:contain;border-radius:12px;background:#fff}
+.network-logos h3{margin:0;font-size:clamp(.78rem,2.4vw,.95rem);overflow-wrap:anywhere}
+@media(min-width:520px){.network-logos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:900px){.network-logos{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .table-wrap{overflow-x:auto;max-width:100%;border-radius:14px;border:1px solid var(--lilac-4,#ddd)}
 .topics{width:100%;border-collapse:collapse;min-width:300px}.topics td:nth-child(2),.topics th:nth-child(2){min-width:6em}.topics caption{text-align:left;padding:10px 12px;font-weight:600}
 .topics th,.topics td{padding:9px 12px;border-top:1px solid var(--lilac-4,#ddd);text-align:left;vertical-align:top}.topics .num{text-align:right;white-space:nowrap}

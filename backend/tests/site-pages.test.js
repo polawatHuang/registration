@@ -68,8 +68,10 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     assert.equal((await save(admin, 'about', (c) => { c.sections.cover = { visible: true, image: { file: cover, alt: 'ทุ่งนา <ข้าว>' } }; return c; })).status, 200);
     let page = (await get('/about.html')).text;
     // ภาพปกอยู่นอก <main class="sheet"> จึงกว้างเต็มจอ หัวข้อหน้าย้ายเข้าไปในภาพ ไม่ซ้ำใน main
-    assert.ok(page.includes(`<div class="page-cover"><img src="/site/${cover}" width="1200" height="800" alt="ทุ่งนา &#60;ข้าว&#62;" fetchpriority="high">`
-      + '<div class="page-cover-body"><h1 class="page-title">รู้จักมูลนิธิ</h1></div></div>\n<main class="sheet content-page page-about">'), page.slice(page.indexOf('<body'), page.indexOf('<body') + 3000));
+    const coverMarkup = `<div class="page-cover"><img src="/site/${cover}" width="1200" height="800" alt="ทุ่งนา &#60;ข้าว&#62;" fetchpriority="high">`
+      + '<div class="page-cover-body"><h1 class="page-title">รู้จักมูลนิธิ</h1></div></div>';
+    assert.ok(page.includes(coverMarkup), page.slice(page.indexOf('<body'), page.indexOf('<body') + 3000));
+    assert.match(page.slice(page.indexOf(coverMarkup) + coverMarkup.length), /^\s*<main class="sheet content-page page-about">/);
     assert.equal(page.match(/<h1/g).length, 1);
 
     await save(admin, 'about', (c) => { c.sections.cover.visible = false; return c; });
@@ -98,6 +100,64 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     await save(admin, 'network', (c) => { for (const x of Object.values(c.sections)) x.visible = false; return c; });
     assert.equal((await get('/network.html')).status, 404);
     assert.ok(!menu((await get('/')).text).includes('/network.html'));
+  });
+
+  test('เครือข่าย: แถวโลโก้เรียงลำดับก่อนรายละเอียดและภาพความเชี่ยวชาญอยู่ท้ายหมวด', async () => {
+    const admin = await s.adminClient('admin');
+    const logo = await upload(admin);
+    const names = [
+      'กรมวิชาการเกษตร',
+      'มหาวิทยาลัยแม่โจ้',
+      'มหาวิทยาลัยนเรศวร',
+      'มหาวิทยาลัยขอนแก่น',
+      'มหาวิทยาลัยอุบลราชธานี',
+      'มหาวิทยาลัยบูรพา',
+      'มหาวิทยาลัยสงขลานครินทร์',
+      'มหาวิทยาลัยเกษตรศาสตร์ วิทยาเขตกำแพงแสน',
+      'มหาวิทยาลัยเกษตรศาสตร์ วิทยาเขตเฉลิมพระเกียรติ จังหวัดสกลนคร',
+      'มหาวิทยาลัยเกษตรศาสตร์ บางเขน',
+    ];
+    const logos = names.map((name) => ({ name, logo: { file: logo, alt: `ตรา${name}` } }));
+    const saved = await save(admin, 'network', (c) => {
+      Object.assign(c.sections.expertise, {
+        visible: true,
+        text: 'รายละเอียดข้อความเดิม',
+        image: { file: logo, alt: 'ภาพความเชี่ยวชาญ' },
+        logos,
+        partners: [{ name: 'รายละเอียดหน่วยงานเดิม', role: '', text: 'ข้อความเดิม', logo: null }],
+      });
+      return c;
+    });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    const page = await get('/network.html');
+    const section = page.text.match(/<section class="block" id="expertise">([\s\S]*?)<\/section>/)?.[1] ?? '';
+    const row = section.match(/<ul class="network-logos">([\s\S]*?)<\/ul>/)?.[1] ?? '';
+    assert.equal([...row.matchAll(/<li>/g)].length, 10);
+    assert.deepEqual([...row.matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1]), names);
+    assert.ok(section.indexOf('class="network-logos"') < section.indexOf('รายละเอียดข้อความเดิม'));
+    assert.ok(section.indexOf('รายละเอียดข้อความเดิม') < section.indexOf('รายละเอียดหน่วยงานเดิม'));
+    assert.ok(section.indexOf('รายละเอียดหน่วยงานเดิม') < section.indexOf('alt="ภาพความเชี่ยวชาญ"'));
+
+    const missingAlt = await save(admin, 'network', (c) => {
+      c.sections.expertise.logos = [{ name: 'โลโก้ไม่มี alt', logo: { file: logo, alt: '' } }];
+      return c;
+    });
+    assert.equal(missingAlt.status, 400);
+    assert.ok(missingAlt.body.meta.errors.some((e) => e.field.endsWith('logos.0.logo.alt')));
+
+    const tooMany = await save(admin, 'network', (c) => {
+      c.sections.expertise.logos = [...logos, logos[0]];
+      return c;
+    });
+    assert.equal(tooMany.status, 400);
+    assert.ok(tooMany.body.meta.errors.some((e) => e.field.endsWith('logos')));
+
+    const missingImage = await save(admin, 'network', (c) => {
+      c.sections.expertise.logos = [{ name: 'โลโก้ไม่มีภาพ', logo: null }];
+      return c;
+    });
+    assert.equal(missingImage.status, 400);
+    assert.ok(missingImage.body.meta.errors.some((e) => e.field.endsWith('logos.0.logo')));
   });
 });
 
@@ -162,17 +222,8 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     assert.ok(!ld(empty).some((x) => x['@type'] === 'FAQPage'));
   });
 
-  test('ขั้นตอนมีหมายเหตุแถบเหลือง และหน้าแรกใช้ขั้นตอนชุดเดียวกับหน้าขั้นตอนการสมัคร', async () => {
+  test('หน้าแรกไม่แสดงหมวดขั้นตอน แต่หน้าขั้นตอนยังแสดงรายการและหมายเหตุ', async () => {
     const admin = await s.adminClient('admin');
-    const how = (html) => html.match(/<section aria-labelledby="howTitle">[\s\S]*?<\/section>/)[0];
-    const howTitles = (html) => [...how(html).matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1]);
-    const GENERIC = ['กรอกแบบฟอร์ม', 'แนบเอกสาร', 'ติดตามสถานะ', 'เข้าอบรมและรับใบประกาศ'];
-
-    // ซ่อนหมวดขั้นตอน: หน้าแรกใช้ 4 ขั้นทั่วไปเดิม
-    await save(admin, 'steps', (c) => { c.sections.steps.visible = false; return c; });
-    assert.deepEqual(howTitles((await get('/')).text), GENERIC);
-    assert.match((await get('/')).text, /<h2 id="howTitle">ขั้นตอนสมัครอบรมออนไลน์<\/h2><ol class="how">/);
-
     const items = [
       { title: 'กรอกแบบฟอร์ม', text: 'เลือกมหาวิทยาลัย', note: '' },
       { title: 'เข้าอบรม', text: 'เรียนออนไลน์', note: 'ต้องทำ Pre-test <50> ข้อ' },
@@ -184,28 +235,16 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     const page = (await get('/steps.html')).text;
     assert.match(page, /<h3>เข้าอบรม<\/h3><p class="pl">เรียนออนไลน์<\/p><p class="note pl">ต้องทำ Pre-test &#60;50&#62; ข้อ<\/p>/);
     assert.equal((page.match(/class="note pl"/g) ?? []).length, 1, 'ขั้นที่ไม่มีหมายเหตุไม่มีแถบเปล่า');
-
-    // หน้าแรก: ขั้นตอนชุดเดียวกัน หัวข้อตั้งต้นเดิม หัวรองแสดงเมื่อมีค่า
-    let home = (await get('/')).text;
-    assert.deepEqual(howTitles(home), items.map((x) => x.title));
-    assert.match(how(home), /<p class="note pl">ต้องทำ Pre-test &#60;50&#62; ข้อ<\/p>/);
-    assert.match(home, /<h2 id="howTitle">ขั้นตอนสมัครอบรมออนไลน์<\/h2><ol class="how">/);
-    const hr = await save(admin, 'home', (c) => { Object.assign(c.sections.how, { title: 'ขั้นตอนสมัคร <x>', subtitle: 'Online Training Registration Steps' }); return c; });
-    assert.equal(hr.status, 200, JSON.stringify(hr.body));
-    home = (await get('/')).text;
-    assert.match(home, /<h2 id="howTitle">ขั้นตอนสมัคร &#60;x&#62;<\/h2><p class="how-sub" lang="en">Online Training Registration Steps<\/p><ol class="how">/);
-    await save(admin, 'home', (c) => { c.sections.how.visible = false; return c; });
-    assert.doesNotMatch((await get('/')).text, /howTitle/, 'ซ่อนหมวดได้');
-    await save(admin, 'home', (c) => { c.sections.how.visible = true; return c; });
+    assert.doesNotMatch((await get('/')).text, /howTitle|how-wrap|how-pic/, 'หน้าแรกไม่มีหมวดขั้นตอนหรือพื้นที่ภาพ');
 
     // ความยาวสูงสุดตรงกับหน้า Admin
     const field = async (key, fn) => (await save(admin, key, (c) => { fn(c); return c; })).body.meta?.errors?.[0]?.field;
     assert.equal(await field('steps', (c) => { c.sections.steps.items = [{ title: 'ก', note: 'ข'.repeat(301) }]; }), 'content.sections.steps.items.0.note');
-    assert.equal(await field('home', (c) => { c.sections.how.subtitle = 'ข'.repeat(121); }), 'content.sections.how.subtitle');
 
-    // ไม่มีขั้นตอน: กลับเป็น 4 ขั้นทั่วไป
+    // ไม่มีรายการ: หน้าย่อยไม่แสดงรายการขั้นตอน และหน้าแรกยังไม่แสดงหมวด
     await save(admin, 'steps', (c) => { c.sections.steps.items = []; return c; });
-    assert.deepEqual(howTitles((await get('/')).text), GENERIC);
+    assert.doesNotMatch((await get('/steps.html')).text, /<ol class="steps">/);
+    assert.doesNotMatch((await get('/')).text, /howTitle|how-wrap|how-pic/);
   });
 
   test('หลักสูตร: จัดโดย ทำไมต้องอบรม จุดเด่นมีหัวข้อ การ์ดรูปแบบการอบรม โครงสร้าง และขั้นตอนเข้าเรียน', async () => {
@@ -287,33 +326,29 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     assert.equal((await save(admin, 'footer', (c) => { c.sections.footer.coordinator = 'ก'.repeat(121); return c; })).body.meta?.errors?.[0]?.field, 'content.sections.footer.coordinator');
   });
 
-  test('หน้าแรก: ขั้นตอนสมัครแสดงอินโฟกราฟิกภาพเดียวกับหน้าขั้นตอนการสมัคร กดแล้วเปิดภาพเต็ม', async () => {
+  test('อินโฟกราฟิกแสดงเฉพาะหน้าขั้นตอนการสมัคร ไม่แสดงหมวดในหน้าแรก', async () => {
     const admin = await s.adminClient('admin');
     const pic = await upload(admin);
-    const how = (html) => html.match(/<section aria-labelledby="howTitle">[\s\S]*?<\/section>/)[0];
     await save(admin, 'steps', (c) => { Object.assign(c.sections.steps, { visible: true, image: { file: pic, alt: 'อินโฟกราฟิก <6> ขั้น' }, items: [{ title: 'กรอกแบบฟอร์ม', text: 'ก' }] }); return c; });
-    assert.ok(how((await get('/')).text).includes(`<div class="how-wrap"><a class="how-pic" href="/site/${pic}" target="_blank" rel="noopener">`
-      + `<img src="/site/${pic}" width="1200" height="800" alt="อินโฟกราฟิก &#60;6&#62; ขั้น" loading="lazy"></a><ol class="how">`), how((await get('/')).text).slice(0, 800));
-    assert.match(how((await get('/')).text), /<\/ol><\/div><\/section>$/);
-    // ไม่มีภาพ หรือซ่อนหมวดขั้นตอน (ใช้ 4 ขั้นทั่วไป): ไม่มีภาพ รายการเรียงแบบเดิม
-    await save(admin, 'steps', (c) => { c.sections.steps.image = null; return c; });
-    assert.doesNotMatch(how((await get('/')).text), /how-wrap|how-pic/);
+    assert.match((await get('/steps.html')).text, new RegExp(`<img src="/site/${pic}" width="1200" height="800" alt="อินโฟกราฟิก &#60;6&#62; ขั้น" loading="lazy">`));
+    assert.doesNotMatch((await get('/')).text, /howTitle|how-wrap|how-pic/);
+    // ซ่อนหมวดในหน้าย่อยแล้วภาพไม่แสดง แต่หน้าแรกยังไม่มีหมวดขั้นตอน
     await save(admin, 'steps', (c) => { Object.assign(c.sections.steps, { visible: false, image: { file: pic, alt: 'อินโฟกราฟิก' } }); return c; });
-    assert.doesNotMatch(how((await get('/')).text), /how-wrap|how-pic/);
+    assert.doesNotMatch((await get('/steps.html')).text, new RegExp(`/site/${pic}`));
+    assert.doesNotMatch((await get('/')).text, /howTitle|how-wrap|how-pic/);
   });
 
-  test('หน้าแรก: การ์ดช่องทางติดต่อสอบถามแยกต่อจากการ์ดขั้นตอนสมัคร (อีเมล ผู้ประสานงาน โทรศัพท์)', async () => {
+  test('หน้าแรก: ช่องทางติดต่อสอบถามยังแสดงแยกจากหมวดขั้นตอนที่ถูกนำออก', async () => {
     const admin = await s.adminClient('admin');
-    const after = (html) => html.slice(html.indexOf('<section aria-labelledby="howTitle">')).replace(/^[\s\S]*?<\/section>/, '');
+    const contact = (html) => html.match(/<section class="how-contact" id="howContact"[\s\S]*?<\/section>/)?.[0];
     await save(admin, 'footer', (c) => { Object.assign(c.sections.footer, { visible: true, coordinator: 'คุณ ข <ค>' }); return c; });
     const home = (await get('/')).text;
-    // การ์ดขั้นตอนไม่มีช่องทางติดต่ออยู่ข้างใน
-    assert.doesNotMatch(home.match(/<section aria-labelledby="howTitle">[\s\S]*?<\/section>/)[0], /howContact/);
-    assert.ok(after(home).startsWith('<section class="how-contact" id="howContact" aria-labelledby="contactTitle"><h2 id="contactTitle">ช่องทางติดต่อสอบถาม</h2><ul>'
+    assert.doesNotMatch(home, /howTitle/, 'ไม่มีหมวดขั้นตอน');
+    assert.equal(contact(home), '<section class="how-contact" id="howContact" aria-labelledby="contactTitle"><h2 id="contactTitle">ช่องทางติดต่อสอบถาม</h2><ul>'
       + '<li data-contact="email" hidden></li><li><i class="bi bi-person-fill" aria-hidden="true"></i> ติดต่อ: คุณ ข &#60;ค&#62;</li>'
-      + '<li data-contact="phone" hidden></li></ul></section>'), after(home).slice(0, 600));
+      + '<li data-contact="phone" hidden></li></ul></section>');
     // ไม่มีผู้ประสานงาน: การ์ดซ่อนไว้ก่อน shell.js เปิดเมื่อมีอีเมลหรือโทรศัพท์
     await save(admin, 'footer', (c) => { c.sections.footer.coordinator = ''; return c; });
-    assert.ok(after((await get('/')).text).startsWith('<section class="how-contact" id="howContact" aria-labelledby="contactTitle" hidden><h2 id="contactTitle">ช่องทางติดต่อสอบถาม</h2><ul><li data-contact="email" hidden></li><li data-contact="phone" hidden></li></ul></section>'));
+    assert.match(contact((await get('/')).text), /id="howContact" aria-labelledby="contactTitle" hidden/);
   });
 });

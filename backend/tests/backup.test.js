@@ -75,7 +75,8 @@ describe('สำรองและกู้คืน', () => {
     const [name] = (await fs.readdir(dir())).filter((n) => n.endsWith('.lstb'));
     const raw = await fs.readFile(path.join(dir(), name));
     for (const bad of [r.fields.email, r.fields.mobile, 'CREATE TABLE']) assert.ok(!raw.includes(bad), bad);
-    assert.equal((await fs.stat(path.join(dir(), name))).mode & 0o777, 0o600);
+    // Windows ไม่สะท้อน permission แบบ POSIX ผ่าน fs.stat
+    if (process.platform !== 'win32') assert.equal((await fs.stat(path.join(dir(), name))).mode & 0o777, 0o600);
     await s.query("DELETE FROM system_settings WHERE setting_key = 'backup_last_json'"); // ผลสำรองบันทึกหลัง snapshot จึงไม่อยู่ในไฟล์
     await s.query('CREATE DATABASE lst_restore');
     const target = { DB_NAME: 'lst_restore' };
