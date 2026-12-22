@@ -159,6 +159,27 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     assert.equal(missingImage.status, 400);
     assert.ok(missingImage.body.meta.errors.some((e) => e.field.endsWith('logos.0.logo')));
   });
+
+  test('เครือข่าย: ภาพปกเต็มจอและ title อยู่บนพื้นที่มืดด้านขวา', async () => {
+    const admin = await s.adminClient('admin');
+    const banner = await upload(admin);
+    const saved = await save(admin, 'network', (c) => {
+      Object.assign(c.sections.intro, { visible: true, title: 'เครือข่ายจัดการอบรม', text: 'ข้อความแนะนำเดิมยังอยู่', image: { file: banner, alt: 'โลกสีเขียวบนผืนมอส' } });
+      return c;
+    });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+
+    const page = (await get('/network.html')).text;
+    const cover = page.match(/<div class="page-cover page-cover-network">[\s\S]*?<\/div><\/div>/)?.[0] ?? '';
+    assert.ok(cover);
+    assert.match(cover, new RegExp(`<img src="/site/${banner}" width="1200" height="800" alt="โลกสีเขียวบนผืนมอส" fetchpriority="high">`));
+    assert.match(cover, /<h1 class="page-title">เครือข่ายจัดการอบรม<\/h1>/);
+    assert.ok(page.indexOf(cover) < page.indexOf('<main class="sheet content-page">'));
+    assert.equal(page.match(/<h1/g).length, 1);
+    assert.match(page, /<section class="block" id="intro"><p class="pl">ข้อความแนะนำเดิมยังอยู่<\/p><\/section>/);
+    assert.equal((await get('/assets/css/public.css')).status, 200);
+    assert.match((await get('/assets/css/public.css')).text, /\.page-cover-network/);
+  });
 });
 
 describe('หน้าเนื้อหา: หลักสูตร และขั้นตอนการสมัคร', () => {
@@ -298,6 +319,49 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     await save(admin, 'home', (c) => { c.sections.schedule.visible = false; return c; });
     assert.equal(sched((await get('/')).text), undefined, 'ซ่อนได้');
     assert.equal((await save(admin, 'home', (c) => { c.sections.schedule.title = 'ก'.repeat(121); return c; })).body.meta?.errors?.[0]?.field, 'content.sections.schedule.title');
+  });
+
+  test('หน้าแรก: เพิ่มข้อความและแถวโลโก้หลังหัวข้อย่อย พร้อมโปสเตอร์สีฟ้าก่อนสีส้ม', async () => {
+    const admin = await s.adminClient('admin');
+    const [logo, blue, orange] = await Promise.all([upload(admin), upload(admin), upload(admin)]);
+    const copy = 'พัฒนาความรู้ร่วมกัน\n\nเพิ่มโอกาสเข้าถึงการเรียนรู้';
+    const saved = await save(admin, 'home', (c) => {
+      Object.assign(c.sections.path, {
+        visible: true,
+        title: 'เส้นทางสู่ร้านค้าคุณภาพ',
+        subtitle: 'แนวทางพัฒนาสู่ร้านค้าการเกษตรคุณภาพ',
+        foundationText: copy,
+        logos: [{ file: logo, alt: 'โลโก้เครือข่าย' }],
+        cards: [{ title: 'ข้อมูลการอบรมเดิม', text: 'คงไว้หลังข้อมูลใหม่', image: null }],
+      });
+      Object.assign(c.sections.schedule, {
+        visible: true,
+        title: 'กำหนดการอบรม 2570',
+        image: null,
+        images: [{ file: blue, alt: 'โปสเตอร์สีฟ้า 850 บาท' }, { file: orange, alt: 'โปสเตอร์สีส้ม 1,000 บาท' }],
+      });
+      return c;
+    });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    const home = (await get('/')).text;
+    const path = home.match(/<section class="path">([\s\S]*?)<\/section>/)?.[1] ?? '';
+    assert.ok(path.indexOf('แนวทางพัฒนาสู่ร้านค้าการเกษตรคุณภาพ') < path.indexOf('พัฒนาความรู้ร่วมกัน'));
+    assert.ok(path.indexOf('พัฒนาความรู้ร่วมกัน') < path.indexOf('class="home-partner-logos"'));
+    const logoPosition = home.indexOf('class="home-partner-logos"');
+    const schedulePosition = home.indexOf('class="schedule"');
+    assert.ok(logoPosition >= 0 && schedulePosition > logoPosition, `logo at ${logoPosition}, schedule at ${schedulePosition}`);
+    assert.match(path, /<img src="\/site\/[0-9a-f]{8}\.webp" width="1200" height="800" alt="โลโก้เครือข่าย" loading="lazy">/);
+    const posters = home.match(/<section class="schedule"[\s\S]*?<\/section>/)?.[0] ?? '';
+    assert.ok(posters.indexOf(`href="/site/${blue}"`) < posters.indexOf(`href="/site/${orange}"`));
+    assert.ok(posters.includes('โปสเตอร์สีฟ้า 850 บาท'));
+    assert.ok(posters.includes('โปสเตอร์สีส้ม 1,000 บาท'));
+    assert.ok(home.indexOf('class="schedule"') < home.indexOf('class="cards"'), 'กำหนดการอยู่ถัดจากแถวโลโก้และก่อนการ์ดเดิม');
+
+    const tooMany = await save(admin, 'home', (c) => {
+      c.sections.schedule.images = Array.from({ length: 3 }, () => ({ file: blue, alt: 'โปสเตอร์' }));
+      return c;
+    });
+    assert.ok(tooMany.body.meta.errors.some((e) => e.field.endsWith('schedule.images')));
   });
 
   test('ผู้ประสานงานท้ายเว็บ และกล่องสอบถามข้อมูลท้ายหน้าหลักสูตร', async () => {

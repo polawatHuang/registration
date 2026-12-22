@@ -85,6 +85,22 @@ flowchart LR
   classDef todo fill:#fff,stroke:#49378a
 ```
 
+## home-slider-refresh-2026 · เสร็จ 0/1
+
+**Can start now:** 01 เปลี่ยนภาพสไลด์หน้าแรกเป็นชุดใหม่
+
+| # | งาน | สถานะ | ต้องเสร็จก่อน | ไฟล์ |
+|---|---|---|---|---|
+| 01 | เปลี่ยนภาพสไลด์หน้าแรกเป็นชุดใหม่ | ◐ doing | — | [01-replace-home-slider-images.md](home-slider-refresh-2026/issues/01-replace-home-slider-images.md) |
+
+```mermaid
+flowchart LR
+  t01["01 เปลี่ยนภาพสไลด์หน้าแรกเป็นชุดใหม่"]:::doing
+  classDef done fill:#d3f0dd,stroke:#168447
+  classDef doing fill:#fff1d6,stroke:#f5821f
+  classDef todo fill:#fff,stroke:#49378a
+```
+
 ## project-website · เสร็จ 8/8
 
 **Can start now:** เสร็จครบแล้ว

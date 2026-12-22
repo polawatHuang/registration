@@ -131,17 +131,34 @@ const homeHero = (brand, home, site) => {
 };
 const homePath = (home, site) => {
   const p = home?.sections.path;
-  if (!p?.visible || !(p.title || p.cards.length)) return '';
+  if (!p?.visible || !(p.title || p.cards.length || p.foundationText || p.logos.length)) return '';
   const head = `${p.title ? `<h2>${html(p.title)}</h2>` : ''}${p.intro ? `<p class="pl">${html(p.intro)}</p>` : ''}${p.subtitle ? `<h3>${html(p.subtitle)}</h3>` : ''}`;
+  const copy = p.foundationText
+    ? `<div class="home-foundation-copy">${p.foundationText.split(/\n\s*\n/).map((text, i) => P(text, i ? 'pl' : 'home-foundation-lead pl')).join('')}</div>`
+    : '';
+  const logos = p.logos.filter((im) => site?.assets?.[im.file]);
+  const logoRow = logos.length
+    ? `<ul class="home-partner-logos" aria-label="หน่วยงานเครือข่าย">${logos.map((im) => `<li>${siteImg(site, im, '', ' loading="lazy"')}</li>`).join('')}</ul>`
+    : '';
+  const foundation = copy || logoRow ? `<div class="home-foundation">${copy}${logoRow}</div>` : '';
+  const hasFoundationContent = Boolean(p.foundationText || p.logos.length);
+  const schedule = hasFoundationContent ? homeSchedule(home, site, true) : '';
   const cards = p.cards.length ? `<ol class="cards">${p.cards.map((c) => `<li>${siteImg(site, c.image, '', ' loading="lazy"')}<div><h4>${html(c.title)}</h4>${c.text ? `<p class="pl">${html(c.text)}</p>` : ''}</div></li>`).join('')}</ol>` : '';
-  return `<section class="path">${head}${cards}</section>`;
+  return `<section class="path">${head}${foundation}${schedule}${cards}</section>`;
 };
 // โปสเตอร์ตัวอักษรเล็ก กดแล้วเปิดภาพเต็มในแท็บใหม่ให้ซูมอ่านบนมือถือได้ ไม่มีภาพไม่แสดงหมวด (ไม่มีหัวข้อค้าง)
-const homeSchedule = (home, site) => {
+const homeSchedule = (home, site, insidePath = false) => {
   const x = home?.sections.schedule;
-  const pic = x?.visible ? siteImg(site, x.image, '', ' loading="lazy"') : '';
-  if (!pic) return '';
-  return `<section class="schedule" aria-labelledby="scheduleTitle"><h2 id="scheduleTitle">${html(x.title || 'กำหนดการอบรม')}</h2><a class="poster" href="/site/${html(x.image.file)}" target="_blank" rel="noopener">${pic}</a></section>`;
+  const path = home?.sections.path;
+  if (!insidePath && path?.visible && (path.foundationText || path.logos.length)) return '';
+  const images = x?.visible ? (x.images.length ? x.images : x.image ? [x.image] : []) : [];
+  const posters = images.map((im) => {
+    const pic = siteImg(site, im, '', ' loading="lazy"');
+    return pic ? `<a class="poster" href="/site/${html(im.file)}" target="_blank" rel="noopener">${pic}</a>` : '';
+  }).filter(Boolean);
+  if (!posters.length) return '';
+  const content = posters.length > 1 ? `<div class="poster-grid">${posters.join('')}</div>` : posters[0];
+  return `<section class="schedule" aria-labelledby="scheduleTitle"><h2 id="scheduleTitle">${html(x.title || 'กำหนดการอบรม')}</h2>${content}</section>`;
 };
 // ข้อความ "ยังไม่เปิดรับสมัคร" อยู่ใน HTML ตั้งแต่แรก home.js ซ่อนเมื่อมีรุ่นจริง
 const homeSessions = (home) => {
@@ -204,7 +221,7 @@ const SECTIONS = {
     faq: (x, _site, brand) => [x.title || 'คำถามที่พบบ่อย', faqItems(brand)],
   },
   network: {
-    intro: (x) => [x.title, P(x.text)],
+    intro: (x, site) => [x.image && site?.assets?.[x.image.file] ? '' : x.title, P(x.text)],
     expertise: (x, site) => [x.title, P(x.tagline, 'lead pl') + networkLogos(site, x.logos) + P(x.text)
       + (x.partners.length ? `<ul class="partners">${x.partners.map((m) => `<li>${siteImg(site, m.logo, 'logo', ' loading="lazy"')}<div><h3>${html(m.name)}</h3>${P(m.role, 'role')}${P(m.text)}</div></li>`).join('')}</ul>` : '') + figure(site, x.image)],
     together: (x) => [x.title, P(x.text)],
@@ -230,13 +247,18 @@ const faqHere = (brand, site, path) => (path === '/steps.html' ? faqOnSteps(bran
 
 // ภาพปกอยู่นอก main.sheet จึงกว้างเต็มจอ หัวข้อหน้าย้ายไปวางบนภาพให้เห็นชัด ไม่มีภาพหรือซ่อน = หัวข้ออยู่ใน main ตามเดิม (h1 มีที่เดียวเสมอ)
 const coverImg = (site, path) => {
-  const c = pageOf(site, path)?.sections.cover;
+  const c = path === '/network.html'
+    ? pageOf(site, path)?.sections.intro
+    : pageOf(site, path)?.sections.cover;
   return c?.visible && c.image ? siteImg(site, c.image, '', ' fetchpriority="high"') : '';
 };
-const pageH1 = (brand, site, path) => `<h1 class="page-title">${html(pageValue(brand, site, path, 'title'))}</h1>`;
+const pageH1 = (brand, site, path) => {
+  const networkTitle = path === '/network.html' && coverImg(site, path) ? pageOf(site, path)?.sections.intro.title : '';
+  return `<h1 class="page-title">${html(networkTitle || pageValue(brand, site, path, 'title'))}</h1>`;
+};
 const pageCover = (brand, site, path) => {
   const img = coverImg(site, path);
-  return img ? `<div class="page-cover">${img}<div class="page-cover-body">${pageH1(brand, site, path)}</div></div>` : '';
+  return img ? `<div class="page-cover${path === '/network.html' ? ' page-cover-network' : ''}">${img}<div class="page-cover-body">${pageH1(brand, site, path)}</div></div>` : '';
 };
 
 /** ชื่อหน้าและคำอธิบายสำหรับ Google ของหน้าเนื้อหา ว่างใช้ค่าจากแบรนด์ */

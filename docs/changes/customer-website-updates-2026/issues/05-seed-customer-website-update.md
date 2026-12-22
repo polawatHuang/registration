@@ -18,11 +18,19 @@ depends: [01, 02, 03, 04]
 - [x] เพิ่มการทดสอบจาก fixture ที่มี `site_seeded`: ตรวจผลทั้ง 4 หน้า, rerun, หน้าที่ Admin แก้, ภาพ asset และกรณี rollback
 - [x] ชุดติดตั้งใหม่ยังผ่านการทดสอบ white-label และไม่มีภาพ/ข้อความเฉพาะมูลนิธิในหน้าเว็บ
 - [x] อัปเดตเอกสาร deploy ที่เกี่ยวข้องใน `docs/database.md` และ `docs/handover.md` เฉพาะเมื่อจำเป็น เพื่อระบุธงและผลการข้ามหน้า
-- [ ] (manual) หลัง deploy ตรวจหน้าแรก รู้จักมูลนิธิ หลักสูตรอบรม และเครือข่ายการจัดอบรมบนเครื่องมูลนิธิ
+- [x] ข้อความ/โลโก้หน้าแรกและโปสเตอร์สีฟ้า→สีส้มในหน้าแรกกับหน้าเครือข่ายอัปเดตด้วยธงแยก `site_home_network_refresh_2026_seeded`; ภาพโปสเตอร์ใช้ต้นฉบับเดิม
+- [x] ภาพแนบโลกสีเขียวเป็นภาพปกเต็มความกว้างหน้าเครือข่าย; title อยู่บนภาพและ intro text เดิมยังแสดงด้านล่าง
+- [x] อัปเดต `home` และ `network` แยกกัน: ข้ามหน้าที่ Admin แก้แล้ว, แจ้งชื่อหน้า, และไม่เพิ่ม asset ของหน้าที่ข้าม
+- [x] เพิ่ม regression tests สำหรับลำดับและ bytes ของภาพ, renderer responsive markup, Admin schema, skip รายหน้า และ rollback
+- [ ] (manual) หลัง deploy ตรวจหน้าแรก, รู้จักมูลนิธิ, หลักสูตรอบรม และแบนเนอร์/โปสเตอร์หน้าเครือข่ายบนมือถือกับจอกว้าง
 
 ## ไฟล์ที่น่าจะแตะ
 - `backend/src/services/siteSeedService.js`
 - `backend/src/utils/migrator.js`
+- `backend/src/utils/brandRender.js` และ `backend/src/utils/siteSchemas.js`
+- `backend/views/network.html`
+- `frontend/assets/css/public.css` และ `frontend/assets/js/admin-site.js`
+- manifest และภาพต้นฉบับใน `backend/database/seeds/project-website/`
 - `backend/scripts/site-seed.js`
 - `backend/tests/site-seed.test.js`
 - `docs/database.md`
@@ -35,3 +43,4 @@ depends: [01, 02, 03, 04]
 - ใช้ธงอัปเดตครั้งเดียวแบบเดียวกับเนื้อหาเว็บไซต์ก่อนหน้า; `site_seeded` เป็นเงื่อนไขไม่ให้ชุดติดตั้งใหม่ได้รับข้อมูลของมูลนิธิ
 - `updated_by` ไม่ว่างหมายถึง Admin เคยแก้หน้านั้น ให้ข้ามทั้งหน้าและรายงานชื่อหน้า
 - ไม่เปลี่ยน migration SQL หรือตารางฐานข้อมูล; เนื้อหายังคงอยู่ใน JSON ของ `site_pages` และภาพใน `site_assets`
+- ส่วนที่ยืนยันเพิ่มเติมใช้ธงแยกจากชุดอัปเดตเว็บไซต์เดิม เพื่อรองรับการอัปเดตเฉพาะ `home` หรือ `network` โดยไม่ทับหน้าอีกหน้าที่ Admin แก้แล้ว

@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { pool, query } from '../config/db.js';
 import { ROOT } from '../config/env.js';
 import { PERMISSIONS, ROLES } from '../config/permissions.js';
-import { seedCatalog2570, seedCustomerWebsiteUpdate2026, seedHeroBanner, seedLegalDraft, seedLateImages, seedLegacySite, seedSite2570, seedSiteDocument } from '../services/siteSeedService.js';
+import { seedCatalog2570, seedCustomerWebsiteUpdate2026, seedHeroBanner, seedHomeNetworkRefresh2026, seedHomeSliderRefresh2026, seedLegalDraft, seedLateImages, seedLegacySite, seedSite2570, seedSiteDocument } from '../services/siteSeedService.js';
 
 const DIR = path.join(ROOT, 'backend/database/migrations');
 
@@ -153,13 +153,15 @@ export function seedSiteContent() {
   return withLock(async (conn) => {
     const done = await seedLegacySite(conn, { force: true });
     await seedSiteDocument(conn);
-    await seedHeroBanner(conn);
     await seedLateImages(conn);
     const y = await seedSite2570(conn);
     const h = await seedCustomerWebsiteUpdate2026(conn);
+    const slider = await seedHomeSliderRefresh2026(conn);
+    await seedHeroBanner(conn);
+    const homeNetwork = await seedHomeNetworkRefresh2026(conn);
     await seedCatalog2570(conn);
     await seedLegalDraft(conn);
-    return { done: done || y.done || h.done, skippedPages: [...new Set([...y.skipped, ...h.skipped])] };
+    return { done: done || y.done || h.done || slider.done || homeNetwork.done, skippedPages: [...new Set([...y.skipped, ...h.skipped, ...slider.skipped, ...homeNetwork.skipped])] };
   });
 }
 
@@ -183,12 +185,14 @@ async function seedRoles(conn) {
   }
   await seedLegacySite(conn);
   await seedSiteDocument(conn);
-  await seedHeroBanner(conn);
   await seedLateImages(conn);
   // ชื่อหน้าที่ข้ามเพราะ Admin แก้เอง ให้ db:migrate พิมพ์บอกผู้ดูแล
   const y = await seedSite2570(conn);
   const h = await seedCustomerWebsiteUpdate2026(conn);
+  const slider = await seedHomeSliderRefresh2026(conn);
+  await seedHeroBanner(conn);
+  const homeNetwork = await seedHomeNetworkRefresh2026(conn);
   await seedCatalog2570(conn);
   await seedLegalDraft(conn);
-  return { skippedPages: [...new Set([...y.skipped, ...h.skipped])] };
+  return { skippedPages: [...new Set([...y.skipped, ...h.skipped, ...slider.skipped, ...homeNetwork.skipped])] };
 }

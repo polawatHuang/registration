@@ -116,8 +116,8 @@ const BANNER = '06-hero-online-plus.webp';
  * ไม่ใส่ถ้า Admin มีภาพแบนเนอร์ครบ 6 ภาพแล้ว หรือมีภาพนี้อยู่แล้ว และเมื่อ Admin เอาออกแล้วไม่ใส่ซ้ำ
  */
 export async function seedHeroBanner(conn) {
-  const s = await settingsOf(['site_seeded', 'site_banner_seeded'], conn);
-  if (!s.site_seeded || s.site_banner_seeded) return false;
+  const s = await settingsOf(['site_seeded', 'site_banner_seeded', HOME_SLIDER_REFRESH_2026], conn);
+  if (!s.site_seeded || s.site_banner_seeded || s[HOME_SLIDER_REFRESH_2026]) return false;
   const content = JSON.parse(await fs.readFile(path.join(DIR, 'content.json'), 'utf8'));
   const alt = content.home.sections.hero.images.find((im) => im.file === BANNER)?.alt;
   const data = await fs.readFile(path.join(DIR, BANNER));
@@ -388,6 +388,222 @@ export async function seedCustomerWebsiteUpdate2026(conn) {
       let content;
       try { content = JSON.parse(row.content_json); } catch (err) {
         throw new Error(`อ่านเนื้อหาหน้า ${row.page_key} ไม่ได้ จึงยกเลิกการอัปเดต`, { cause: err });
+      }
+      refsOf(content).forEach((file) => inUse.add(file));
+    }
+    const meta = await query('SELECT sha256, mime FROM site_assets', {}, conn);
+    await repo.deleteAssets(meta.filter((asset) => dropped.has(fileOfAsset(asset)) && !inUse.has(fileOfAsset(asset))).map((asset) => asset.sha256), conn);
+
+    await conn.commit();
+    return { done: true, skipped };
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}
+
+const HOME_SLIDER_REFRESH_2026 = 'site_home_slider_refresh_2026_seeded';
+
+/**
+ * เปลี่ยนภาพสไลด์หน้าแรกเป็นชุดปี 2569 ครั้งเดียว โดยไม่ทับหน้าที่ Admin บันทึกแล้ว
+ */
+export async function seedHomeSliderRefresh2026(conn) {
+  const s = await settingsOf(['site_seeded', HOME_SLIDER_REFRESH_2026], conn);
+  if (!s.site_seeded || s[HOME_SLIDER_REFRESH_2026]) return { done: false, skipped: [] };
+
+  const manifest = JSON.parse(await fs.readFile(path.join(DIR, 'home-slider-2026.json'), 'utf8'));
+  if (!Array.isArray(manifest.images) || manifest.images.length !== 5) {
+    throw new Error('รายการภาพสไลด์ตั้งต้นต้องมี 5 ภาพ');
+  }
+  const images = await Promise.all(manifest.images.map(async ({ file, alt }) => {
+    if (typeof file !== 'string' || !file || typeof alt !== 'string' || !alt.trim()) {
+      throw new Error('รายการภาพสไลด์ตั้งต้นมีชื่อไฟล์หรือคำอธิบายไม่ถูกต้อง');
+    }
+    const data = await fs.readFile(path.join(DIR, file));
+    const info = imageInfo(data);
+    if (!info || info.mime !== 'image/jpeg') throw new Error(`ภาพสไลด์ตั้งต้นอ่านไม่ได้: ${file}`);
+    const sha256 = crypto.createHash('sha256').update(data).digest('hex');
+    return { data, info, sha256, file: `${sha256.slice(0, 8)}.${info.ext}`, alt };
+  }));
+  const uniqueFiles = new Set(images.map((image) => image.file));
+  if (uniqueFiles.size !== images.length) throw new Error('ภาพสไลด์ตั้งต้นมีไฟล์ซ้ำกัน');
+
+  await conn.beginTransaction();
+  try {
+    const claim = await query('INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES (:flag, \'1\')', { flag: HOME_SLIDER_REFRESH_2026 }, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return { done: false, skipped: [] }; }
+
+    const [row] = await query("SELECT content_json, revision, updated_by FROM site_pages WHERE page_key = 'home' FOR UPDATE", {}, conn);
+    if (!row) throw new Error('ไม่พบหน้า home สำหรับอัปเดตภาพสไลด์');
+    if (row.updated_by != null) {
+      await conn.commit();
+      return { done: true, skipped: ['home'] };
+    }
+
+    let stored;
+    try { stored = JSON.parse(row.content_json); } catch (err) {
+      throw new Error('อ่านเนื้อหาหน้า home ไม่ได้ จึงยกเลิกการอัปเดตภาพสไลด์', { cause: err });
+    }
+    const parsed = SITE_PAGES.home.safeParse(stored);
+    if (!parsed.success) throw new Error('โครงสร้างเนื้อหาหน้า home ไม่ถูกต้อง จึงยกเลิกการอัปเดตภาพสไลด์');
+
+    const dropped = new Set(parsed.data.sections.hero.images.map((image) => image.file));
+    for (const image of images) {
+      await repo.insertAsset({
+        sha256: image.sha256,
+        mime: image.info.mime,
+        width: image.info.width,
+        height: image.info.height,
+        data: image.data,
+      }, conn);
+    }
+    const next = SITE_PAGES.home.parse({
+      ...parsed.data,
+      sections: {
+        ...parsed.data.sections,
+        hero: { ...parsed.data.sections.hero, images: images.map(({ file, alt }) => ({ file, alt })) },
+      },
+    });
+    await repo.updatePage({ key: 'home', json: JSON.stringify(next), revision: row.revision, adminId: null }, conn);
+
+    const pageRows = await query('SELECT content_json FROM site_pages', {}, conn);
+    const inUse = new Set();
+    for (const page of pageRows) {
+      let content;
+      try { content = JSON.parse(page.content_json); } catch (err) {
+        throw new Error('อ่านเนื้อหาเว็บไซต์ไม่ได้ จึงยกเลิกการลบภาพที่ไม่ใช้งาน', { cause: err });
+      }
+      refsOf(content).forEach((file) => inUse.add(file));
+    }
+    const meta = await query('SELECT sha256, mime FROM site_assets', {}, conn);
+    await repo.deleteAssets(meta.filter((asset) => dropped.has(fileOfAsset(asset)) && !inUse.has(fileOfAsset(asset))).map((asset) => asset.sha256), conn);
+
+    await conn.commit();
+    return { done: true, skipped: [] };
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}
+
+const HOME_NETWORK_REFRESH_2026 = 'site_home_network_refresh_2026_seeded';
+
+/**
+ * เพิ่มข้อความ/โลโก้/โปสเตอร์หน้าแรกและภาพปก/โปสเตอร์หน้าเครือข่ายให้ระบบมูลนิธิครั้งเดียว
+ */
+export async function seedHomeNetworkRefresh2026(conn) {
+  const s = await settingsOf(['site_seeded', HOME_NETWORK_REFRESH_2026], conn);
+  if (!s.site_seeded || s[HOME_NETWORK_REFRESH_2026]) return { done: false, skipped: [] };
+
+  const manifest = JSON.parse(await fs.readFile(path.join(DIR, 'home-network-2026.json'), 'utf8'));
+  if (!manifest.home || typeof manifest.home.foundationText !== 'string' || manifest.home.logos?.length !== 11
+    || !manifest.network?.banner || typeof manifest.network.title !== 'string' || manifest.posters?.length !== 2) {
+    throw new Error('ข้อมูลตั้งต้นหน้าแรกและเครือข่ายไม่ครบ');
+  }
+  const specs = [...manifest.home.logos, manifest.network.banner, ...manifest.posters];
+  const names = specs.map((image) => image.file);
+  if (names.some((name) => typeof name !== 'string' || !name) || new Set(names).size !== names.length
+    || specs.some((image) => typeof image.alt !== 'string' || !image.alt.trim())) {
+    throw new Error('รายการภาพตั้งต้นหน้าแรกและเครือข่ายไม่ถูกต้อง');
+  }
+  const assets = await Promise.all(specs.map(async (spec) => {
+    const data = await fs.readFile(path.join(DIR, spec.file));
+    const info = imageInfo(data);
+    if (!info) throw new Error(`ภาพตั้งต้นอ่านไม่ได้: ${spec.file}`);
+    const sha256 = crypto.createHash('sha256').update(data).digest('hex');
+    return { name: spec.file, alt: spec.alt, data, info, sha256, file: `${sha256.slice(0, 8)}.${info.ext}` };
+  }));
+  const byName = new Map(assets.map((asset) => [asset.name, { file: asset.file, alt: asset.alt }]));
+
+  await conn.beginTransaction();
+  try {
+    const claim = await query('INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES (:flag, \'1\')', { flag: HOME_NETWORK_REFRESH_2026 }, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return { done: false, skipped: [] }; }
+
+    const rows = {};
+    for (const key of ['home', 'network']) {
+      [rows[key]] = await query('SELECT content_json, revision, updated_by FROM site_pages WHERE page_key = :key FOR UPDATE', { key }, conn);
+      if (!rows[key]) throw new Error(`ไม่พบหน้า ${key} สำหรับอัปเดตเนื้อหาเว็บไซต์`);
+    }
+
+    const skipped = [];
+    const eligible = new Set();
+    const dropped = new Set();
+    const updates = [];
+    for (const key of ['home', 'network']) {
+      const row = rows[key];
+      if (row.updated_by != null) { skipped.push(key); continue; }
+
+      let stored;
+      try { stored = JSON.parse(row.content_json); } catch (err) {
+        throw new Error(`อ่านเนื้อหาหน้า ${key} ไม่ได้ จึงยกเลิกการอัปเดต`, { cause: err });
+      }
+      const parsed = SITE_PAGES[key].safeParse(stored);
+      if (!parsed.success) throw new Error(`โครงสร้างเนื้อหาหน้า ${key} ไม่ถูกต้อง จึงยกเลิกการอัปเดต`);
+      const current = parsed.data;
+      const sections = current.sections;
+      const desired = key === 'home'
+        ? SITE_PAGES.home.parse({
+          ...current,
+          sections: {
+            ...sections,
+            path: {
+              ...sections.path,
+              visible: true,
+              foundationText: manifest.home.foundationText,
+              logos: manifest.home.logos.map((image) => byName.get(image.file)),
+            },
+            schedule: {
+              ...sections.schedule,
+              visible: true,
+              title: 'กำหนดการอบรม 2570',
+              image: null,
+              images: manifest.posters.map((image) => byName.get(image.file)),
+            },
+          },
+        })
+        : SITE_PAGES.network.parse({
+          ...current,
+          sections: {
+            ...sections,
+            intro: {
+              ...sections.intro,
+              visible: true,
+              title: manifest.network.title,
+              image: byName.get(manifest.network.banner.file),
+            },
+            posters: {
+              ...sections.posters,
+              visible: true,
+              title: 'กำหนดการอบรม ประจำปี 2570',
+              images: manifest.posters.map((image) => byName.get(image.file)),
+            },
+          },
+        });
+      const json = JSON.stringify(desired);
+      eligible.add(key);
+      if (json === JSON.stringify(current)) continue;
+      refsOf(current).forEach((file) => dropped.add(file));
+      updates.push({ key, json, revision: row.revision });
+    }
+
+    const needed = new Set();
+    if (eligible.has('home')) manifest.home.logos.forEach((image) => needed.add(image.file));
+    if (eligible.has('home') || eligible.has('network')) manifest.posters.forEach((image) => needed.add(image.file));
+    if (eligible.has('network')) needed.add(manifest.network.banner.file);
+    for (const asset of assets) {
+      if (needed.has(asset.name)) await repo.insertAsset({
+        sha256: asset.sha256, mime: asset.info.mime, width: asset.info.width, height: asset.info.height, data: asset.data,
+      }, conn);
+    }
+    for (const update of updates) await repo.updatePage({ ...update, adminId: null }, conn);
+
+    const pageRows = await query('SELECT page_key, content_json FROM site_pages', {}, conn);
+    const inUse = new Set();
+    for (const row of pageRows) {
+      let content;
+      try { content = JSON.parse(row.content_json); } catch (err) {
+        throw new Error(`อ่านเนื้อหาหน้า ${row.page_key} ไม่ได้ จึงยกเลิกการลบภาพที่ไม่ใช้งาน`, { cause: err });
       }
       refsOf(content).forEach((file) => inUse.add(file));
     }
