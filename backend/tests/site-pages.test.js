@@ -190,6 +190,38 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
 });
 
 describe('หน้าเนื้อหา: หลักสูตร และขั้นตอนการสมัคร', () => {
+  test('ภาพปกหลักสูตรและขั้นตอนใช้ความสูงร่วมกัน วาง H1 บนภาพโดยไม่ซ้ำ และซ่อนได้', async () => {
+    const admin = await s.adminClient('admin');
+    const [courseCover, stepsCover] = [await upload(admin), await upload(admin)];
+
+    for (const [key, cover, path, title] of [
+      ['course', courseCover, '/course.html', 'หลักสูตรอบรม'],
+      ['steps', stepsCover, '/steps.html', 'ขั้นตอนการสมัคร'],
+    ]) {
+      const saved = await save(admin, key, (c) => {
+        c.sections.cover = { visible: true, image: { file: cover, alt: `ภาพปก${title}` } };
+        if (key === 'course') c.sections.intro.text = 'เนื้อหาหลักสูตรยังอยู่ด้านล่าง';
+        if (key === 'steps') c.sections.steps.items = [{ title: 'สมัคร', text: 'รายละเอียดขั้นตอน' }];
+        return c;
+      });
+      assert.equal(saved.status, 200, JSON.stringify(saved.body));
+      let page = (await get(path)).text;
+      assert.match(page, new RegExp(`<div class="page-cover(?: page-cover-steps)?"><img src="/site/${cover}"[^>]*alt="ภาพปก${title}"[^>]*fetchpriority="high">`));
+      assert.match(page, new RegExp(`<h1 class="page-title">${title}</h1>`));
+      assert.equal(page.match(/<h1/g).length, 1);
+      assert.ok(page.indexOf('page-cover') < page.indexOf('<main class="sheet content-page'));
+
+      await save(admin, key, (c) => { c.sections.cover.visible = false; return c; });
+      page = (await get(path)).text;
+      assert.doesNotMatch(page, /page-cover/);
+      assert.match(page, new RegExp(`<main class="sheet content-page[^"]*">\\s*<div id="announce"><\\/div>\\s*<h1 class="page-title">${title}</h1>`));
+    }
+
+    const css = (await get('/assets/css/public.css')).text;
+    assert.match(css, /\.page-cover\{[^}]*height:clamp\(230px,32vw,440px\)/);
+    assert.match(css, /@media \(max-width:640px\)\{[\s\S]*?\.page-cover\{height:240px\}/);
+  });
+
   test('ตารางหัวข้ออบรมเป็น table มี caption และแถวรวมจำนวนบทคำนวณเอง', async () => {
     const admin = await s.adminClient('admin');
     const rows = [{ topic: 'กฎหมาย', speaker: 'อ.ก', hours: 1.5 }, { topic: 'ความปลอดภัย <b>', speaker: '', hours: 2 }, { topic: 'ฝึกปฏิบัติ', speaker: 'อ.ข', hours: 0.2 }];

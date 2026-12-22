@@ -26,6 +26,7 @@ const PAGES = {
     { key: 'goal', label: 'เป้าหมาย', fields: [TITLE, TEXT] },
   ] },
   course: { label: 'หลักสูตรอบรม', view: '/course.html', seo: true, sections: [
+    { key: 'cover', label: 'ภาพปก', fields: [['image', 'ภาพปกเต็มความกว้าง', 0, 'ไม่บังคับ แสดงใต้เมนูและวางหัวข้อหน้าไว้บนภาพ ใช้ภาพแนวนอน', { image: 'banner' }]] },
     { key: 'intro', label: 'แนะนำหลักสูตร', fields: [TITLE, ['tagline', 'คำโปรย', 300, '', { area: true }], ['org', 'จัดโดย', 200, 'เช่น "จัดโดย …" แสดงใต้คำโปรย'], TEXT] },
     { key: 'why', label: 'ทำไมต้องอบรม', fields: [TITLE, ['subtitle', 'หัวรอง', 200, '']], list: { key: 'items', label: 'เหตุผล', max: 6, fields: [['title', 'หัวข้อ', 120, 'แสดงตัวหนา'], ['text', 'คำอธิบาย', 600, 'ขึ้นบรรทัดใหม่ได้', { area: true }]] } },
     { key: 'highlights', label: 'จุดเด่น', fields: [TITLE], list: { key: 'items', label: 'จุดเด่น', max: 10, fields: [['title', 'หัวข้อ', 120, 'ไม่บังคับ แสดงตัวหนานำหน้าข้อความ'], ['text', 'ข้อความ', 600, '', { area: true }]] } },
@@ -39,6 +40,7 @@ const PAGES = {
       list: { key: 'steps', label: 'ขั้นตอนเข้าเรียน', max: 10, fields: [['title', 'หัวข้อ', 120, 'แสดงตัวหนา'], ['text', 'คำอธิบาย', 600, 'ขึ้นบรรทัดใหม่ได้', { area: true }]] }, lists: [{ key: 'images', label: 'ภาพ', max: 4, image: 'figure' }] },
   ] },
   steps: { label: 'ขั้นตอนการสมัคร', view: '/steps.html', seo: true, sections: [
+    { key: 'cover', label: 'ภาพปก', fields: [['image', 'ภาพปกเต็มความกว้าง', 0, 'ไม่บังคับ แสดงใต้เมนูและวางหัวข้อหน้าไว้บนภาพ ใช้ภาพแนวนอน', { image: 'banner' }]] },
     { key: 'steps', label: 'ขั้นตอน', fields: [TITLE, ['image', 'ภาพรวม (อินโฟกราฟิก)', 0, 'ไม่บังคับ', { image: 'figure' }]], list: { key: 'items', label: 'ขั้นตอน', max: 15, fields: [['title', 'หัวข้อ', 120, ''], ['text', 'คำอธิบาย', 600, 'ขึ้นบรรทัดใหม่ได้', { area: true }], ['note', 'หมายเหตุ', 300, 'ไม่บังคับ แสดงเป็นแถบเหลืองใต้คำอธิบาย', { area: true }]] } },
     { key: 'faq', label: 'คำถามที่พบบ่อย', fields: [['title', 'หัวข้อ', 120, 'ว่าง = "คำถามที่พบบ่อย" แสดงท้ายหน้านี้และส่งให้ Google (ถ้าหน้านี้ไม่แสดง คำถามจะอยู่ในหน้าแรก)']],
       list: { key: 'items', label: 'คำถาม', max: 20, fields: [['q', 'คำถาม', 200, ''], ['a', 'คำตอบ', 1000, '', { area: true }]] } },

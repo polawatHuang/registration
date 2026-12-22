@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { pool, query } from '../config/db.js';
 import { ROOT } from '../config/env.js';
 import { PERMISSIONS, ROLES } from '../config/permissions.js';
-import { seedCatalog2570, seedCustomerWebsiteUpdate2026, seedHeroBanner, seedHomeNetworkRefresh2026, seedHomeSliderRefresh2026, seedLegalDraft, seedLateImages, seedLegacySite, seedSite2570, seedSiteDocument } from '../services/siteSeedService.js';
+import { seedCatalog2570, seedCourseStepsCovers2026, seedCustomerWebsiteUpdate2026, seedHeroBanner, seedHomeNetworkRefresh2026, seedHomeSliderRefresh2026, seedLegalDraft, seedLateImages, seedLegacySite, seedSite2570, seedSiteDocument } from '../services/siteSeedService.js';
 
 const DIR = path.join(ROOT, 'backend/database/migrations');
 
@@ -159,9 +159,10 @@ export function seedSiteContent() {
     const slider = await seedHomeSliderRefresh2026(conn);
     await seedHeroBanner(conn);
     const homeNetwork = await seedHomeNetworkRefresh2026(conn);
+    const courseStepsCovers = await seedCourseStepsCovers2026(conn);
     await seedCatalog2570(conn);
     await seedLegalDraft(conn);
-    return { done: done || y.done || h.done || slider.done || homeNetwork.done, skippedPages: [...new Set([...y.skipped, ...h.skipped, ...slider.skipped, ...homeNetwork.skipped])] };
+    return { done: done || y.done || h.done || slider.done || homeNetwork.done || courseStepsCovers.done, skippedPages: [...new Set([...y.skipped, ...h.skipped, ...slider.skipped, ...homeNetwork.skipped, ...courseStepsCovers.skipped])] };
   });
 }
 
@@ -192,7 +193,8 @@ async function seedRoles(conn) {
   const slider = await seedHomeSliderRefresh2026(conn);
   await seedHeroBanner(conn);
   const homeNetwork = await seedHomeNetworkRefresh2026(conn);
+  const courseStepsCovers = await seedCourseStepsCovers2026(conn);
   await seedCatalog2570(conn);
   await seedLegalDraft(conn);
-  return { skippedPages: [...new Set([...y.skipped, ...h.skipped, ...slider.skipped, ...homeNetwork.skipped])] };
+  return { skippedPages: [...new Set([...y.skipped, ...h.skipped, ...slider.skipped, ...homeNetwork.skipped, ...courseStepsCovers.skipped])] };
 }

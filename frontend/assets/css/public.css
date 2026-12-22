@@ -559,6 +559,11 @@ body.public:has(.has-banner)::before{content:none}
 .page-cover-network .page-cover-body{justify-content:flex-end}
 .page-cover-network .page-title{max-width:none;text-align:right;white-space:nowrap}
 .page-cover-network .page-title::after{margin:14px 0 0 auto;background:linear-gradient(90deg,var(--green-3),var(--green-4))}
+.page-cover-steps img{object-position:50% 58%}
+.page-cover-steps::before{background:linear-gradient(270deg,rgba(9,52,25,.82) 0%,rgba(9,52,25,.5) 36%,rgba(9,52,25,0) 72%)}
+.page-cover-steps .page-cover-body{justify-content:flex-end}
+.page-cover-steps .page-title{text-align:right}
+.page-cover-steps .page-title::after{margin-right:0;margin-left:auto}
 @media (max-width:640px){
   .page-cover{height:240px}
   .page-cover img{object-position:78% 40%}
@@ -569,6 +574,8 @@ body.public:has(.has-banner)::before{content:none}
   .page-cover-network .page-cover-body{align-items:center;justify-content:center;padding:0 18px}
   .page-cover-network .page-title{max-width:100%;text-align:center;white-space:normal}
   .page-cover-network .page-title::after{margin:14px auto 0}
+  .page-cover-steps img{object-position:20% 48%}
+  .page-cover-steps .page-title{max-width:100%;text-align:right}
 }
 /* มีภาพปกแล้ว เนื้อหาเริ่มห่างจากภาพเล็กน้อย (หัวข้อหน้าไม่อยู่ใน main) */
 .page-cover+.sheet{padding-top:8px}

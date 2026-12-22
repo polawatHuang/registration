@@ -618,6 +618,101 @@ export async function seedHomeNetworkRefresh2026(conn) {
   }
 }
 
+const COURSE_STEPS_COVER_REFRESH_2026 = 'site_course_steps_cover_2026_seeded';
+
+/**
+ * เพิ่มภาพปกหลักสูตรและขั้นตอนการสมัครให้ระบบมูลนิธิครั้งเดียว โดยข้ามหน้าที่ Admin แก้แล้ว
+ */
+export async function seedCourseStepsCovers2026(conn) {
+  const s = await settingsOf(['site_seeded', COURSE_STEPS_COVER_REFRESH_2026], conn);
+  if (!s.site_seeded || s[COURSE_STEPS_COVER_REFRESH_2026]) return { done: false, skipped: [] };
+
+  const manifest = JSON.parse(await fs.readFile(path.join(DIR, 'course-steps-covers-2026.json'), 'utf8'));
+  const specs = [manifest.course, manifest.steps];
+  if (specs.some((image) => !image || typeof image.file !== 'string' || !image.file
+    || typeof image.alt !== 'string' || !image.alt.trim())) {
+    throw new Error('ข้อมูลภาพปกหลักสูตรและขั้นตอนการสมัครไม่ครบ');
+  }
+  if (new Set(specs.map((image) => image.file)).size !== specs.length) {
+    throw new Error('รายการภาพปกหลักสูตรและขั้นตอนการสมัครมีไฟล์ซ้ำกัน');
+  }
+  const assets = await Promise.all(specs.map(async (spec) => {
+    const data = await fs.readFile(path.join(DIR, spec.file));
+    const info = imageInfo(data);
+    if (!info || info.mime !== 'image/png') throw new Error(`ภาพปกตั้งต้นอ่านไม่ได้: ${spec.file}`);
+    const sha256 = crypto.createHash('sha256').update(data).digest('hex');
+    return { name: spec.file, alt: spec.alt, data, info, sha256, file: `${sha256.slice(0, 8)}.${info.ext}` };
+  }));
+  const byName = new Map(assets.map((asset) => [asset.name, { file: asset.file, alt: asset.alt }]));
+
+  await conn.beginTransaction();
+  try {
+    const claim = await query('INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES (:flag, \'1\')', { flag: COURSE_STEPS_COVER_REFRESH_2026 }, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return { done: false, skipped: [] }; }
+
+    const rows = {};
+    for (const key of ['course', 'steps']) {
+      [rows[key]] = await query('SELECT content_json, revision, updated_by FROM site_pages WHERE page_key = :key FOR UPDATE', { key }, conn);
+      if (!rows[key]) throw new Error(`ไม่พบหน้า ${key} สำหรับเพิ่มภาพปก`);
+    }
+
+    const skipped = [];
+    const eligible = new Set();
+    const dropped = new Set();
+    const updates = [];
+    for (const key of ['course', 'steps']) {
+      const row = rows[key];
+      if (row.updated_by != null) { skipped.push(key); continue; }
+
+      let stored;
+      try { stored = JSON.parse(row.content_json); } catch (err) {
+        throw new Error(`อ่านเนื้อหาหน้า ${key} ไม่ได้ จึงยกเลิกการเพิ่มภาพปก`, { cause: err });
+      }
+      const parsed = SITE_PAGES[key].safeParse(stored);
+      if (!parsed.success) throw new Error(`โครงสร้างเนื้อหาหน้า ${key} ไม่ถูกต้อง จึงยกเลิกการเพิ่มภาพปก`);
+      const current = parsed.data;
+      const desired = SITE_PAGES[key].parse({
+        ...current,
+        sections: {
+          ...current.sections,
+          cover: { ...current.sections.cover, visible: true, image: byName.get(manifest[key].file) },
+        },
+      });
+      const json = JSON.stringify(desired);
+      eligible.add(key);
+      if (json === JSON.stringify(current)) continue;
+      refsOf(current).forEach((file) => dropped.add(file));
+      updates.push({ key, json, revision: row.revision });
+    }
+
+    const needed = new Set([...eligible].map((key) => manifest[key].file));
+    for (const asset of assets) {
+      if (needed.has(asset.name)) await repo.insertAsset({
+        sha256: asset.sha256, mime: asset.info.mime, width: asset.info.width, height: asset.info.height, data: asset.data,
+      }, conn);
+    }
+    for (const update of updates) await repo.updatePage({ ...update, adminId: null }, conn);
+
+    const pageRows = await query('SELECT page_key, content_json FROM site_pages', {}, conn);
+    const inUse = new Set();
+    for (const row of pageRows) {
+      let content;
+      try { content = JSON.parse(row.content_json); } catch (err) {
+        throw new Error(`อ่านเนื้อหาหน้า ${row.page_key} ไม่ได้ จึงยกเลิกการลบภาพที่ไม่ใช้งาน`, { cause: err });
+      }
+      refsOf(content).forEach((file) => inUse.add(file));
+    }
+    const meta = await query('SELECT sha256, mime FROM site_assets', {}, conn);
+    await repo.deleteAssets(meta.filter((asset) => dropped.has(fileOfAsset(asset)) && !inUse.has(fileOfAsset(asset))).map((asset) => asset.sha256), conn);
+
+    await conn.commit();
+    return { done: true, skipped };
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}
+
 // DATETIME ในฐานข้อมูลเป็น UTC (ตัวกรองรุ่นเทียบกับ UTC_TIMESTAMP) ไฟล์ข้อมูลเขียนเป็นเวลาไทยให้ตรวจกับโปสเตอร์ได้ง่าย
 const toUtc = (iso) => new Date(iso).toISOString().slice(0, 19).replace('T', ' ');
 

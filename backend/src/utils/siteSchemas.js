@@ -52,6 +52,8 @@ export const SITE_PAGES = {
   course: z.object({
     seo: t(160),
     sections: z.object({
+      // ภาพปกเต็มความกว้างวางชื่อหน้าไว้บนภาพ
+      cover: section({ image: optImage }),
       intro: section({ title: t(120), tagline: t(300), org: t(200), text: t(2000) }),
       why: section({ title: t(120), subtitle: t(200), items: list(fact, 6, 'รายการ') }),
       // หัวข้อจุดเด่นไม่บังคับ: จุดเด่นที่บันทึกก่อนมีช่องนี้มีแค่ข้อความ ยังแสดงได้
@@ -67,6 +69,8 @@ export const SITE_PAGES = {
   steps: z.object({
     seo: t(160),
     sections: z.object({
+      // ภาพปกเต็มความกว้างวางชื่อหน้าไว้บนภาพ
+      cover: section({ image: optImage }),
       steps: section({ title: t(120), image: optImage, items: list(z.object({ title: required(120), text: t(600), note: t(300) }).strict(), 15, 'ขั้นตอน') }),
       // คำถามเก็บที่ brand_faq_json ตามเดิม (siteService แยกออกตอนบันทึก) เงื่อนไขเท่าเดิม
       faq: section({ title: t(120), items: list(z.object({ q: required(200), a: required(1000) }).strict(), 20, 'คำถามที่พบบ่อย') }),

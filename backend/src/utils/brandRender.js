@@ -245,20 +245,21 @@ const faqOnSteps = (brand, site) => {
 };
 const faqHere = (brand, site, path) => (path === '/steps.html' ? faqOnSteps(brand, site) : path === '/' && !faqOnSteps(brand, site));
 
-// ภาพปกอยู่นอก main.sheet จึงกว้างเต็มจอ หัวข้อหน้าย้ายไปวางบนภาพให้เห็นชัด ไม่มีภาพหรือซ่อน = หัวข้ออยู่ใน main ตามเดิม (h1 มีที่เดียวเสมอ)
+// ภาพปกอยู่นอก main.sheet จึงกว้างเต็มจอ; H1 ย้ายไปบนภาพและไม่ซ้ำในเนื้อหา
+const COVER_SECTION = { '/about.html': 'cover', '/course.html': 'cover', '/steps.html': 'cover', '/network.html': 'intro' };
+const coverContent = (site, path) => pageOf(site, path)?.sections[COVER_SECTION[path]];
 const coverImg = (site, path) => {
-  const c = path === '/network.html'
-    ? pageOf(site, path)?.sections.intro
-    : pageOf(site, path)?.sections.cover;
+  const c = coverContent(site, path);
   return c?.visible && c.image ? siteImg(site, c.image, '', ' fetchpriority="high"') : '';
 };
 const pageH1 = (brand, site, path) => {
-  const networkTitle = path === '/network.html' && coverImg(site, path) ? pageOf(site, path)?.sections.intro.title : '';
-  return `<h1 class="page-title">${html(networkTitle || pageValue(brand, site, path, 'title'))}</h1>`;
+  const coverTitle = path === '/network.html' && coverImg(site, path) ? coverContent(site, path)?.title : '';
+  return `<h1 class="page-title">${html(coverTitle || pageValue(brand, site, path, 'title'))}</h1>`;
 };
 const pageCover = (brand, site, path) => {
   const img = coverImg(site, path);
-  return img ? `<div class="page-cover${path === '/network.html' ? ' page-cover-network' : ''}">${img}<div class="page-cover-body">${pageH1(brand, site, path)}</div></div>` : '';
+  const variation = path === '/network.html' ? ' page-cover-network' : path === '/steps.html' ? ' page-cover-steps' : '';
+  return img ? `<div class="page-cover${variation}">${img}<div class="page-cover-body">${pageH1(brand, site, path)}</div></div>` : '';
 };
 
 /** ชื่อหน้าและคำอธิบายสำหรับ Google ของหน้าเนื้อหา ว่างใช้ค่าจากแบรนด์ */
