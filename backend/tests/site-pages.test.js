@@ -102,6 +102,13 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     assert.ok(!menu((await get('/')).text).includes('/network.html'));
   });
 
+  test('เครือข่าย: โปสเตอร์เรียงเต็มกรอบทีละใบ', async () => {
+    const css = (await get('/assets/css/public.css')).text;
+    assert.match(css, /\.content-page #posters \.gallery\{grid-template-columns:minmax\(0,1fr\)\}/);
+    assert.match(css, /\.page-cover-network \.page-title\{max-width:none;text-align:right;white-space:nowrap\}/);
+    assert.match(css, /\.page-cover-network \.page-title\{max-width:100%;text-align:center;white-space:normal\}/);
+  });
+
   test('เครือข่าย: แถวโลโก้เรียงลำดับก่อนรายละเอียดและภาพความเชี่ยวชาญอยู่ท้ายหมวด', async () => {
     const admin = await s.adminClient('admin');
     const logo = await upload(admin);

@@ -285,6 +285,7 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 .block .en{color:var(--muted,#6b6480);font-style:italic}.block .motto{font-weight:600;color:var(--green-2,#168447)}.block .lead{font-size:1.08rem}
 .fig{margin:14px 0}.fig img,.gallery img{display:block;width:100%;height:auto;border-radius:14px}
 .gallery{display:grid;gap:12px;margin-top:12px}@media (min-width:700px){.gallery{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
+.content-page #posters .gallery{grid-template-columns:minmax(0,1fr)}
 .items{list-style:none;margin:0;padding:0;display:grid;gap:12px}.items li{padding:14px 16px;border-radius:16px;background:var(--lilac)}
 .ticks{margin:0;padding-left:1.3em;display:grid;gap:8px}
 .steps{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}.steps li{display:flex;gap:12px;align-items:flex-start}
@@ -557,7 +558,7 @@ body.public:has(.has-banner)::before{content:none}
 .page-cover-network img{object-position:50% 58%}
 .page-cover-network::before{background:linear-gradient(90deg,rgba(9,52,25,0) 24%,rgba(9,52,25,.22) 52%,rgba(9,52,25,.82) 100%)}
 .page-cover-network .page-cover-body{justify-content:flex-end}
-.page-cover-network .page-title{max-width:48%;text-align:right}
+.page-cover-network .page-title{max-width:none;text-align:right;white-space:nowrap}
 .page-cover-network .page-title::after{margin:14px 0 0 auto;background:linear-gradient(90deg,var(--green-3),var(--green-4))}
 @media (max-width:640px){
   .page-cover{height:240px}
@@ -567,7 +568,7 @@ body.public:has(.has-banner)::before{content:none}
   .page-cover-network img{object-position:35% 55%}
   .page-cover-network::before{background:linear-gradient(0deg,rgba(9,52,25,.8) 0%,rgba(9,52,25,.28) 58%,rgba(9,52,25,0) 100%)}
   .page-cover-network .page-cover-body{align-items:center;justify-content:center;padding:0 18px}
-  .page-cover-network .page-title{max-width:100%;text-align:center}
+  .page-cover-network .page-title{max-width:100%;text-align:center;white-space:normal}
   .page-cover-network .page-title::after{margin:14px auto 0}
 }
 /* มีภาพปกแล้ว เนื้อหาเริ่มห่างจากภาพเล็กน้อย (หัวข้อหน้าไม่อยู่ใน main) */
