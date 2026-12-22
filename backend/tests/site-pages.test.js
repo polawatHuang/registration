@@ -105,8 +105,6 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
   test('เครือข่าย: โปสเตอร์เรียงเต็มกรอบทีละใบ', async () => {
     const css = (await get('/assets/css/public.css')).text;
     assert.match(css, /\.content-page #posters \.gallery\{grid-template-columns:minmax\(0,1fr\)\}/);
-    assert.match(css, /\.page-cover-network \.page-title\{max-width:none;text-align:right;white-space:nowrap\}/);
-    assert.match(css, /\.page-cover-network \.page-title\{max-width:100%;text-align:center;white-space:normal\}/);
   });
 
   test('เครือข่าย: แถวโลโก้เรียงลำดับก่อนรายละเอียดและภาพความเชี่ยวชาญอยู่ท้ายหมวด', async () => {
@@ -167,7 +165,7 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     assert.ok(missingImage.body.meta.errors.some((e) => e.field.endsWith('logos.0.logo')));
   });
 
-  test('เครือข่าย: ภาพปกเต็มจอและ title อยู่บนพื้นที่มืดด้านขวา', async () => {
+  test('ภาพปกทุกหน้าใช้การจัดวางเดียวกันและจัดหัวข้อกึ่งกลางบนมือถือ', async () => {
     const admin = await s.adminClient('admin');
     const banner = await upload(admin);
     const saved = await save(admin, 'network', (c) => {
@@ -185,7 +183,12 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     assert.equal(page.match(/<h1/g).length, 1);
     assert.match(page, /<section class="block" id="intro"><p class="pl">ข้อความแนะนำเดิมยังอยู่<\/p><\/section>/);
     assert.equal((await get('/assets/css/public.css')).status, 200);
-    assert.match((await get('/assets/css/public.css')).text, /\.page-cover-network/);
+    const css = (await get('/assets/css/public.css')).text;
+    assert.match(css, /\.page-cover-body\{[^}]*justify-content:center/);
+    assert.match(css, /\.page-cover \.page-title\{[^}]*text-align:center/);
+    assert.match(css, /\.page-cover \.page-title::after\{[^}]*margin:14px auto 0/);
+    assert.match(css, /@media \(max-width:640px\)\{[\s\S]*?\.page-cover-body\{[^}]*align-items:center[^}]*justify-content:center/s);
+    assert.doesNotMatch(css, /\.page-cover-(?:network|steps) \.page-title\{[^}]*text-align:right/);
   });
 });
 
