@@ -1,6 +1,6 @@
 /* การ์ดกว้างไม่เกิน 500px บนจอใหญ่จะอยู่กลางจอเหมือนถือการ์ดจริง */
 :root{color-scheme:light;--w:min(100vw,500px);--ink:#43201f;--soft:#744c45;--wine:#5c1420;--rose:#c2476a;
-  --script:'Pinyon Script','Charm',cursive;--formal:'Petit Formal Script','Charm',cursive;--serif:'Cormorant Garamond','Charm',Georgia,serif}
+  --script:'Pinyon Script','Charmonman',cursive;--formal:'Petit Formal Script','Trirong',cursive;--serif:'Cormorant Garamond','Trirong',Georgia,serif}
 *{box-sizing:border-box;min-width:0}
 html{background:#eccabd}
 body{margin:0;color:var(--ink);font:500 18px/1.5 var(--serif);text-align:center;overflow-x:clip;background:#eccabd url(assets/backdrop.webp) center/cover fixed}
@@ -78,6 +78,7 @@ h3{font-size:34px;line-height:1.2}
 .pin{width:58px;margin:12px auto 14px}
 .pin,.ico,.map svg,#plan svg,.toast,.btn svg,#sound svg{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .map{display:inline-flex;align-items:center;gap:14px;margin-top:26px;padding:8px 14px;min-height:48px;text-decoration:none;text-align:left;line-height:1.15;border-bottom:1px solid #c39787}
+.map b{font-weight:inherit}
 .map small{display:block;font-size:15px;color:var(--soft)}
 .map svg{width:22px}
 .ico{width:58px;margin:0 auto 10px}
@@ -161,3 +162,30 @@ form .btn{margin-top:16px}
 
 /* ขอบภาพละลายเข้ากับกระดาษ ไม่ให้เงาบนพื้นเห็นเป็นรอยตัดสี่เหลี่ยม */
 .barn,.table,#dance{-webkit-mask:linear-gradient(90deg,#0000,#000 7% 93%,#0000),linear-gradient(#000 93%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 7% 93%,#0000),linear-gradient(#000 93%,#0000);mask-composite:intersect}
+
+/* ---------- ปุ่มสลับภาษา คู่กับปุ่มเสียง อยู่บนแนวดอกไม้ ไม่ทับข้อความ ---------- */
+#lang{position:fixed;z-index:60;left:calc(50% + var(--w)/2 - 62px);top:calc(16px + env(safe-area-inset-top,0px));width:46px;height:46px;padding:0;border:1px solid #c79a8a;border-radius:50%;background:#fff6f0f2;color:var(--wine);font:600 16px/1 'Cormorant Garamond','Trirong',serif;cursor:pointer;box-shadow:0 4px 14px #5c142038;transition:opacity .5s}
+#lang:lang(th){font-size:14px}
+.film #lang{opacity:0;pointer-events:none}
+
+/* ---------- ภาษาไทย: เผื่อที่ให้สระและวรรณยุกต์ ไม่ถ่างตัวอักษร ---------- */
+:lang(th) body{font-variant-numeric:lining-nums;line-height:1.6;font-size:17px;font-weight:400}
+:lang(th) .caps{font-variant-numeric:lining-nums;letter-spacing:.01em;font-weight:600;font-size:14px;line-height:1.6}
+:lang(th) .formal,:lang(th) h2.small{font-style:italic}
+:lang(th) h1{font-size:clamp(34px,6.3svh,52px);line-height:1.32}
+:lang(th) .amp{line-height:1}
+:lang(th) h2{font-size:clamp(35px,calc(var(--w)*.098),48px);line-height:1.5}
+:lang(th) h2.small{font-size:clamp(20px,calc(var(--w)*.054),26px);line-height:1.6}
+:lang(th) h3{font-size:29px;line-height:1.55}
+:lang(th) .req{line-height:1.6}
+:lang(th) .date{font-size:clamp(16px,2.2svh,20px)}
+:lang(th) .rsvp h2{font-size:clamp(33px,calc(var(--w)*.09),45px)}
+:lang(th) .rsvp .sign{font-size:clamp(27px,calc(var(--w)*.08),38px)}
+:lang(th) .flap-text .script{font-size:clamp(26px,calc(var(--w)*.075),36px);line-height:1.5;font-weight:700}
+:lang(th) .clock span,:lang(th) .swatch,:lang(th) .map small{font-size:14px}
+:lang(th) #plan p,:lang(th) .who p{font-size:15px;line-height:1.55}
+
+/* จอแคบมาก: ปุ่มมุมจอเล็กลงและชิดขอบ ไม่ให้เข้าไปในแนวข้อความ */
+@media(max-width:350px){#lang,#sound{width:40px;height:40px;left:calc(50% + var(--w)/2 - 43px)}}
+.btn{white-space:nowrap}
+@media(max-width:350px){.content .btn{padding:0 24px}}

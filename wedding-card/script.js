@@ -1,16 +1,16 @@
 /* ================= แก้ข้อมูลงานตรงนี้ =================
-   ชื่อบ่าวสาว ข้อความ และเมนู แก้ใน index.html ได้โดยตรง
+   ชื่อบ่าวสาว ข้อความ และเมนู ทั้งไทยและอังกฤษ แก้ใน text.js
    ใส่ชื่อแขกบนซองได้ด้วยลิงก์ เช่น index.html?to=คุณสมชาย */
 const CONFIG = {
   date: '2027-12-25T14:00:00+07:00',
   mapQuery: 'White Barn Garden',   // ชื่อสถานที่หรือพิกัดสำหรับ Google Maps
   music: '',                       // ใส่ไฟล์เพลง เช่น 'song.mp3' ถ้าว่างจะเล่น Canon in D แบบกล่องดนตรี
   rsvpUrl: '',                     // ใส่ลิงก์ Google Form ถ้าว่างจะใช้ฟอร์มในการ์ดแล้วส่งทาง LINE
-  plan: [
-    ['14:00', 'Ceremony', 'Exchange of vows in the garden', 'M8 42V22L24 10l16 12v20zM24 10V3M21 6h6M19 42V32a5 5 0 0110 0v10M24 20v5M21.500 22h5'],
-    ['15:00', 'Cocktails', 'Drinks, music and photos', 'M8 9h22L19 24zM19 24v16M12 40h14M12.500 15h13M34 8l-8 8M36 25l5-3v14a3 3 0 11-3-3'],
-    ['17:00', 'Dinner', 'A long table under the lights', 'M24 38a14 14 0 100-28 14 14 0 000 28zM24 32a8 8 0 100-16 8 8 0 000 16zM5 8v10a3 3 0 006 0V8M8 8v32M43 40V8c-4 3-5 10-4 17h4'],
-    ['20:00', 'Send-off', 'Sparklers and one last dance', 'M6 33v-8l5-2 5-9h17l5 9 5 2v8zM11 23h27M24 14v9M10 33a4 4 0 008 0M31 33a4 4 0 008 0']
+  plan: [ // เวลาและไอคอน ส่วนชื่อช่วงงานอยู่ใน text.js
+    ['14:00', 'M8 42V22L24 10l16 12v20zM24 10V3M21 6h6M19 42V32a5 5 0 0110 0v10M24 20v5M21.500 22h5'],
+    ['15:00', 'M8 9h22L19 24zM19 24v16M12 40h14M12.500 15h13M34 8l-8 8M36 25l5-3v14a3 3 0 11-3-3'],
+    ['17:00', 'M24 38a14 14 0 100-28 14 14 0 000 28zM24 32a8 8 0 100-16 8 8 0 000 16zM5 8v10a3 3 0 006 0V8M8 8v32M43 40V8c-4 3-5 10-4 17h4'],
+    ['20:00', 'M6 33v-8l5-2 5-9h17l5 9 5 2v8zM11 23h27M24 14v9M10 33a4 4 0 008 0M31 33a4 4 0 008 0']
   ]
 };
 
@@ -107,10 +107,32 @@ async function breeze() {
 
 /* ---------- เติมข้อมูล ---------- */
 const to = new URLSearchParams(location.search).get('to');
-if (to) $('#guest').textContent = 'Dear ' + to.slice(0, 40);
 $('#map').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(CONFIG.mapQuery);
-$('#plan').innerHTML = CONFIG.plan.map(([t, n, d, p]) => `<li class="rv"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="${p}"/></svg><time>${t}</time><b>${n}</b><p>${d}</p></li>`).join('');
+$('#plan').innerHTML = CONFIG.plan.map(([t, p], i) => `<li class="rv"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="${p}"/></svg><time>${t}</time><b data-t="plan.${i}.0"></b><p data-t="plan.${i}.1"></p></li>`).join('');
 $$('.ln').forEach((e, i) => e.style.setProperty('--i', i));
+
+/* ---------- สลับภาษา: ไทยเป็นค่าเริ่มต้น จำภาษาที่แขกเลือกไว้ ---------- */
+let lang = 'th'; try { if (localStorage.lang in TEXT) lang = localStorage.lang; } catch { }
+const T = k => k.split('.').reduce((o, i) => o[i], TEXT[lang]), onLang = [], guest = $('#guest'); // เก็บไว้ก่อน เพราะซองถูกถอดออกหลังเปิด
+function say() {
+  document.documentElement.lang = lang;
+  $$('[data-t]').forEach(e => e.replaceChildren(...T(e.dataset.t).split('\n').flatMap((l, i) => i ? [document.createElement('br'), l] : [l])));
+  $$('[data-aria]').forEach(e => e.setAttribute('aria-label', T(e.dataset.aria)));
+  $$('[data-alt]').forEach(e => e.alt = T(e.dataset.alt));
+  guest.textContent = T('dear') + ' ' + (to ? to.slice(0, 40) : T('guest'));
+  // ปุ่มบอกภาษาที่จะสลับไป จึงเขียนด้วยภาษานั้นเสมอ
+  const next = lang === 'th' ? 'en' : 'th', b = $('#lang'); b.lang = next; b.firstChild.textContent = next === 'en' ? 'EN' : 'ไทย'; b.setAttribute('aria-label', next === 'en' ? 'Switch to English' : 'เปลี่ยนเป็นภาษาไทย');
+  onLang.forEach(f => f());
+}
+$('#lang').onclick = () => {
+  // สองภาษายาวไม่เท่ากัน: จำว่าแขกกำลังดูส่วนไหน แล้วเลื่อนกลับไปที่เดิมหลังสลับ
+  const mid = innerHeight / 2, at = $$('.content [data-t], .content img').map(e => [e, e.getBoundingClientRect()]).filter(([, q]) => q.height).sort((a, b) => Math.abs(a[1].top - mid) - Math.abs(b[1].top - mid))[0], y = scrollY;
+  lang = lang === 'th' ? 'en' : 'th'; try { localStorage.lang = lang; } catch { }
+  say();
+  if (y > innerHeight * .4 && at) scrollBy({ top: at[0].getBoundingClientRect().top - at[1].top, behavior: 'instant' });
+  if (!calm) [...$$('[data-t]'), guest].forEach(e => e.animate([{ opacity: 0, filter: 'blur(4px)' }, {}], { duration: 650, easing: 'ease-out' }));
+};
+say();
 
 /* ---------- โหลดภาพให้ครบก่อนเปิดซอง ---------- */
 const film = Array.from({ length: 12 }, () => new Image()), PER = 8, FPS = 22;
@@ -126,10 +148,12 @@ const own = e => [e, e.dataset.src || e.getAttribute('src')];
 const first = [...(calm ? [] : [...film.map((im, i) => [im, `assets/open-${i}.webp`]), [petal, 'assets/petals.webp']]), [couple.im, couple.src], ...$$('.scene>img').map(own)];
 const later = [...$$('.frame img, [data-src]').map(own), [dance.im, dance.src]];
 let got = 0; const tap = $('.tap'), total = first.length + later.length;
-const track = l => Promise.all(l.map(([im, src]) => load(im, src).then(() => { got++; if (!env.classList.contains('ready')) tap.textContent = `Preparing your invitation ${Math.round(got / total * 100)}%`; })));
+const tell = () => { tap.textContent = env.classList.contains('ready') ? T('tap') : `${T('preparing')} ${Math.round(got / total * 100)}%`; };
+onLang.push(tell); tell();
+const track = l => Promise.all(l.map(([im, src]) => load(im, src).then(() => { got++; tell(); })));
 const core = track(first), all = core.then(() => track(later));
 // ภาพชุดหลังช้าเกิน 12 วินาทีก็เปิดได้เลย เพราะแขกยังไม่เห็นส่วนนั้น และมันโหลดต่อเบื้องหลังได้
-const isReady = Promise.race([all, core.then(() => wait(12000))]).then(() => { env.classList.add('ready'); tap.textContent = 'Tap the seal to open'; });
+const isReady = Promise.race([all, core.then(() => wait(12000))]).then(() => { env.classList.add('ready'); tell(); });
 
 /* ---------- เปิดซอง ---------- */
 // วาดทีละเฟรมบน canvas ไม่ใช้ <video> เพราะมือถือบางเครื่อง (เช่นโหมดประหยัดแบต) ไม่ยอมเล่นเองและโชว์ปุ่มเล่นสีเทาทับ
@@ -152,13 +176,13 @@ function playFilm() {
 }
 async function open() {
   if (env.classList.contains('opening')) return;
-  env.classList.add('opening'); $('#open').disabled = true; Music.start(); // เพลงต้องเริ่มในจังหวะแตะ ไม่งั้นมือถือบล็อกเสียง
+  env.classList.add('opening'); document.body.classList.add('film'); $('#open').disabled = true; Music.start(); // เพลงต้องเริ่มในจังหวะแตะ ไม่งั้นมือถือบล็อกเสียง
   await isReady; scrollTo(0, 0);
   if (!calm && film.every(im => im.naturalWidth)) await playFilm();
   document.body.classList.remove('locked'); card.inert = false; card.classList.add('go');
   if (calm) couple.draw(couple.n - 1); else { petals(); wait(900).then(() => playOnce(couple, 10.5)); }
   await env.animate([{ opacity: 1 }, { opacity: 0 }], { duration: calm ? 300 : 1300, easing: 'ease-in-out', fill: 'both' }).finished;
-  env.remove();
+  env.remove(); document.body.classList.remove('film');
   $('#sound').classList.add('show');
   if (!calm) breeze();
   await wait(calm ? 0 : 4200); ready = true; hint();
@@ -209,7 +233,9 @@ const Music = (() => {
     } catch { set(false); }
   }
   function apply(p) { if (el) p ? el.play().catch(() => {}) : el.pause(); else if (ac) p ? ac.resume() : ac.suspend(); }
-  function set(v) { on = v; $('#sound').setAttribute('aria-pressed', v); $('#sound').setAttribute('aria-label', v ? 'Mute music' : 'Play music'); apply(v); }
+  function set(v) { on = v; $('#sound').setAttribute('aria-pressed', v); label(); apply(v); }
+  const label = () => $('#sound').setAttribute('aria-label', T(on ? 'mute' : 'play'));
+  onLang.push(label); label();
   document.addEventListener('visibilitychange', () => apply(on && !document.hidden));
   $('#sound').onclick = () => set(!on);
   return { start };
@@ -218,14 +244,14 @@ const Music = (() => {
 /* ---------- RSVP: ส่งผ่าน LINE หรือคัดลอก (หน้านี้ไม่มีเซิร์ฟเวอร์เก็บคำตอบ) ---------- */
 {
   const dlg = $('#dlg'), form = $('#form'), msg = $('#msg');
-  const text = () => ['RSVP: ' + $$('.hero h1 .ln').map(e => e.textContent).join(' '), 'Name: ' + $('#f-name').value.trim(), form.go.value, $('#f-yes').checked && 'Guests: ' + $('#f-n').value, $('#f-note').value.trim() && 'Note: ' + $('#f-note').value.trim()].filter(Boolean).join('\n');
+  const text = () => [`${T('msgTitle')}: ${T('name1')} & ${T('name2')}`, `${T('msgName')}: ${$('#f-name').value.trim()}`, T(form.go.value), $('#f-yes').checked && `${T('msgGuests')}: ${$('#f-n').value}`, $('#f-note').value.trim() && `${T('msgNote')}: ${$('#f-note').value.trim()}`].filter(Boolean).join('\n');
   const sync = () => { $('#line').href = 'https://line.me/R/msg/text/?' + encodeURIComponent(text()); $('#f-n').disabled = $('#f-no').checked; msg.textContent = ''; };
   const ids = ['f-name', 'f-yes', 'f-no', 'f-n', 'f-note'], val = e => e.type === 'radio' ? 'checked' : 'value';
   try { const d = JSON.parse(sessionStorage.rsvp || '{}'); ids.forEach(i => i in d && ($('#' + i)[val($('#' + i))] = d[i])); } catch { }
   form.oninput = () => { sync(); try { sessionStorage.rsvp = JSON.stringify(Object.fromEntries(ids.map(i => [i, $('#' + i)[val($('#' + i))]]))); } catch { } };
-  form.onsubmit = e => e.preventDefault(); sync();
+  form.onsubmit = e => e.preventDefault(); sync(); onLang.push(sync);
   $('#rsvp').onclick = () => { if (CONFIG.rsvpUrl) location.href = CONFIG.rsvpUrl; else dlg.showModal(); };
   $('#close').onclick = () => dlg.close(); dlg.onclick = e => e.target === dlg && dlg.close();
   $('#line').onclick = e => { if (!form.reportValidity()) e.preventDefault(); };
-  $('#copy').onclick = async () => { if (!form.reportValidity()) return; try { await navigator.clipboard.writeText(text()); msg.textContent = 'Copied. Paste it in a chat to the couple.'; } catch { msg.textContent = 'Could not copy. Please use LINE instead.'; } };
+  $('#copy').onclick = async () => { if (!form.reportValidity()) return; try { await navigator.clipboard.writeText(text()); msg.textContent = T('copied'); } catch { msg.textContent = T('copyFail'); } };
 }

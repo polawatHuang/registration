@@ -1,31 +1,31 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <title>Gregory and Anna wedding</title>
-<meta name="claude:search" content="An animated wedding invitation card. Tap the wax seal to open a blush envelope in a burst of gold light, then scroll through a pink palm garden, countdown, venue, schedule, dress code, menu and RSVP inside a frame of burgundy and peach roses. Also known as a digital wedding invitation or e-card landing page.">
+<meta name="claude:search" content="An animated wedding invitation card. Tap the wax seal to open a blush envelope in a burst of gold light, then scroll through a pink palm garden, countdown, venue, schedule, dress code, menu and RSVP inside a frame of burgundy and peach roses. Also known as a digital wedding invitation or e-card landing page. Text in Thai, with a button to switch to English.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f3d3c6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Petit+Formal+Script&family=Pinyon+Script&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Charmonman:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Petit+Formal+Script&family=Pinyon+Script&family=Trirong:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="locked">
 
-<!-- ===== 1. ซองจดหมาย: วิดีโอเรนเดอร์ 3D เล่นเมื่อแตะ ===== -->
+<!-- ===== 1. ซองจดหมาย: ภาพเรนเดอร์ 3D เล่นเมื่อแตะ ===== -->
 <div id="envelope">
   <div class="cover">
     <img class="still" src="assets/envelope.webp" alt="" fetchpriority="high">
     <canvas id="film" width="640" height="1387"></canvas>
     <div class="flap-text">
-      <p class="script" id="guest">Dear Guest</p>
-      <p class="formal">you are invited to our wedding</p>
-      <p class="caps tap" role="status">Preparing your invitation</p>
+      <p class="script" id="guest"></p>
+      <p class="formal" data-t="invited"></p>
+      <p class="caps tap" role="status"></p>
     </div>
     <i class="ring"></i>
   </div>
-  <button id="open" aria-label="Open the invitation"></button>
+  <button id="open" data-aria="open"></button>
 </div>
 
 <main id="card" inert>
@@ -33,37 +33,37 @@
   <section class="hero">
     <div class="cover scene">
       <img src="assets/palms.webp" alt="" fetchpriority="high">
-      <canvas id="couple" width="400" height="480" role="img" aria-label="The couple walk together, turn to each other and kiss"></canvas>
+      <canvas id="couple" width="400" height="480" role="img" data-aria="altCouple"></canvas>
     </div>
     <canvas id="petals" aria-hidden="true"></canvas>
     <div class="hero-text">
-      <h1><span class="ln">Gregory</span><span class="ln amp">&amp;</span><span class="ln">Anna</span></h1>
-      <p class="formal req"><span class="ln">Request the pleasure of</span><span class="ln">your company</span><span class="ln">to our</span><span class="ln">wedding</span></p>
-      <p class="caps date ln">25 December 2027</p>
-      <p class="caps quote"><span class="ln">Can&rsquo;t say</span><span class="ln">I do without you</span></p>
+      <h1><span class="ln" data-t="name1"></span><span class="ln amp">&amp;</span><span class="ln" data-t="name2"></span></h1>
+      <p class="formal req"><span class="ln" data-t="req1"></span><span class="ln" data-t="req2"></span><span class="ln" data-t="req3"></span><span class="ln" data-t="req4"></span></p>
+      <p class="caps date ln" data-t="date"></p>
+      <p class="caps quote"><span class="ln" data-t="quote1"></span><span class="ln" data-t="quote2"></span></p>
     </div>
   </section>
 
   <div class="content">
     <!-- ===== 3. นับถอยหลัง ===== -->
     <section class="count">
-      <h2 class="rv">Countdown</h2>
-      <p class="formal rv">until we say &ldquo;I do&rdquo;</p>
+      <h2 class="rv" data-t="countdown"></h2>
+      <p class="formal rv" data-t="until"></p>
       <div class="clock rv" role="timer">
-        <div><b id="d">0</b><span>days</span></div><div><b id="h">00</b><span>hours</span></div><div><b id="m">00</b><span>minutes</span></div><div><b id="s">00</b><span>seconds</span></div>
+        <div><b id="d">0</b><span data-t="days"></span></div><div><b id="h">00</b><span data-t="hours"></span></div><div><b id="m">00</b><span data-t="minutes"></span></div><div><b id="s">00</b><span data-t="seconds"></span></div>
       </div>
     </section>
 
     <!-- ===== 4. สถานที่ ===== -->
     <section class="place">
-      <h2 class="rv">Location</h2>
-      <img class="barn rv" data-src="assets/barn.webp" width="1000" height="980" alt="A white wooden barn dressed with roses, drapes and fairy lights">
+      <h2 class="rv" data-t="location"></h2>
+      <img class="barn rv" data-src="assets/barn.webp" width="1000" height="980" data-alt="altBarn" alt="">
       <svg class="pin rv" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path d="M24 35c-6-7-9-11-9-15a9 9 0 0118 0c0 4-3 8-9 15z"/><circle cx="24" cy="20" r="3.4"/></svg>
-      <h3 class="rv">The White Barn Garden</h3>
-      <p class="rv">Ceremony and reception at the same venue</p>
+      <h3 class="rv" data-t="venue"></h3>
+      <p class="rv" data-t="venueNote"></p>
       <a class="map rv" id="map" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10.500l7.500 3L13.500 21z"/></svg>
-        <span>Directions<small>Open in Google Maps</small></span>
+        <span><b data-t="map"></b><small data-t="mapNote"></small></span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5v14h14v-4M13 4h7v7M20 4l-9 9"/></svg>
       </a>
     </section>
@@ -71,40 +71,40 @@
     <!-- ===== 5. กำหนดการ ===== -->
     <section class="plan">
       <svg class="ico rv" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="30" r="13"/><circle cx="24" cy="30" r="10"/><path d="M18 11h12l4 5-10 8-10-8zM14 16h20M20 16l4 8 4-8-4-5z"/></svg>
-      <h2 class="small rv">What we have planned for you</h2>
+      <h2 class="small rv" data-t="planTitle"></h2>
       <ol id="plan"></ol>
     </section>
 
     <!-- ===== 6. การแต่งกาย ===== -->
     <section class="dress">
-      <h2 class="rv">Casual Attire</h2>
+      <h2 class="rv" data-t="attire"></h2>
       <div class="party rv" aria-hidden="true">
         <img class="wist" data-src="assets/wisteria.webp" alt="">
         <canvas id="dance" width="640" height="446"></canvas>
       </div>
-      <h3 class="rv">Casual smart</h3>
-      <div class="who rv"><p><b>Ladies</b>Midi or long dress</p><p><b>Gentlemen</b>Suit or shirt, tie optional</p></div>
-      <p class="rv">Suggested palette</p>
-      <ul class="swatch rv"><li style="--c:#b9a59d">Taupe</li><li style="--c:#8d93c4">Periwinkle</li><li style="--c:#2742b8">Royal blue</li></ul>
+      <h3 class="rv" data-t="casual"></h3>
+      <div class="who rv"><p><b data-t="ladies"></b><span data-t="ladiesNote"></span></p><p><b data-t="gents"></b><span data-t="gentsNote"></span></p></div>
+      <p class="rv" data-t="palette"></p>
+      <ul class="swatch rv"><li style="--c:#b9a59d" data-t="color1"></li><li style="--c:#8d93c4" data-t="color2"></li><li style="--c:#2742b8" data-t="color3"></li></ul>
     </section>
 
     <!-- ===== 7. เมนู ===== -->
     <section class="menu">
-      <h2 class="rv">Menu</h2>
-      <h3 class="rv">Starter</h3><p class="rv">Burrata, roasted peach and basil<br>warm sourdough, whipped butter</p>
-      <h3 class="rv">Main</h3><p class="rv">Slow-roasted beef or grilled sea bass<br>truffle potatoes, garden greens</p>
-      <h3 class="rv">Desserts</h3><p class="rv">Vanilla wedding cake<br>raspberry and rose sorbet</p>
-      <img class="table rv" data-src="assets/table.webp" width="1100" height="880" alt="A place setting with gold cutlery, candles and roses">
+      <h2 class="rv" data-t="menu"></h2>
+      <h3 class="rv" data-t="starter"></h3><p class="rv" data-t="starterNote"></p>
+      <h3 class="rv" data-t="main"></h3><p class="rv" data-t="mainNote"></p>
+      <h3 class="rv" data-t="dessert"></h3><p class="rv" data-t="dessertNote"></p>
+      <img class="table rv" data-src="assets/table.webp" width="1100" height="880" data-alt="altTable" alt="">
     </section>
 
     <!-- ===== 8. ตอบรับ ===== -->
     <section class="rsvp">
       <svg class="toast rv" viewBox="0 0 80 80" aria-hidden="true"><g class="gl"><path d="M22 14l16 5c0 14-6 22-14 20S14 26 22 14zM24 39l-7 24M9 60l16 5M19 25l17 5"/></g><g class="gr"><path d="M58 14l-16 5c0 14 6 22 14 20s10-13 2-25zM56 39l7 24M71 60l-16 5M61 25l-17 5"/></g><path d="M40 4v6M31 6l2 5M49 6l-2 5"/></svg>
-      <h2 class="rv">Will you join us?</h2>
-      <p class="rv">Your presence is our gift.<br>Kindly reply by<br>25 November 2027</p>
+      <h2 class="rv" data-t="join"></h2>
+      <p class="rv" data-t="joinNote"></p>
       <button class="btn rv" id="rsvp">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0112 7a4.500 4.500 0 019 1.500c0 3-2 6.500-9 11.500z"/></svg>RSVP</button>
-      <p class="script sign rv">Gregory &amp; Anna</p>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0112 7a4.500 4.500 0 019 1.500c0 3-2 6.500-9 11.500z"/></svg><span data-t="rsvp"></span></button>
+      <p class="script sign rv"><span data-t="name1"></span> &amp; <span data-t="name2"></span></p>
     </section>
   </div>
 </main>
@@ -112,24 +112,27 @@
 <!-- กรอบดอกไม้ ตรึงอยู่กับจอ เนื้อหาเลื่อนผ่านข้างใต้ -->
 <div class="paper" aria-hidden="true"></div>
 <div class="frame" aria-hidden="true"><img class="ft" src="assets/frame-top.webp" alt=""><img class="fb" src="assets/frame-bottom.webp" alt=""></div>
-<div class="hint" aria-hidden="true"><span class="caps">Scroll for more details</span><i></i></div>
-<button id="sound" aria-label="Mute music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="sp" d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15 9a4 4 0 010 6M17.500 6.500a8 8 0 010 11"/><path class="off" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg></button>
+<div class="hint" aria-hidden="true"><span class="caps" data-t="scroll"></span><i></i></div>
+<button id="sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="sp" d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15 9a4 4 0 010 6M17.500 6.500a8 8 0 010 11"/><path class="off" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg></button>
+
+<button id="lang"><span></span></button>
 
 <dialog id="dlg" aria-labelledby="dt">
   <form id="form">
-    <button type="button" class="x" id="close" aria-label="Close">&times;</button>
-    <h2 id="dt">RSVP</h2>
-    <label for="f-name">Your name</label><input id="f-name" required autocomplete="name">
-    <fieldset><legend>Will you attend?</legend>
-      <label><input type="radio" name="go" id="f-yes" value="Joyfully accepts" checked><span>Joyfully accept</span></label>
-      <label><input type="radio" name="go" id="f-no" value="Regretfully declines"><span>Regretfully decline</span></label></fieldset>
-    <label for="f-n">Number of guests</label><select id="f-n"><option>1</option><option>2</option><option>3</option><option>4</option></select>
-    <label for="f-note">Food allergies or a note</label><textarea id="f-note" rows="2"></textarea>
-    <a class="btn" id="line" target="_blank" rel="noopener">Send via LINE</a>
-    <button type="button" class="ghost" id="copy">Copy reply</button>
+    <button type="button" class="x" id="close" data-aria="close">&times;</button>
+    <h2 id="dt" data-t="rsvp"></h2>
+    <label for="f-name" data-t="yourName"></label><input id="f-name" required autocomplete="name">
+    <fieldset><legend data-t="attend"></legend>
+      <label><input type="radio" name="go" id="f-yes" value="yes" checked><span data-t="yes"></span></label>
+      <label><input type="radio" name="go" id="f-no" value="no"><span data-t="no"></span></label></fieldset>
+    <label for="f-n" data-t="guests"></label><select id="f-n"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+    <label for="f-note" data-t="note"></label><textarea id="f-note" rows="2"></textarea>
+    <a class="btn" id="line" target="_blank" rel="noopener" data-t="send"></a>
+    <button type="button" class="ghost" id="copy" data-t="copy"></button>
     <p id="msg" role="status"></p>
   </form>
 </dialog>
+<script src="text.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
