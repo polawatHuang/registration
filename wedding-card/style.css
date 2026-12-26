@@ -21,7 +21,7 @@ button,a{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 #envelope{position:fixed;z-index:50;top:0;bottom:0;left:50%;width:var(--w);margin-left:calc(var(--w)/-2);overflow:hidden;background:#f3d3c6;--cut:.3}
 .flap-text{position:absolute;inset:9.5% 21% auto;color:#7d5546;text-shadow:0 1px 0 #fff9}
 .flap-text .script{font-size:clamp(34px,calc(var(--w)*.1),46px);line-height:1.1;overflow-wrap:anywhere}
-.flap-text .formal{font-size:14px;margin-top:4px}
+.flap-text .formal{font-size:14px;text-wrap:balance;margin-top:4px}
 .tap{margin-top:clamp(14px,3.4vh,34px);animation:pulse 2.4s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.45}}
 /* วงแสงเต้นรอบตราประทับ ชวนให้แตะ */
