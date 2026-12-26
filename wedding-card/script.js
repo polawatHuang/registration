@@ -54,6 +54,57 @@ function petals() {
   requestAnimationFrame(f);
 }
 
+/* ---------- ลมพัดดอกไม้สองข้าง ---------- */
+// ดัดภาพกรอบด้วย WebGL: โคนชิดขอบแทบไม่ขยับ ปลายใบไหวมาก และลมไล่เป็นระลอกจากบนลงล่าง
+// เครื่องไหนใช้ไม่ได้ ภาพ <img> เดิมยังแสดงอยู่ แขกแค่ไม่เห็นลม
+const BREEZE = `precision highp float;
+uniform vec2 S; uniform float T; uniform sampler2D A, B;
+const float IW = 1.06, IH = 1.272; // ขนาดภาพเทียบความกว้างการ์ด ต้องตรงกับ .frame img ใน style.css
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, S.y - gl_FragCoord.y) / S.x; float H = S.y / S.x;
+  float side = step(.5, p.x), e = min(p.x, 1. - p.x), a = smoothstep(.0, .17, e); a *= a * .8 + .2;
+  if (e > .45) { gl_FragColor = vec4(0.); return; }
+  float gust = .45 + .35 * sin(p.y * 2.3 - T * .9 + side * 1.4) + .2 * sin(p.y * 1.1 - T * .43 + 2.);
+  float q = T + side * 3.7;
+  vec2 d = vec2(sin(p.y * 6. - q * 1.5) + .5 * sin(p.y * 15. + p.x * 9. - q * 2.3), .8 * sin(p.y * 9. + p.x * 22. - q * 1.8) + .35 * sin(p.y * 21. - q * 2.9)) * .0115 * gust;
+  d += vec2(sin(p.y * 70. + p.x * 40. - q * 5.), cos(p.x * 80. - p.y * 30. + q * 5.7)) * .0011 * gust; // ใบเล็กสั่นระริก
+  p += d * a;
+  vec2 u = vec2((p.x + .03) / IW, p.y / IH), v = vec2(u.x, (p.y - H + IH) / IH);
+  u.y = max(u.y, 0.); v.y = min(v.y, 1.); // ใบที่ไหวพ้นขอบจอ ห้ามเปิดช่องว่างที่ขอบ
+  vec4 t = u.y > 1. ? vec4(0.) : texture2D(A, u) * (1. - smoothstep(.89, 1., u.y));
+  vec4 b = v.y < 0. ? vec4(0.) : texture2D(B, v) * smoothstep(0., .06, v.y);
+  gl_FragColor = (t + b * (1. - t.a)) * (1. - smoothstep(.3, .45, e));
+}`;
+async function breeze() {
+  const box = $('.frame'), ims = $$('.frame img'), cv = document.createElement('canvas');
+  try {
+    await Promise.all(ims.map(im => im.complete && im.naturalWidth ? 0 : new Promise((ok, no) => { im.addEventListener('load', ok); setTimeout(no, 60000); })));
+    const g = cv.getContext('webgl', { premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' }); if (!g) return;
+    const pr = g.createProgram();
+    for (const [k, s] of [[g.VERTEX_SHADER, 'attribute vec2 P;void main(){gl_Position=vec4(P,0.,1.);}'], [g.FRAGMENT_SHADER, BREEZE]]) { const o = g.createShader(k); g.shaderSource(o, s); g.compileShader(o); g.attachShader(pr, o); }
+    g.linkProgram(pr); if (!g.getProgramParameter(pr, g.LINK_STATUS)) return; g.useProgram(pr);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.bindAttribLocation(pr, 0, 'P'); g.vertexAttribPointer(g.getAttribLocation(pr, 'P'), 2, g.FLOAT, false, 0, 0);
+    g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    ims.forEach((im, i) => {
+      g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, g.createTexture());
+      for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, k, v);
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im); g.uniform1i(g.getUniformLocation(pr, 'AB'[i]), i);
+    });
+    const S = g.getUniformLocation(pr, 'S'), T = g.getUniformLocation(pr, 'T');
+    const size = () => { const d = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(box.clientWidth * d); cv.height = Math.round(box.clientHeight * d); g.viewport(0, 0, cv.width, cv.height); g.uniform2f(S, cv.width, cv.height); };
+    box.append(cv); size(); addEventListener('resize', size);
+    let dead = false, last = 0; const t0 = performance.now();
+    cv.addEventListener('webglcontextlost', () => { dead = true; cv.remove(); box.classList.remove('windy'); });
+    // 30 เฟรมต่อวินาทีพอสำหรับลมเบา ๆ และหยุดวาดตอนหน้าแรกบังกรอบอยู่ ประหยัดแบตเตอรี่
+    const f = t => {
+      if (dead) return; requestAnimationFrame(f);
+      if (t - last < 30 || (scrollY < 2 && last)) return; last = t;
+      g.uniform1f(T, (t - t0) / 1000); g.drawArrays(g.TRIANGLES, 0, 3); box.classList.add('windy');
+    };
+    requestAnimationFrame(f);
+  } catch { cv.remove(); box.classList.remove('windy'); }
+}
+
 /* ---------- เติมข้อมูล ---------- */
 const to = new URLSearchParams(location.search).get('to');
 if (to) $('#guest').textContent = 'Dear ' + to.slice(0, 40);
@@ -109,6 +160,7 @@ async function open() {
   await env.animate([{ opacity: 1 }, { opacity: 0 }], { duration: calm ? 300 : 1300, easing: 'ease-in-out', fill: 'both' }).finished;
   env.remove();
   $('#sound').classList.add('show');
+  if (!calm) breeze();
   await wait(calm ? 0 : 4200); ready = true; hint();
 }
 $('#open').onclick = open;

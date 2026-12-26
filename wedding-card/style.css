@@ -118,6 +118,8 @@ h3{font-size:34px;line-height:1.2}
 .frame{z-index:2;top:0;height:100lvh;overflow:hidden}
 .paper{z-index:0;top:0;height:100lvh;background:linear-gradient(90deg,#f4cfc0,#fbe9e0 28% 72%,#f4cfc0)}
 .frame img{position:absolute;left:-3%;width:106%;max-width:none;height:auto}
+.frame canvas{position:absolute;inset:0;width:100%;height:100%}
+.windy img{visibility:hidden}
 /* แผ่นบนทับแผ่นล่าง: แผ่นล่างต้องทึบเต็มก่อนแผ่นบนเริ่มจาง กุหลาบช่วงรอยต่อจะได้ไม่โปร่งแสง */
 .ft{top:0;z-index:1;-webkit-mask:linear-gradient(#000 89%,#0000);mask:linear-gradient(#000 89%,#0000)}
 .fb{bottom:0;-webkit-mask:linear-gradient(#0000,#000 6%);mask:linear-gradient(#0000,#000 6%)}
