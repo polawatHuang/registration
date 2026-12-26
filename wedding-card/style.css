@@ -36,10 +36,12 @@ button,a{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 #card{position:relative;width:var(--w);margin:auto}
 .hero{position:relative;z-index:3;height:100svh;min-height:560px;overflow:hidden;background:#f3a9a4;box-shadow:0 6px 24px #7a2d3355}
 .scene>img{object-position:50% 100%}
-.go .scene{animation:push 7s cubic-bezier(.16,.6,.2,1) both}
+.go .scene{--cut:.55;animation:push 7s cubic-bezier(.16,.6,.2,1) both}
 @keyframes push{from{transform:translateX(-50%) scale(1.13)}to{transform:translateX(-50%)}}
 .scene{transform-origin:50% 78%}
-#couple{position:absolute;left:50%;top:57.6%;height:28%;transform:translateX(-50%)}
+/* เงาบนพื้น ให้คู่บ่าวสาวยืนติดพื้น ไม่ลอย */
+.scene::after{content:'';position:absolute;left:29%;top:81.6%;width:46%;height:3.6%;border-radius:50%;background:radial-gradient(closest-side,#7a1f2a8c,#7a1f2a40 55%,#0000)}
+#couple{z-index:1;position:absolute;left:50%;top:57.6%;height:28%;transform:translateX(-50%)}
 #petals{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .hero-text{position:absolute;inset:9% 0 auto;color:#3d0d1a;text-shadow:0 0 10px #ffd9d2,0 0 3px #ffd9d2}
 .ln{display:block;opacity:0}
@@ -52,6 +54,7 @@ h1{font:400 clamp(38px,7.2svh,58px)/1.02 var(--script)}
 .quote{margin-top:1.6svh}
 
 /* ---------- เนื้อหา ---------- */
+.hero::after{content:'';position:absolute;z-index:1;inset:auto 0 0;height:7%;background:linear-gradient(#f6d3c500,#f6d3c5);pointer-events:none}
 .content{position:relative;z-index:1;background:linear-gradient(90deg,#f4cfc0,#fbe9e0 28% 72%,#f4cfc0);padding:24svh calc(var(--w)*.17) 30svh}
 section+section{margin-top:clamp(120px,22svh,190px)}
 h2{font-size:clamp(42px,calc(var(--w)*.115),56px);line-height:1.1}
@@ -106,12 +109,14 @@ h3{font-size:34px;line-height:1.2}
 /* ---------- ของที่ตรึงอยู่กับจอ ---------- */
 .frame,.hint{position:fixed;left:50%;width:var(--w);margin-left:calc(var(--w)/-2);pointer-events:none}
 .frame{z-index:2;top:0;height:100dvh;overflow:hidden;background:linear-gradient(#f0bfa9e6,#f4cfc000 9%,#f4cfc000 84%,#e9b09de0)}
-.frame img{position:absolute;left:0;width:100%;height:auto}
+.frame img{position:absolute;left:-7.5%;width:115%;max-width:none;height:auto}
 .ft{top:0;-webkit-mask:linear-gradient(#000 78%,#0000);mask:linear-gradient(#000 78%,#0000)}
 .fb{bottom:0;-webkit-mask:linear-gradient(#0000,#000 16%);mask:linear-gradient(#0000,#000 16%)}
 .hint{z-index:4;bottom:calc(16px + env(safe-area-inset-bottom,0px));color:var(--wine);opacity:0;transition:opacity .8s}
 .hint.show{opacity:1}
-.hint span{letter-spacing:.04em;text-shadow:0 0 6px #fbded3,0 0 6px #fbded3}
+.hint span{padding:3px 14px;background:radial-gradient(closest-side,#fbe3d8e6,#fbe3d800);letter-spacing:.04em;text-shadow:0 0 6px #fbded3,0 0 6px #fbded3}
+/* จอเตี้ย: เหลือแค่ไอคอนเมาส์ ไม่ให้ข้อความทับคู่บ่าวสาว */
+@media(max-height:800px){.hint span{display:none}}
 .hint i{display:block;width:17px;height:27px;margin:5px auto 0;border:1.5px solid;border-radius:9px}
 .hint i::after{content:"";display:block;width:2px;height:6px;margin:5px auto;background:currentColor;border-radius:2px;animation:wheel 1.6s infinite}
 @keyframes wheel{from{opacity:1}to{opacity:0;transform:translateY(8px)}}
