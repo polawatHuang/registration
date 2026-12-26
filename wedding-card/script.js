@@ -18,18 +18,40 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const env = $('#envelope'), card = $('#card');
 
-/* ---------- วาดภาพ ---------- */
-let size = '';
-function paint() {
-  // แถบ URL บนมือถือทำให้ความสูงเปลี่ยนบ่อย จึงวาดใหม่เฉพาะเมื่อขนาดเปลี่ยนจริง
-  const k = innerWidth + '/' + Math.round(innerHeight / 160); if (k === size) return; size = k;
-  if (env.isConnected && !env.classList.contains('opening')) Art.envelope($('.sides'), $('.flap canvas'));
-  Art.jungle($('.jungle')); Art.side($('.fl'), false); Art.side($('.fr'), true);
-  Art.barn($('.barn')); Art.wisteria($('.wist'));
-  if (innerWidth > 500 && !document.body.style.backgroundImage) document.body.style.backgroundImage = `url(${Art.backdrop()})`;
+/* ---------- ภาพเคลื่อนไหวจากแผ่นเฟรม ---------- */
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function sheet(sel, src, n, cols) {
+  const cv = $(sel), c = cv.getContext('2d'), im = new Image(); let at = 0; im.src = src;
+  const draw = i => { at = i; if (!im.complete || !im.naturalWidth) return; const w = im.naturalWidth / cols, h = im.naturalHeight / Math.ceil(n / cols); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(im, i % cols * w, Math.floor(i / cols) * h, w, h, 0, 0, cv.width, cv.height); };
+  im.onload = () => draw(at);
+  return { draw, n, el: cv };
 }
-Art.sealSprig($('#sprig')); paint();
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(paint, 200); });
+const couple = sheet('#couple', 'assets/couple.webp', 51, 8), dance = sheet('#dance', 'assets/dance.webp', 18, 6);
+function playOnce(s, fps) { const t0 = performance.now(); (function f(t) { const i = Math.min(s.n - 1, Math.max(0, Math.floor((t - t0) / 1000 * fps))); s.draw(i); if (i < s.n - 1) requestAnimationFrame(f); })(t0); }
+// กลุ่มเต้นรำขยับเฉพาะตอนอยู่ในจอ ประหยัดแบตเตอรี่
+{
+  let on = false, i = 0;
+  const step = () => { if (!on) return; dance.draw(i = (i + 1) % dance.n); setTimeout(() => requestAnimationFrame(step), 72); };
+  if (!calm) new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) step(); }).observe(dance.el);
+}
+// กลีบกุหลาบปลิวผ่านหน้าแรก
+function petals() {
+  const cv = $('#petals'), c = cv.getContext('2d'), im = new Image(), d = Math.min(devicePixelRatio || 1, 2); im.src = 'assets/petals.webp';
+  let w, h; const size = () => { w = cv.offsetWidth; h = cv.offsetHeight; cv.width = w * d; cv.height = h * d; c.scale(d, d); }; size(); addEventListener('resize', size);
+  const R = Math.random, P = Array.from({ length: 22 }, () => ({ x: R(), y: -R() * 1.3, s: 9 + R() ** 2 * 24, k: Math.floor(R() * 6), v: .035 + R() * .05, a: R() * 6, r: R() * 6 }));
+  let last = performance.now(), on = true;
+  const f = t => {
+    if (!on) return; const q = Math.min(.05, (t - last) / 1000); last = t; c.clearRect(0, 0, w, h);
+    for (const p of P) {
+      p.y += p.v * q * (1 + p.s / 26); p.a += q * 1.3; p.r += q * .8; p.x += Math.sin(p.a) * .025 * q + .012 * q;
+      if (p.y > 1.06) { p.y = -.06; p.x = R(); }
+      c.save(); c.translate(p.x * w, p.y * h); c.rotate(p.r); c.scale(1, .45 + .55 * Math.abs(Math.cos(p.a))); c.globalAlpha = .92; const u = im.naturalHeight || 1; if (im.naturalWidth) c.drawImage(im, p.k * u, 0, u, u, -p.s / 2, -p.s / 2, p.s, p.s); c.restore();
+    }
+    requestAnimationFrame(f);
+  };
+  new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) { last = performance.now(); requestAnimationFrame(f); } }).observe(cv);
+  requestAnimationFrame(f);
+}
 
 /* ---------- เติมข้อมูล ---------- */
 const to = new URLSearchParams(location.search).get('to');
@@ -38,62 +60,24 @@ $('#map').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIC
 $('#plan').innerHTML = CONFIG.plan.map(([t, n, d, p]) => `<li class="rv"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="${p}"/></svg><time>${t}</time><b>${n}</b><p>${d}</p></li>`).join('');
 $$('.ln').forEach((e, i) => e.style.setProperty('--i', i));
 
-// โต๊ะอาหารลายเส้นสีน้ำเงิน
-{
-  const P = d => `<path d="${d}"/>`, F = d => `<path class="f" d="${d}"/>`, E = (x, y, a, b) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}"/>`;
-  const plate = (x, y, r) => E(x, y, r, r * .82) + E(x, y, r * .72, r * .58) + Array.from({ length: 16 }, (_, i) => { const a = i / 16 * 6.283; return P(`M${x + Math.cos(a) * r * .8} ${y + Math.sin(a) * r * .65}L${x + Math.cos(a) * r * .92} ${y + Math.sin(a) * r * .75}`); }).join('');
-  const candle = (x, y) => P(`M${x} ${y}v-56h9v56zM${x - 9} ${y}h27l-5 8h-17z`) + F(`M${x + 4.500} ${y - 60}c-7-7 0-13 0-19 5 7 7 13 0 19z`);
-  const flower = (x, y) => E(x, y, 4, 4) + [0, 1, 2, 3, 4].map(i => { const a = i * 1.257; return E(x + Math.cos(a) * 9, y + Math.sin(a) * 9, 6, 5); }).join('');
-  $('#table').innerHTML =
-    P('M18 262C8 190 70 118 200 112s196 60 184 146') + P('M18 262c50 26 300 34 366-4M60 276v22M130 284v14M250 286v12M330 276v22M384 258v34M18 262v30') +
-    P('M166 128c-6-14-4-28 0-38h26c5 12 5 26 0 38z') + P('M172 90c-4-22-16-30-26-40M179 90V40M186 90c4-20 14-28 24-36M176 90c-8-14-20-18-30-18M184 88c8-12 18-14 28-14') +
-    flower(143, 42) + flower(179, 28) + flower(213, 46) + flower(140, 74) + flower(216, 76) + candle(236, 128) + candle(104, 140) +
-    P('M98 176c-6-16 24-28 74-28s78 12 70 26c-6 14-134 16-144 2z') + P('M112 166c-2-14 18-20 26-12 6-12 26-12 30-2 8-10 28-8 30 4 12-6 26 0 24 12M124 160l8 10M150 154l8 12M178 154l8 12M204 160l8 8') +
-    plate(170, 226, 46) + P('M150 206c2 14 0 28-4 40M158 202l-2 46M170 202v48M178 206c6 8 6 16 0 20v24M190 208c-4 14-2 28 4 38') +
-    plate(300, 178, 38) + E(300, 176, 15, 10) + plate(62, 226, 32) +
-    P('M226 158h44l-21 26zM249 184v34M236 220c8-5 18-5 26 0-8 4-18 4-26 0z') + F('M232 165h33l-16 18z') +
-    P('M310 98c0 16 8 24 18 24s18-8 18-24zM328 122v24M317 148c7-4 15-4 22 0-7 3-15 3-22 0z') + F('M313 106h30c-2 8-8 14-15 14s-13-6-15-14z') +
-    P('M96 178c0 16 6 22 14 22s14-6 14-22zM110 200v22M101 224c6-4 12-4 18 0-6 3-12 3-18 0z') + F('M97 184h26c-1 9-6 14-13 14s-12-5-13-14z') +
-    P('M112 214l-8 44M106 214l-4 12M118 216l-4 12M226 232l8 26M238 236l6 22') + F('M262 238c4-5 9-1 8 3s-8 5-8-3z') +
-    P('M352 150c14 8 20 20 20 34l-20 6c-4-14-4-28 0-40zM358 162l8 22');
-  $$('#table *').forEach((e, i) => { e.setAttribute('pathLength', 1); e.style.setProperty('--i', i % 60); });
-}
-
 /* ---------- เปิดซอง ---------- */
-const wait = ms => new Promise(r => setTimeout(r, ms));
-function dust() { // ละอองทองลอยขึ้นจากปากซอง
-  const [c, w, h] = Art.fit($('.dust')), P = Array.from({ length: 130 }, () => ({ x: w / 2 + (Math.random() - .5) * w * .5, y: h * .46, a: -Math.random() * Math.PI, v: 30 + Math.random() * 230, r: .6 + Math.random() * 2.4, t: Math.random() * 2.2, k: Math.random() * 6 }));
-  const t0 = performance.now();
-  (function f(n) {
-    const t = (n - t0) / 1000; if (t > 5.4 || !env.isConnected) return;
-    c.clearRect(0, 0, w, h);
-    for (const p of P) { const q = t - p.t; if (q < 0 || q > 3) continue; const e = 1 - Math.exp(-q * 1.3); c.globalAlpha = Math.max(0, (1 - q / 3) * (.55 + .45 * Math.sin(q * 9 + p.k))); c.fillStyle = p.r > 1.9 ? '#fff' : '#fff2a8'; c.beginPath(); c.arc(p.x + Math.cos(p.a) * p.v * e, p.y + Math.sin(p.a) * p.v * e + q * q * 7, p.r, 0, 7); c.fill(); }
-    requestAnimationFrame(f);
-  })(t0);
-}
+const film = $('#film');
 async function open() {
   if (env.classList.contains('opening')) return;
   env.classList.add('opening'); $('#open').disabled = true; scrollTo(0, 0); Music.start();
-  const an = (s, k, duration, delay = 0, easing = 'ease-in-out') => $(s).animate(k, { duration, delay, easing, fill: 'both' });
-  const fade = (a, b) => [{ opacity: a }, { opacity: b }];
   if (!calm) {
-    dust();
-    an('.flap-text', fade(1, 0), 500);
-    an('.seal', [{ transform: 'scale(1)' }, { transform: 'scale(.94)' }, { transform: 'scale(1)' }], 420);
-    an('.flap', [{ transform: 'rotateX(0)' }, { transform: 'rotateX(24deg)', offset: .3 }, { transform: 'rotateX(108deg)' }], 3000, 300, 'cubic-bezier(.5,.1,.65,.9)');
-    an('.flap-shadow', [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scaleY(.6)' }], 1300, 300);
-    an('.slit', fade(0, .95), 1800, 400);
-    an('.glow', fade(0, 1), 1900, 1700);
-    an('.rays', [{ opacity: 0, transform: 'rotate(-10deg) scale(.7)' }, { opacity: 1, offset: .45 }, { opacity: .5, transform: 'rotate(16deg) scale(1.25)' }], 3500, 1500, 'linear');
-    an('.shaft', [{ opacity: 0, transform: 'scaleY(.2)' }, { opacity: 1, transform: 'scaleY(1.5)' }], 1300, 2700);
-    an('.veil', fade(0, 1), 1000, 3700);
-    await wait(4800);
+    try { // เน็ตช้า: รอวิดีโอได้ไม่เกิน 5 วินาที แล้วข้ามไปหน้าแรกเลย แขกจะได้ไม่ค้างที่ซอง
+      await Promise.race([film.play(), wait(5000).then(() => { throw 0; })]);
+      env.classList.add('playing');
+      await Promise.race([wait(9000), new Promise(r => { const f = () => film.ended || film.currentTime > film.duration - .12 ? r() : requestAnimationFrame(f); f(); })]);
+    } catch { film.pause(); }
   }
   document.body.classList.remove('locked'); card.inert = false; card.classList.add('go');
-  await env.animate([{ opacity: 1 }, { opacity: 0 }], { duration: calm ? 300 : 1100, easing: 'ease-in', fill: 'both' }).finished;
+  if (calm) couple.draw(couple.n - 1); else { petals(); wait(900).then(() => playOnce(couple, 10.5)); }
+  await env.animate([{ opacity: 1 }, { opacity: 0 }], { duration: calm ? 300 : 1300, easing: 'ease-in-out', fill: 'both' }).finished;
   env.remove();
   $('#sound').classList.add('show');
-  await wait(calm ? 0 : 3800); ready = true; hint();
+  await wait(calm ? 0 : 4200); ready = true; hint();
 }
 $('#open').onclick = open;
 
@@ -109,7 +93,7 @@ addEventListener('scroll', () => {
   plan.style.setProperty('--p', Math.min(1, Math.max(0, (innerHeight * .62 - r.top) / r.height)).toFixed(3));
 }, { passive: true });
 const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { rootMargin: '0px 0px -14% 0px', threshold: .1 });
-$$('.rv,.table').forEach(e => seen.observe(e));
+$$('.rv').forEach(e => seen.observe(e));
 
 /* ---------- นับถอยหลัง ---------- */
 const due = +new Date(CONFIG.date), two = n => String(n).padStart(2, '0');

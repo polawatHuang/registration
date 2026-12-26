@@ -13,88 +13,29 @@
 </head>
 <body class="locked">
 
-<!-- ===== 1. ซองจดหมาย ===== -->
+<!-- ===== 1. ซองจดหมาย: วิดีโอเรนเดอร์ 3D เล่นเมื่อแตะ ===== -->
 <div id="envelope">
-  <div class="lining"></div>
-  <canvas class="sides"></canvas>
-  <div class="slit"></div>
-  <div class="flap-shadow"></div>
-  <div class="flap">
-    <canvas></canvas>
+  <div class="cover">
+    <video id="film" src="assets/open.mp4" muted playsinline preload="auto" disablepictureinpicture></video>
+    <img class="still" src="assets/envelope.webp" alt="">
     <div class="flap-text">
       <p class="script" id="guest">Dear Guest</p>
       <p class="formal">you are invited to our wedding</p>
       <p class="caps tap">Tap the seal to open</p>
     </div>
-    <svg class="seal" viewBox="0 0 120 120" aria-hidden="true">
-      <defs>
-        <radialGradient id="wax" cx=".35" cy=".28" r=".85"><stop offset="0" stop-color="#fbeee3"/><stop offset=".5" stop-color="#e6cdbb"/><stop offset="1" stop-color="#b8937c"/></radialGradient>
-        <linearGradient id="dish" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bf9b85"/><stop offset=".45" stop-color="#dfc4b1"/><stop offset="1" stop-color="#f6e4d7"/></linearGradient>
-      </defs>
-      <path fill="url(#wax)" d="M60 3c14-1 24 4 34 12s19 17 22 31-1 27-7 39-16 23-30 29-28 4-41-1S15 98 8 85 1 59 5 45s13-24 24-32S46 4 60 3z"/>
-      <circle cx="60" cy="59" r="43" fill="url(#dish)"/>
-      <circle cx="60" cy="59" r="43" fill="none" stroke="#fff6ee" stroke-width="1.6" opacity=".75"/>
-      <circle cx="60" cy="59" r="39" fill="#e4cbb9"/>
-      <g id="sprig" fill="none" stroke-linecap="round"></g>
-    </svg>
+    <i class="ring"></i>
   </div>
-  <div class="glow"></div>
-  <div class="rays"></div>
-  <div class="shaft"></div>
-  <canvas class="dust"></canvas>
-  <div class="veil"></div>
   <button id="open" aria-label="Open the invitation"></button>
 </div>
 
 <main id="card" inert>
   <!-- ===== 2. หน้าแรก: สวนปาล์มกับคู่บ่าวสาว ===== -->
   <section class="hero">
-    <canvas class="jungle"></canvas>
-    <div class="couple" aria-hidden="true">
-      <!-- ท่าที่ 1: เดินหันหลังคู่กัน -->
-      <svg class="pose walk" viewBox="0 0 220 300">
-        <ellipse cx="112" cy="288" rx="86" ry="7" fill="#a53a4c" opacity=".3"/>
-        <path fill="#fff7f3" d="M116 128c-6 34-22 98-26 158 26 8 72 7 98-2-8-54-26-120-44-156z"/>
-        <path fill="#f3d2cb" d="M131 134c2 50 10 104 24 152 12 0 24-2 33-4-8-52-26-118-44-152z"/>
-        <path fill="none" stroke="#e8bdb6" stroke-width="1.6" d="M124 140c-4 48-10 98-12 146M137 140c6 46 16 98 30 142"/>
-        <path fill="#d99a78" d="M112 86c5-4 9-5 12-8l9-1c3 4 9 5 15 9 1 14-1 22-3 30h-29c-3-9-5-18-4-30z"/>
-        <path fill="#fffaf7" d="M115 104c7 7 23 7 31 0-1 12-3 18-2 28h-28c1-10 0-18-1-28z"/>
-        <path fill="none" stroke="#d99a78" stroke-width="7.5" stroke-linecap="round" d="M146 90c7 24 12 44 21 66"/>
-        <ellipse cx="129" cy="63" rx="13" ry="16" fill="#d99a78"/>
-        <path fill="#3a1b16" d="M129 43c12 0 17 9 16 20-1 9-6 14-15 14s-17-5-17-15c0-12 6-19 16-19z"/>
-        <circle cx="131" cy="76" r="8" fill="#4b241c"/><circle cx="139" cy="70" r="2.4" fill="#fff"/><circle cx="124" cy="72" r="2.2" fill="#fff"/>
-        <g class="bq"><path stroke="#7d3a3f" stroke-width="3" d="M168 158l8 24"/><circle cx="166" cy="165" r="7" fill="#c43a51"/><circle cx="177" cy="164" r="7" fill="#e8747f"/><circle cx="172" cy="174" r="8" fill="#a8233d"/><circle cx="180" cy="175" r="5.5" fill="#f4b0ac"/></g>
-        <g class="lg1"><path fill="#1d1218" d="M54 158h26c1 44-2 84-6 124H58c0-46-6-82-4-124z"/><path fill="#0e080c" d="M57 280h17l1 8H53c0-4 2-6 4-8z"/></g>
-        <g class="lg2"><path fill="#271820" d="M74 158h24c0 42-2 78-7 116H78c0-44-6-76-4-116z"/><path fill="#0e080c" d="M77 272h15l3 8H75z"/></g>
-        <path fill="#22151b" d="M66 70c-12 3-20 6-23 14-3 26-1 54 3 86 18 5 38 5 56 0 3-30 5-60 1-84-3-8-11-13-23-16z"/>
-        <path fill="#34222a" d="M75 76c-1 34-1 64 0 97 10 0 19-1 27-3 3-30 5-60 1-84-3-6-16-10-28-10z"/>
-        <path fill="none" stroke="#1a0f14" stroke-width="12" stroke-linecap="round" d="M47 88c-4 26-4 50 1 74"/>
-        <path fill="none" stroke="#2a1a21" stroke-width="12" stroke-linecap="round" d="M99 88c10 14 18 24 28 34"/>
-        <ellipse cx="131" cy="124" rx="6" ry="4.6" fill="#c98a68"/><circle cx="48" cy="170" r="5" fill="#c98a68"/>
-        <path fill="#fff" d="M64 69c5 4 13 4 18 0v5c-5 3-13 3-18 0z"/><path fill="#c98a68" d="M66 56h15v14c-4 3-11 3-15 0z"/>
-        <path fill="#1f1113" d="M74 22c13 0 19 9 18 21-1 13-7 20-18 20s-18-8-18-20c0-13 6-21 18-21z"/>
-        <path fill="#c98a68" d="M56 42c-4-1-4 8 1 9zM92 42c4-1 4 8-1 9z"/>
-      </svg>
-      <!-- ท่าที่ 2: หันมาจูบกัน -->
-      <svg class="pose kiss" viewBox="0 0 220 300">
-        <ellipse cx="118" cy="288" rx="92" ry="7" fill="#a53a4c" opacity=".3"/>
-        <path fill="#1d1218" d="M56 160h26c0 44-2 84-10 122H56c4-44-2-80 0-122z"/><path fill="#0e080c" d="M55 280h18c6 2 10 4 11 8H54z"/>
-        <path fill="#271820" d="M74 160h26c-2 44-6 82-14 118H72c4-40 0-76 2-118z"/><path fill="#0e080c" d="M71 276h16c6 2 10 4 11 8H71z"/>
-        <path fill="#fff7f3" d="M114 134c-6 46-20 104-26 152 34 8 86 8 118-2-14-26-44-86-66-150z"/>
-        <path fill="#f3d2cb" d="M128 138c6 54 22 104 46 151 12-1 24-3 32-5-14-26-44-86-66-150z"/>
-        <path fill="none" stroke="#e8bdb6" stroke-width="1.6" d="M121 142c-3 50-10 100-15 147M133 142c10 50 28 98 54 144"/>
-        <path fill="#22151b" d="M66 76c-10 4-16 8-18 18-2 26 0 50 3 78 18 5 34 5 52 0 3-28 6-52 3-72-2-12-10-22-24-26z"/>
-        <path fill="#fff" d="M86 78l14 10c3 8 4 18 3 28-8-10-14-22-17-38z"/><path fill="#34222a" d="M60 84c-4 30-4 58-1 90-3 0-6-1-8-2-3-28-5-52-3-78 2-5 6-8 12-10z"/>
-        <path fill="#d99a78" d="M116 86c4-3 6-6 7-12l11 2c0 6 3 8 8 12 3 10 1 18-1 26h-25c-3-10-4-18 0-28z"/>
-        <path fill="#fffaf7" d="M113 104c8 6 20 6 29 0 0 12-3 22-1 34h-27c2-12-1-22-1-34z"/>
-        <path fill="#c98a68" d="M76 60l18 4-1 14c-6 5-14 4-20-1z"/><path fill="#fff" d="M71 73c6 6 16 8 23 5l-1 6c-8 2-18 0-24-6z"/>
-        <g class="hm"><path fill="#c98a68" d="M90 28c9 2 13 8 13 15l4 9-4 2c0 6-1 13-8 13-10 1-18-6-20-16-2-12 4-24 15-23z"/><path fill="#1f1113" d="M71 60c-6-10-7-25 2-33 8-7 24-7 30 3 1 3 0 6-2 6-6-1-9 0-12 3 0 5-2 7-5 8l-2 12c-3 3-7 4-11 1z"/></g>
-        <g class="hw"><path fill="#d99a78" d="M127 47c-9-1-14 4-15 11l-5 7 4 2c0 6 2 12 9 11 9 0 16-6 17-14 1-9-3-16-10-17z"/><path fill="#3a1b16" d="M115 52c2-8 12-12 21-8 9 5 11 16 7 25-3 7-8 10-14 9 2-6 2-10 0-14-3-3-3-7-2-10-4 0-8 0-12-2z"/><circle cx="145" cy="68" r="8.5" fill="#4b241c"/><circle cx="139" cy="59" r="2.4" fill="#fff"/><circle cx="144" cy="58" r="2" fill="#fff"/></g>
-        <path fill="none" stroke="#d99a78" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M132 94c-12 6-22 2-30-3s-16-10-24-13"/>
-        <path fill="none" stroke="#2f1e26" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" d="M66 94c2 18 8 30 20 36 12 3 24 0 36-4"/>
-        <ellipse cx="130" cy="124" rx="7.5" ry="5" fill="#c98a68"/>
-      </svg>
+    <div class="cover scene">
+      <img src="assets/palms.webp" alt="" fetchpriority="high">
+      <canvas id="couple" width="400" height="480" role="img" aria-label="The couple walk together, turn to each other and kiss"></canvas>
     </div>
+    <canvas id="petals" aria-hidden="true"></canvas>
     <div class="hero-text">
       <h1><span class="ln">Gregory</span><span class="ln amp">&amp;</span><span class="ln">Anna</span></h1>
       <p class="formal req"><span class="ln">Request the pleasure of</span><span class="ln">your company</span><span class="ln">to our</span><span class="ln">wedding</span></p>
@@ -116,7 +57,7 @@
     <!-- ===== 4. สถานที่ ===== -->
     <section class="place">
       <h2 class="rv">Location</h2>
-      <canvas class="barn rv" role="img" aria-label="A white wooden barn with flowers and fairy lights"></canvas>
+      <img class="barn rv" src="assets/barn.webp" width="1000" height="980" loading="lazy" alt="A white wooden barn dressed with roses, drapes and fairy lights">
       <svg class="pin rv" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path d="M24 35c-6-7-9-11-9-15a9 9 0 0118 0c0 4-3 8-9 15z"/><circle cx="24" cy="20" r="3.4"/></svg>
       <h3 class="rv">The White Barn Garden</h3>
       <p class="rv">Ceremony and reception at the same venue</p>
@@ -136,38 +77,10 @@
 
     <!-- ===== 6. การแต่งกาย ===== -->
     <section class="dress">
-      <svg class="suit rv" viewBox="0 0 40 90" aria-hidden="true"><circle cx="20" cy="9" r="6" fill="#c98a68"/><path fill="#1f1113" d="M13 9c-1-7 4-8 8-8s7 3 6 8c-2-3-4-4-7-4s-6 1-7 4zM10 19l7-3h6l7 3 3 24-4 1-2-13v20h-14V31l-2 13-4-1zM13 50h7l-1 36h-5zM20 50h7l-1 36h-5z"/><path fill="#fff" d="M17 16h6l-3 14z"/><path fill="#1f1113" d="M16.500 17l3.500 1.500 3.500-1.500v4L20 19.500 16.500 21z"/></svg>
       <h2 class="rv">Casual Attire</h2>
       <div class="party rv" aria-hidden="true">
-        <canvas class="wist"></canvas>
-        <svg class="dancers" viewBox="0 0 400 250">
-          <ellipse cx="200" cy="243" rx="170" ry="5" fill="#8b4a3f" opacity=".16"/>
-          <g class="dn"><!-- ชาย 1 ยกแขน -->
-            <path fill="#17110f" d="M68 126l34-2c4 20 2 36-3 54l-2 54H84l1-52-6-26-2 26-12 44-13-4 12-46c0-18 0-32 4-48zM84 230h14l7 10H83zM50 216l15 5 2 16-22-3z"/>
-            <path fill="none" stroke="#17110f" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" d="M68 74L44 60l8-32M100 76l10 26-14 18"/>
-            <path fill="#1e1614" d="M66 68l16-7 20 8 4 58c-14 5-26 5-40 0z"/><path fill="#fff" d="M77 63h14l-5 38z"/><path fill="#17110f" d="M78 65l6 3 6-3v7l-6-3-6 3z"/>
-            <circle cx="53" cy="20" r="5" fill="#c98a68"/><circle cx="94" cy="121" r="5" fill="#c98a68"/><path fill="#c98a68" d="M79 50h11v13c-3 4-8 4-11 0z"/>
-            <ellipse cx="86" cy="40" rx="11.500" ry="14" fill="#d0936f"/><path fill="#1f1113" d="M73 43c-4-14 2-21 13-21 10 0 15 6 12 15-6 0-12-2-17-4-2 4-4 5-5 10z"/></g>
-          <g class="dn"><!-- หญิง 1 -->
-            <path fill="none" stroke="#d39a78" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M166 80l14-26-4-26M142 82l-12 20 12 16"/>
-            <path fill="#d39a78" d="M152 170l14 0-3 58h-8zM140 170l12 0-8 56h-7z"/><path fill="#17110f" d="M153 226h11l5 12h-6l-3-6v6h-5zM134 224h11l3 12h-6l-3-5-2 5h-5z"/>
-            <path fill="#d39a78" d="M143 74c4-3 6-4 7-10h9c1 6 3 7 8 10l-2 14h-21z"/>
-            <path fill="#19100f" d="M142 84c8 4 17 4 25 0-1 12-5 18-5 28 8 22 12 52 8 92l-12-4-2-34-12 40-14-6c4-34 6-62 14-90-1-10-2-16-2-26z"/>
-            <ellipse cx="154" cy="50" rx="10" ry="12.500" fill="#d9a07d"/><path fill="#2c1512" d="M143 52c-3-12 3-19 12-19s13 7 10 16c-6-1-10-4-13-7-3 3-6 5-9 10z"/><circle cx="147" cy="34" r="7" fill="#2c1512"/></g>
-          <g class="dn"><!-- หญิง 2 ชุดเบอร์กันดี -->
-            <path fill="#321511" d="M226 44c-8 14-6 36-14 50 12 4 20-4 24-14z"/>
-            <path fill="none" stroke="#d39a78" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M226 84l-16 16 14 16M252 82l18 8 4-22"/>
-            <path fill="#d39a78" d="M242 160l15 0 4 66h-8zM228 170l12 0-6 56h-7z"/><path fill="#4a0f1a" d="M252 224h10l6 13h-6l-4-6v6h-5zM224 224h11l2 12h-6l-3-5-2 5h-5z"/>
-            <path fill="#d39a78" d="M229 76c4-3 6-4 7-10h9c1 6 3 7 8 10l-2 14h-21z"/>
-            <path fill="#5c1420" d="M227 86c8 5 18 5 26 0 0 12-5 18-4 28 10 24 18 56 20 96-7 2-12 2-16 0l-10-48-12 50c-10 2-18 0-22-4 8-34 14-64 21-94-1-10-3-18-3-28z"/><path fill="#7d2130" d="M233 116c-4 34-12 66-20 95-2-1-4-2-4-3 8-34 14-64 21-94z"/>
-            <ellipse cx="241" cy="52" rx="10" ry="12.500" fill="#d9a07d"/><path fill="#321511" d="M228 60c-4-16 2-26 14-26 10 0 14 8 11 17-6-1-10-4-13-8-2 8-4 14-12 17z"/></g>
-          <g class="dn"><!-- ชาย 2 -->
-            <path fill="#17110f" d="M302 126l36 2c2 18 0 30 4 48l12 48-13 5-16-48-6-24-6 28-8 46-13-2 4-50c0-20 2-36 6-53zM291 228l14 2-1 10-22-2zM341 226l13-5 14 8-22 9z"/>
-            <path fill="none" stroke="#17110f" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" d="M304 78l-20 20 16 14M338 76l22 22-18 22"/>
-            <path fill="#1e1614" d="M302 70l18-8 20 7 0 60c-14 4-26 4-40-2z"/><path fill="#fff" d="M312 64h14l-7 36z"/><path fill="#17110f" d="M313 66l6 3 6-3v7l-6-3-6 3z"/>
-            <circle cx="303" cy="115" r="5" fill="#c98a68"/><circle cx="340" cy="123" r="5" fill="#c98a68"/><path fill="#c98a68" d="M313 50h11v13c-3 4-8 4-11 0z"/>
-            <ellipse cx="317" cy="41" rx="11.500" ry="14" fill="#d0936f"/><path fill="#1f1113" d="M330 45c4-14-2-23-13-23-10 0-16 6-13 16 6 0 13-2 18-5 2 4 5 7 8 12z"/></g>
-        </svg>
+        <img class="wist" src="assets/wisteria.webp" loading="lazy" alt="">
+        <canvas id="dance" width="640" height="446"></canvas>
       </div>
       <h3 class="rv">Casual smart</h3>
       <div class="who rv"><p><b>Ladies</b>Midi or long dress</p><p><b>Gentlemen</b>Suit or shirt, tie optional</p></div>
@@ -181,7 +94,7 @@
       <h3 class="rv">Starter</h3><p class="rv">Burrata, roasted peach and basil<br>warm sourdough, whipped butter</p>
       <h3 class="rv">Main</h3><p class="rv">Slow-roasted beef or grilled sea bass<br>truffle potatoes, garden greens</p>
       <h3 class="rv">Desserts</h3><p class="rv">Vanilla wedding cake<br>raspberry and rose sorbet</p>
-      <svg class="table" viewBox="0 0 400 300" role="img" aria-label="Sketch of a laid dinner table"><g id="table"></g></svg>
+      <img class="table rv" src="assets/table.webp" width="1100" height="880" loading="lazy" alt="A place setting with gold cutlery, candles and roses">
     </section>
 
     <!-- ===== 8. ตอบรับ ===== -->
@@ -197,7 +110,7 @@
 </main>
 
 <!-- กรอบดอกไม้ ตรึงอยู่กับจอ เนื้อหาเลื่อนผ่านข้างใต้ -->
-<div class="frame" aria-hidden="true"><canvas class="fl"></canvas><canvas class="fr"></canvas></div>
+<div class="frame" aria-hidden="true"><img class="ft" src="assets/frame-top.webp" alt=""><img class="fb" src="assets/frame-bottom.webp" alt=""></div>
 <div class="hint" aria-hidden="true"><span class="caps">Scroll for more details</span><i></i></div>
 <button id="sound" aria-label="Mute music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="sp" d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15 9a4 4 0 010 6M17.500 6.500a8 8 0 010 11"/><path class="off" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg></button>
 
@@ -216,7 +129,6 @@
     <p id="msg" role="status"></p>
   </form>
 </dialog>
-<script src="art.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
