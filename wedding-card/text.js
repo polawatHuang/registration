@@ -12,6 +12,9 @@ const TEXT = {
     req1: 'ขอเรียนเชิญ', req2: 'ร่วมเป็นเกียรติในงาน', req3: 'ฉลองมงคลสมรส', req4: 'ของเรา',
     date: '25 ธันวาคม 2570', quote1: 'วันสำคัญของเรา', quote2: 'จะสมบูรณ์เมื่อมีคุณ',
     scroll: 'เลื่อนลงเพื่อดูรายละเอียด',
+    // แกลเลอรี (คำบรรยายเรียงตาม CONFIG.photos ใน script.js)
+    gallery: 'เรื่องราวของเรา', galleryNote: 'ทุกช่วงเวลาที่มีกันและกัน', galleryHelp: 'แกลเลอรีรูปภาพ ปัดหรือกดลูกศรเพื่อเปลี่ยนรูป แตะเพื่อดูเต็มจอ', prev: 'รูปก่อนหน้า', next: 'รูปถัดไป',
+    photos: ['รอยยิ้มที่ทำให้ใจเต้น', 'เต้นรำไปด้วยกัน', 'สบตากันทุกครั้ง ก็ยังเขิน', 'สัญญาใจของสองเรา', 'จับมือกันไปทุกเส้นทาง', 'วันที่รอคอย', 'ตลอดไป เริ่มจากวันนี้'],
     // นับถอยหลัง
     countdown: 'นับถอยหลัง', until: 'สู่วันที่เราตอบว่า “รัก”',
     days: 'วัน', hours: 'ชั่วโมง', minutes: 'นาที', seconds: 'วินาที',
@@ -51,6 +54,8 @@ const TEXT = {
     req1: 'Request the pleasure of', req2: 'your company', req3: 'to our', req4: 'wedding',
     date: '25 December 2027', quote1: 'Can’t say', quote2: 'I do without you',
     scroll: 'Scroll for more details',
+    gallery: 'Our Story', galleryNote: 'every moment, side by side', galleryHelp: 'Photo gallery. Swipe or press the arrow keys to change photo, tap to view full screen', prev: 'Previous photo', next: 'Next photo',
+    photos: ['The smile that started it all', 'Dance with me', 'Still shy when our eyes meet', 'A promise between us', 'Hand in hand, everywhere', 'The day we waited for', 'Forever starts today'],
     countdown: 'Countdown', until: 'until we say “I do”',
     days: 'days', hours: 'hours', minutes: 'minutes', seconds: 'seconds',
     location: 'Location', venue: 'The White Barn Garden', venueNote: 'Ceremony and reception at the same venue',

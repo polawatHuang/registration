@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Gregory and Anna wedding</title>
-<meta name="claude:search" content="An animated wedding invitation card. Tap the wax seal to open a blush envelope in a burst of gold light, then scroll through a pink palm garden, countdown, venue, schedule, dress code, menu, gift QR and RSVP inside a frame of burgundy and peach roses. Also known as a digital wedding invitation or e-card landing page. Text in Thai, with a button to switch to English.">
+<meta name="claude:search" content="An animated wedding invitation card. Tap the wax seal to open a blush envelope in a burst of gold light, then scroll through a pink palm garden, 3D photo gallery, countdown, venue, schedule, dress code, menu, gift QR and RSVP inside a frame of burgundy and peach roses. Also known as a digital wedding invitation or e-card landing page. Text in Thai, with a button to switch to English.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f3d3c6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,6 +45,18 @@
   </section>
 
   <div class="content">
+    <!-- ===== แกลเลอรี: รูปและคำบรรยายตั้งที่ CONFIG.photos และ text.js ===== -->
+    <section class="gallery" id="gallery">
+      <h2 class="rv" data-t="gallery"></h2>
+      <p class="formal rv" data-t="galleryNote"></p>
+      <div class="reel rv" id="reel" role="group" data-aria="galleryHelp">
+        <img class="spray" data-src="assets/spray.webp" alt="">
+        <img class="spray two" data-src="assets/spray.webp" alt="">
+      </div>
+      <p class="script cap" id="cap" aria-live="off"></p>
+      <div class="nav rv"><button data-go="-1" data-aria="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><i id="dots" aria-hidden="true"></i><button data-go="1" data-aria="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    </section>
+
     <!-- ===== 3. นับถอยหลัง ===== -->
     <section class="count">
       <h2 class="rv" data-t="countdown"></h2>
@@ -134,6 +146,12 @@
 <button id="sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="sp" d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15 9a4 4 0 010 6M17.500 6.500a8 8 0 010 11"/><path class="off" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg></button>
 
 <button id="lang"><span></span></button>
+
+<dialog id="view" data-aria="gallery">
+  <button class="x" data-aria="close">&times;</button>
+  <figure><img id="big" alt=""><figcaption class="script" id="bigcap"></figcaption></figure>
+  <button data-go="-1" data-aria="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button data-go="1" data-aria="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+</dialog>
 
 <dialog id="dlg" aria-labelledby="dt">
   <form id="form">

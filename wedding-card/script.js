@@ -5,6 +5,7 @@ const CONFIG = {
   date: '2027-12-25T14:00:00+07:00',
   mapQuery: 'White Barn Garden',   // ชื่อสถานที่หรือพิกัดสำหรับ Google Maps
   music: '',                       // ใส่ไฟล์เพลง เช่น 'song.mp3' ถ้าว่างจะเล่น Canon in D แบบกล่องดนตรี
+  photos: ['photo-1', 'photo-2', 'photo-3', 'photo-4', 'photo-5', 'photo-6', 'photo-7'].map(n => `assets/${n}.webp`),  // รูปแนวตั้ง 840x1200 วางทับชื่อเดิม หรือเพิ่มลดรายการตรงนี้
   giftQr: 'assets/qr-sample.png',  // วางรูป QR รับเงินจริงใน assets แล้วแก้ชื่อไฟล์ตรงนี้ ป้าย "ตัวอย่าง" จะหายเอง
   rsvpUrl: '',                     // ใส่ลิงก์ Google Form ถ้าว่างจะใช้ฟอร์มในการ์ดแล้วส่งทาง LINE
   plan: [ // เวลาและไอคอน ส่วนชื่อช่วงงานอยู่ใน text.js
@@ -112,6 +113,8 @@ $('#map').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIC
 $('#plan').innerHTML = CONFIG.plan.map(([t, p], i) => `<li class="rv"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="${p}"/></svg><time>${t}</time><b data-t="plan.${i}.0"></b><p data-t="plan.${i}.1"></p></li>`).join('');
 $$('.ln').forEach((e, i) => e.style.setProperty('--i', i));
 
+$('#reel').insertAdjacentHTML('afterbegin', CONFIG.photos.map(s => `<figure><span><img data-src="${s}" alt="" draggable="false"></span></figure>`).join(''));
+$('#dots').innerHTML = CONFIG.photos.map(() => '<b></b>').join('');
 $('#qr').dataset.src = CONFIG.giftQr; $('#qr-sample').hidden = !CONFIG.giftQr.includes('sample');
 
 /* ---------- สลับภาษา: ไทยเป็นค่าเริ่มต้น จำภาษาที่แขกเลือกไว้ ---------- */
@@ -203,6 +206,50 @@ addEventListener('scroll', () => {
 }, { passive: true });
 const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { rootMargin: '0px 0px -14% 0px', threshold: .1 });
 $$('.rv').forEach(e => seen.observe(e));
+
+/* ---------- แกลเลอรี: วงล้อรูป 3D ปัดได้ แตะดูเต็มจอ ---------- */
+{
+  const reel = $('#reel'), cards = $$('figure', reel), n = cards.length, dots = $$('#dots b'), cap = $('#cap'), view = $('#view'), big = $('#big');
+  let pos = 0, goal = 0, cur = -1, run = 0, spread = calm ? 1 : 0, drag = null, vis = false, rest = 0;
+  const mod = i => ((i % n) + n) % n, words = i => T('photos')[i] || '';
+  function draw() {
+    cards.forEach((e, i) => {
+      let d = mod(i - pos); if (d > n / 2) d -= n; const a = Math.abs(d), s = Math.sign(d);
+      e.style.transform = `translateX(${(s * Math.min(a, 1) * 60 + s * Math.max(0, a - 1) * 26) * spread}%) translateZ(${-Math.min(a, 3) * 150}px) rotateY(${-s * Math.min(a, 1) * 38 * spread}deg) rotateZ(${s * Math.min(a, 1) * 2.5 * spread}deg)`;
+      e.style.opacity = Math.min(1, Math.max(0, 2.3 - a)); e.style.setProperty('--dim', Math.min(.5, a * .34)); e.style.zIndex = 20 - Math.round(a * 4); e.style.visibility = a > 2.3 ? 'hidden' : '';
+    });
+    const k = mod(Math.round(pos)); if (k !== cur) { cur = k; name(); }
+  }
+  function name() {
+    dots.forEach((e, i) => e.classList.toggle('on', i === cur)); cards.forEach((e, i) => { e.classList.toggle('on', i === cur); $('img', e).alt = words(i); });
+    cap.textContent = words(cur); if (!calm) cap.animate([{ opacity: 0, transform: 'translateY(8px)', filter: 'blur(4px)' }, {}], { duration: 700, easing: 'ease-out' });
+    if (view.open) show();
+  }
+  function show() { big.src = CONFIG.photos[cur]; big.alt = words(cur); $('#bigcap').textContent = words(cur); if (!calm) big.animate([{ opacity: 0, scale: .94 }, {}], { duration: 450, easing: 'ease-out' }); }
+  // เคลื่อนแบบหน่วงเข้าหาเป้าหมาย หยุดวาดเองเมื่อถึงที่
+  function step() { run = 0; pos += (goal - pos) * (calm ? 1 : .1); spread += (1 - spread) * .06; if (Math.abs(goal - pos) < .001) pos = goal; draw(); if (pos !== goal || spread < .999) go(); }
+  function go() { run ||= requestAnimationFrame(step); }
+  const move = d => { goal = Math.round(goal) + d; rest = Date.now() + 8000; go(); };
+  $$('[data-go]').forEach(b => b.onclick = () => move(+b.dataset.go));
+  addEventListener('keydown', e => { if ((view.open || reel.matches(':hover')) && /^Arrow(Left|Right)$/.test(e.key)) move(e.key === 'ArrowRight' ? 1 : -1); });
+  function swipe(el, w, tap) {
+    el.onpointerdown = e => { if (e.button) return; drag = { x: e.clientX, g: goal, t: Date.now(), m: 0 }; };
+    el.onpointermove = e => { if (!drag) return; drag.m = e.clientX - drag.x; if (Math.abs(drag.m) < 6) return; if (!drag.on) { drag.on = 1; try { el.setPointerCapture(e.pointerId); } catch { } } if (el === reel) { goal = drag.g - drag.m / w(); go(); } };
+    el.onpointerup = el.onpointercancel = e => {
+      if (!drag) return; const { m, g, t } = drag, quick = Date.now() - t < 350; drag = null; rest = Date.now() + 8000;
+      if (Math.abs(m) < 6) { if (e.type === 'pointerup') tap(e); return; }
+      goal = Math.abs(m) > (quick ? 24 : w() * .5) ? Math.round(g - (Math.abs(m) / w() < 1 ? Math.sign(m) : m / w())) : Math.round(g); go();
+    };
+  }
+  swipe(reel, () => reel.clientWidth * .4, e => {
+    const x = e.clientX - reel.getBoundingClientRect().left, w = reel.clientWidth; if (x < w * .2) move(-1); else if (x > w * .8) move(1); else { view.showModal(); show(); }
+  });
+  swipe(big, () => innerWidth * .5, () => { });
+  view.onclick = e => { if (e.target === view || e.target.closest('.x')) view.close(); };
+  setInterval(() => { if (!calm && vis && !drag && !view.open && !document.hidden && Date.now() > rest) { goal = Math.round(goal) + 1; go(); } }, 4200);
+  new IntersectionObserver(([e]) => { if (e.isIntersecting && !vis) { rest = Math.max(rest, Date.now() + 2500); go(); } vis = e.isIntersecting; }, { threshold: .3 }).observe(reel);
+  onLang.push(() => name()); draw();
+}
 
 /* ---------- นับถอยหลัง ---------- */
 const due = +new Date(CONFIG.date), two = n => String(n).padStart(2, '0');
