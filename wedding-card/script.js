@@ -5,6 +5,7 @@ const CONFIG = {
   date: '2027-12-25T14:00:00+07:00',
   mapQuery: 'White Barn Garden',   // ชื่อสถานที่หรือพิกัดสำหรับ Google Maps
   music: '',                       // ใส่ไฟล์เพลง เช่น 'song.mp3' ถ้าว่างจะเล่น Canon in D แบบกล่องดนตรี
+  giftQr: 'assets/qr-sample.png',  // วางรูป QR รับเงินจริงใน assets แล้วแก้ชื่อไฟล์ตรงนี้ ป้าย "ตัวอย่าง" จะหายเอง
   rsvpUrl: '',                     // ใส่ลิงก์ Google Form ถ้าว่างจะใช้ฟอร์มในการ์ดแล้วส่งทาง LINE
   plan: [ // เวลาและไอคอน ส่วนชื่อช่วงงานอยู่ใน text.js
     ['14:00', 'M8 42V22L24 10l16 12v20zM24 10V3M21 6h6M19 42V32a5 5 0 0110 0v10M24 20v5M21.500 22h5'],
@@ -110,6 +111,8 @@ const to = new URLSearchParams(location.search).get('to');
 $('#map').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(CONFIG.mapQuery);
 $('#plan').innerHTML = CONFIG.plan.map(([t, p], i) => `<li class="rv"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="${p}"/></svg><time>${t}</time><b data-t="plan.${i}.0"></b><p data-t="plan.${i}.1"></p></li>`).join('');
 $$('.ln').forEach((e, i) => e.style.setProperty('--i', i));
+
+$('#qr').dataset.src = CONFIG.giftQr; $('#qr-sample').hidden = !CONFIG.giftQr.includes('sample');
 
 /* ---------- สลับภาษา: ไทยเป็นค่าเริ่มต้น จำภาษาที่แขกเลือกไว้ ---------- */
 let lang = 'th'; try { if (localStorage.lang in TEXT) lang = localStorage.lang; } catch { }

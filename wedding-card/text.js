@@ -30,6 +30,8 @@ const TEXT = {
     starter: 'จานแรก', starterNote: 'ชีสบูร์ราตา พีชย่าง โหระพา\nขนมปังซาวโดว์อุ่นกับเนยสด',
     main: 'จานหลัก', mainNote: 'เนื้ออบช้าหรือปลากะพงย่าง\nมันฝรั่งทรัฟเฟิลกับผักสด',
     dessert: 'ของหวาน', dessertNote: 'เค้กแต่งงานวานิลลา\nซอร์เบต์ราสป์เบอร์รีกุหลาบ',
+    // ซองของขวัญ (รูป QR ตั้งที่ CONFIG.giftQr ใน script.js)
+    giftNote: 'ร่วมแสดงความยินดี\nและส่งมอบของขวัญให้บ่าวสาว\nผ่านช่องทาง QR นี้', giftAccount: 'บัญชี แอนนา', giftTip: 'แตะค้างที่ QR เพื่อบันทึกรูป', giftSample: 'ตัวอย่าง',
     // ตอบรับ
     join: 'มาร่วมงานกันนะ', joinNote: 'แค่คุณมาก็เป็นของขวัญที่ดีที่สุด\nกรุณาตอบรับภายใน\n25 พฤศจิกายน 2570',
     rsvp: 'ตอบรับคำเชิญ', yourName: 'ชื่อของคุณ', attend: 'คุณจะมาร่วมงานไหม',
@@ -39,7 +41,7 @@ const TEXT = {
     msgTitle: 'ตอบรับงานแต่งงาน', msgName: 'ชื่อ', msgGuests: 'จำนวน', msgNote: 'หมายเหตุ',
     // คำอธิบายสำหรับโปรแกรมอ่านหน้าจอ
     close: 'ปิด', mute: 'ปิดเพลง', play: 'เปิดเพลง',
-    altCouple: 'คู่บ่าวสาวเดินเคียงกัน หันหากัน แล้วจูบ', altBarn: 'โรงนาไม้สีขาวประดับกุหลาบ ผ้าม่าน และไฟดวงเล็ก', altTable: 'โต๊ะอาหารจัดด้วยช้อนส้อมสีทอง เทียน และกุหลาบ'
+    altCouple: 'คู่บ่าวสาวเดินเคียงกัน หันหากัน แล้วจูบ', altBarn: 'โรงนาไม้สีขาวประดับกุหลาบ ผ้าม่าน และไฟดวงเล็ก', altQr: 'คิวอาร์โค้ดสำหรับโอนเงินของขวัญ', altTable: 'โต๊ะอาหารจัดด้วยช้อนส้อมสีทอง เทียน และกุหลาบ'
   },
   en: {
     dear: 'Dear', guest: 'Guest',
@@ -62,6 +64,7 @@ const TEXT = {
     starter: 'Starter', starterNote: 'Burrata, roasted peach and basil\nwarm sourdough, whipped butter',
     main: 'Main', mainNote: 'Slow-roasted beef or grilled sea bass\ntruffle potatoes, garden greens',
     dessert: 'Desserts', dessertNote: 'Vanilla wedding cake\nraspberry and rose sorbet',
+    giftNote: 'Share your blessing\nwith a gift for the couple\nthrough this QR code', giftAccount: 'Account name: Anna', giftTip: 'Touch and hold the QR to save it', giftSample: 'Sample',
     join: 'Will you join us?', joinNote: 'Your presence is our gift.\nKindly reply by\n25 November 2027',
     rsvp: 'RSVP', yourName: 'Your name', attend: 'Will you attend?',
     yes: 'Joyfully accept', no: 'Regretfully decline', guests: 'Number of guests', note: 'Food allergies or a note',
@@ -69,6 +72,6 @@ const TEXT = {
     copied: 'Copied. Paste it in a chat to the couple.', copyFail: 'Could not copy. Please use LINE instead.',
     msgTitle: 'RSVP', msgName: 'Name', msgGuests: 'Guests', msgNote: 'Note',
     close: 'Close', mute: 'Mute music', play: 'Play music',
-    altCouple: 'The couple walk together, turn to each other and kiss', altBarn: 'A white wooden barn dressed with roses, drapes and fairy lights', altTable: 'A place setting with gold cutlery, candles and roses'
+    altCouple: 'The couple walk together, turn to each other and kiss', altBarn: 'A white wooden barn dressed with roses, drapes and fairy lights', altQr: 'QR code for sending a wedding gift', altTable: 'A place setting with gold cutlery, candles and roses'
   }
 };
