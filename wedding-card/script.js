@@ -31,10 +31,39 @@ function sheet(sel, src, n, cols) {
 }
 const couple = sheet('#couple', 'assets/couple.webp', 51, 8), dance = sheet('#dance', 'assets/dance.webp', 18, 6), lid = sheet('#lid', 'assets/watch.webp', 20, 5);
 function playOnce(s, fps) { const t0 = performance.now(); (function f(t) { const i = Math.min(s.n - 1, Math.max(0, Math.floor((t - t0) / 1000 * fps))); s.draw(i); if (i < s.n - 1) requestAnimationFrame(f); })(t0); }
+/* ---------- ย้อมสีชุด: แตะสีไหน ชุดของทุกคนเปลี่ยนตาม ---------- */
+// ภาพเรนเดอร์เป็นผ้าสีกลาง ใช้หน้ากากเฉพาะผ้าย้อมแบบ multiply จึงยังเห็นรอยจีบและเงาจริง ผิวและผมไม่เปลี่ยน
+const dye = (() => {
+  const mask = new Image(), cv = dance.el, c = cv.getContext('2d'), off = document.createElement('canvas'), o = off.getContext('2d'), W = off.width = cv.width, H = off.height = cv.height;
+  const btns = $$('#swatch button'), cols = btns.map(b => b.style.getPropertyValue('--c').trim()); let from = cols[0], to = cols[0], k = 1, at = 0, cur = 0, id = 0, sp;
+  function paint(i) {
+    at = i; dance.draw(i); const w = mask.naturalWidth / 6, h = mask.naturalHeight / 3; if (!w || !dance.im.naturalWidth) return;
+    // สีใหม่ไล่จากชายกระโปรงขึ้นบน มีแถบประกายสว่างนำหน้า
+    const y = H * (1.12 - k * 1.3), g = o.createLinearGradient(0, y - H * .06, 0, y + H * .10);
+    if (k < 1) { g.addColorStop(0, from); g.addColorStop(.35, '#fff7e2'); g.addColorStop(.55, '#fff7e2'); g.addColorStop(1, to); }
+    o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, W, H); o.fillStyle = k < 1 ? g : to; o.fillRect(0, 0, W, H);
+    o.globalCompositeOperation = 'destination-in'; o.drawImage(mask, i % 6 * w, Math.floor(i / 6) * h, w, h, 0, 0, W, H);
+    c.globalCompositeOperation = 'multiply'; c.drawImage(off, 0, 0);
+    // ตัดขอบกลับตามความโปร่งเดิมของภาพ ไม่งั้นขอบชุดจะทึบเป็นหยัก
+    c.globalCompositeOperation = 'destination-in'; c.drawImage(dance.im, i % 6 * w, Math.floor(i / 6) * h, w, h, 0, 0, W, H); c.globalCompositeOperation = 'source-over';
+  }
+  function pick(n, tap) {
+    btns.forEach((b, i) => b.setAttribute('aria-pressed', i === n)); if (n === cur && k === 1 && !tap) return;
+    from = cols[cur]; to = cols[cur = n]; const me = ++id, t0 = performance.now(); if (calm) { k = 1; paint(at); return; }
+    const f = t => { if (me !== id) return; k = Math.min(1, Math.max(0, (t - t0) / 950)); paint(at); if (k < 1) requestAnimationFrame(f); }; k = 0; requestAnimationFrame(f);
+    if (tap) { sp ||= sparks($('#dust')); for (const x of [.25, .75]) [.86, .62, .40].forEach((y, j) => sp.burst(sp.w * (.085 + .83 * x), sp.h * y, 16, 130, [to, '#f0c465', '#fff1c9'], { wait: j * .24, g: 70, life: 1.1, s: 2.2 })); }
+  }
+  // โชว์ให้เห็นว่าเปลี่ยนสีได้ จนกว่าแขกจะแตะเลือกเอง
+  let auto = !calm, vis = false; new IntersectionObserver(([e]) => vis = e.isIntersecting, { threshold: .6 }).observe(cv);
+  setInterval(() => { if (auto && vis && !document.hidden) pick((cur + 1) % cols.length); }, 3400);
+  btns.forEach((b, i) => b.onclick = () => { auto = false; pick(i, true); }); btns[0].setAttribute('aria-pressed', true);
+  mask.addEventListener('load', () => paint(at)); dance.im.addEventListener('load', () => paint(at));
+  return { paint, mask };
+})();
 // กลุ่มเต้นรำขยับเฉพาะตอนอยู่ในจอ ประหยัดแบตเตอรี่
 {
   let on = false, i = 0;
-  const step = () => { if (!on) return; dance.draw(i = (i + 1) % dance.n); setTimeout(() => requestAnimationFrame(step), 115); };
+  const step = () => { if (!on) return; dye.paint(i = (i + 1) % dance.n); setTimeout(() => requestAnimationFrame(step), 115); };
   if (!calm) new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) step(); }).observe(dance.el);
 }
 // กลีบกุหลาบปลิวผ่านหน้าแรก
@@ -154,7 +183,7 @@ async function load(im, src, tries = 3) {
 // ชุดแรกคือสิ่งที่เห็นตอนเปิดซอง ชุดหลังคือภาพที่ต้องเลื่อนลงไปถึงจะเจอ
 const own = e => [e, e.dataset.src || e.getAttribute('src')];
 const first = [...(calm ? [] : [...film.map((im, i) => [im, `assets/open-${i}.webp`]), [petal, 'assets/petals.webp']]), [couple.im, couple.src], ...$$('.scene>img').map(own)];
-const later = [...$$('.frame img, [data-src]').map(own), [dance.im, dance.src], [lid.im, lid.src]];
+const later = [...$$('.frame img, [data-src]').map(own), [dance.im, dance.src], [dye.mask, 'assets/dance-mask.webp'], [lid.im, lid.src]];
 let got = 0; const tap = $('.tap'), total = first.length + later.length;
 const tell = () => { tap.textContent = env.classList.contains('ready') ? T('tap') : `${T('preparing')} ${Math.round(got / total * 100)}%`; };
 onLang.push(tell); tell();

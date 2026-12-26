@@ -28,7 +28,7 @@ const TEXT = {
     // การแต่งกาย
     attire: 'การแต่งกาย', casual: 'ลำลองสุภาพ',
     ladies: 'สุภาพสตรี', ladiesNote: 'เดรสยาว\nหรือครึ่งแข้ง', gents: 'สุภาพบุรุษ', gentsNote: 'สูทหรือเชิ้ต\nไม่ผูกไทก็ได้',
-    palette: 'โทนสีที่แนะนำ', color1: 'น้ำตาลเทา', color2: 'ฟ้าอมม่วง', color3: 'น้ำเงินสด',
+    palette: 'โทนสีที่แนะนำ', tryColor: 'แตะที่สีเพื่อลองชุด', color1: 'น้ำตาลเทา', color2: 'ฟ้าอมม่วง', color3: 'น้ำเงินสด',
     // เมนู
     menu: 'เมนูอาหาร',
     starter: 'จานแรก', starterNote: 'ชีสบูร์ราตา พีชย่าง โหระพา\nขนมปังซาวโดว์อุ่นกับเนยสด',
@@ -68,7 +68,7 @@ const TEXT = {
     plan: [['Ceremony', 'Exchange of vows in the garden'], ['Cocktails', 'Drinks, music and photos'], ['Dinner', 'A long table under the lights'], ['Send-off', 'Sparklers and one last dance']],
     attire: 'Casual Attire', casual: 'Casual smart',
     ladies: 'Ladies', ladiesNote: 'Midi or long dress', gents: 'Gentlemen', gentsNote: 'Suit or shirt, tie optional',
-    palette: 'Suggested palette', color1: 'Taupe', color2: 'Periwinkle', color3: 'Royal blue',
+    palette: 'Suggested palette', tryColor: 'Tap a colour to try it on', color1: 'Taupe', color2: 'Periwinkle', color3: 'Royal blue',
     menu: 'Menu',
     starter: 'Starter', starterNote: 'Burrata, roasted peach and basil\nwarm sourdough, whipped butter',
     main: 'Main', mainNote: 'Slow-roasted beef or grilled sea bass\ntruffle potatoes, garden greens',

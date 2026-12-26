@@ -99,8 +99,13 @@ h3{font-size:34px;line-height:1.2}
 #dance{position:relative;z-index:3;width:83%;margin:auto}
 .who{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0 40px;line-height:1.3}
 .who b{display:block;font-weight:600;color:var(--ink)}
-.swatch{display:flex;justify-content:space-around;margin-top:14px;font-size:15px}
-.swatch li::before{content:"";display:block;width:46px;height:46px;margin:0 auto 6px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6,#fff0 60%) var(--c);box-shadow:0 3px 8px #6d3a2f44}
+.content .try{font-size:15px;opacity:.85}
+.swatch{display:flex;justify-content:space-around;margin-top:14px}
+.swatch button{padding:0 4px;border:0;background:none;font-size:15px;color:var(--ink);cursor:pointer}
+.swatch button::before{content:"";display:block;width:48px;height:48px;margin:6px auto 10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8,#fff0 60%) var(--c);box-shadow:0 0 0 3px #fbe9e0,0 0 0 3px #fbe9e0,0 3px 8px #6d3a2f55;transition:box-shadow .4s,scale .4s cubic-bezier(.2,1.6,.4,1)}
+.swatch button[aria-pressed=true]::before{scale:1.12;box-shadow:0 0 0 3px #fbe9e0,0 0 0 5px #c0914c,0 6px 14px #6d3a2f66}
+.swatch button:active::before{scale:.92}
+#dust{position:absolute;z-index:4;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .menu h3{margin-top:26px}
 .table{display:block;width:calc(var(--w)*.8);max-width:none;height:auto;margin:34px calc(var(--w)*-.07) 0}
 .rsvp h2{font-size:clamp(36px,calc(var(--w)*.098),50px);margin-bottom:12px}
@@ -209,7 +214,7 @@ form .btn{margin-top:16px}
 :lang(th) .rsvp h2{font-size:clamp(33px,calc(var(--w)*.09),45px)}
 :lang(th) .rsvp .sign{font-size:clamp(27px,calc(var(--w)*.08),38px)}
 :lang(th) .flap-text .script{font-size:clamp(26px,calc(var(--w)*.075),36px);line-height:1.5;font-weight:700}
-:lang(th) .clock span,:lang(th) .swatch,:lang(th) .map small{font-size:14px}
+:lang(th) .clock span,:lang(th) .swatch button,:lang(th) .map small{font-size:14px}
 :lang(th) #plan p,:lang(th) .who p{font-size:15px;line-height:1.55}
 
 /* จอแคบมาก: ปุ่มมุมจอเล็กลงและชิดขอบ ไม่ให้เข้าไปในแนวข้อความ */
