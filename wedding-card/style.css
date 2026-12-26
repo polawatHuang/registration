@@ -147,3 +147,6 @@ form .btn{margin-top:16px}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01s!important;transition-delay:0s!important}
 }
+
+/* ขอบภาพละลายเข้ากับกระดาษ ไม่ให้เงาบนพื้นเห็นเป็นรอยตัดสี่เหลี่ยม */
+.barn,.table,#dance{-webkit-mask:linear-gradient(90deg,#0000,#000 9% 91%,#0000),linear-gradient(#000 86%,#0000 99%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 9% 91%,#0000),linear-gradient(#000 86%,#0000 99%);mask-composite:intersect}
