@@ -31,7 +31,7 @@ function playOnce(s, fps) { const t0 = performance.now(); (function f(t) { const
 // กลุ่มเต้นรำขยับเฉพาะตอนอยู่ในจอ ประหยัดแบตเตอรี่
 {
   let on = false, i = 0;
-  const step = () => { if (!on) return; dance.draw(i = (i + 1) % dance.n); setTimeout(() => requestAnimationFrame(step), 72); };
+  const step = () => { if (!on) return; dance.draw(i = (i + 1) % dance.n); setTimeout(() => requestAnimationFrame(step), 115); };
   if (!calm) new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) step(); }).observe(dance.el);
 }
 // กลีบกุหลาบปลิวผ่านหน้าแรก
