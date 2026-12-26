@@ -21,10 +21,10 @@ const env = $('#envelope'), card = $('#card');
 /* ---------- ภาพเคลื่อนไหวจากแผ่นเฟรม ---------- */
 const wait = ms => new Promise(r => setTimeout(r, ms));
 function sheet(sel, src, n, cols) {
-  const cv = $(sel), c = cv.getContext('2d'), im = new Image(); let at = 0; im.src = src;
+  const cv = $(sel), c = cv.getContext('2d'), im = new Image(); let at = 0;
   const draw = i => { at = i; if (!im.complete || !im.naturalWidth) return; const w = im.naturalWidth / cols, h = im.naturalHeight / Math.ceil(n / cols); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(im, i % cols * w, Math.floor(i / cols) * h, w, h, 0, 0, cv.width, cv.height); };
-  im.onload = () => draw(at);
-  return { draw, n, el: cv };
+  im.addEventListener('load', () => draw(at));
+  return { draw, n, el: cv, im, src };
 }
 const couple = sheet('#couple', 'assets/couple.webp', 51, 8), dance = sheet('#dance', 'assets/dance.webp', 18, 6);
 function playOnce(s, fps) { const t0 = performance.now(); (function f(t) { const i = Math.min(s.n - 1, Math.max(0, Math.floor((t - t0) / 1000 * fps))); s.draw(i); if (i < s.n - 1) requestAnimationFrame(f); })(t0); }
@@ -35,8 +35,9 @@ function playOnce(s, fps) { const t0 = performance.now(); (function f(t) { const
   if (!calm) new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) step(); }).observe(dance.el);
 }
 // กลีบกุหลาบปลิวผ่านหน้าแรก
+const petal = new Image();
 function petals() {
-  const cv = $('#petals'), c = cv.getContext('2d'), im = new Image(), d = Math.min(devicePixelRatio || 1, 2); im.src = 'assets/petals.webp';
+  const cv = $('#petals'), c = cv.getContext('2d'), im = petal, d = Math.min(devicePixelRatio || 1, 2);
   let w, h; const size = () => { w = cv.offsetWidth; h = cv.offsetHeight; cv.width = w * d; cv.height = h * d; c.scale(d, d); }; size(); addEventListener('resize', size);
   const R = Math.random, P = Array.from({ length: 22 }, () => ({ x: R(), y: -R() * 1.3, s: 9 + R() ** 2 * 24, k: Math.floor(R() * 6), v: .035 + R() * .05, a: R() * 6, r: R() * 6 }));
   let last = performance.now(), on = true;
@@ -60,18 +61,49 @@ $('#map').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIC
 $('#plan').innerHTML = CONFIG.plan.map(([t, n, d, p]) => `<li class="rv"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="${p}"/></svg><time>${t}</time><b>${n}</b><p>${d}</p></li>`).join('');
 $$('.ln').forEach((e, i) => e.style.setProperty('--i', i));
 
+/* ---------- โหลดภาพให้ครบก่อนเปิดซอง ---------- */
+const film = Array.from({ length: 12 }, () => new Image()), PER = 8, FPS = 22;
+// ลองใหม่เมื่อเน็ตสะดุด ภาพไหนโหลดไม่ได้จริง ๆ ก็ข้าม ไม่ให้แขกค้างที่ซอง
+async function load(im, src, tries = 3) {
+  for (let i = 0; i < tries; i++) {
+    try { await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = i ? src + '?r=' + i : src; }); await im.decode?.().catch(() => {}); return; }
+    catch { await wait(500 * (i + 1)); }
+  }
+}
+// ชุดแรกคือสิ่งที่เห็นตอนเปิดซอง ชุดหลังคือภาพที่ต้องเลื่อนลงไปถึงจะเจอ
+const own = e => [e, e.dataset.src || e.getAttribute('src')];
+const first = [...(calm ? [] : [...film.map((im, i) => [im, `assets/open-${i}.webp`]), [petal, 'assets/petals.webp']]), [couple.im, couple.src], ...$$('.scene>img').map(own)];
+const later = [...$$('.frame img, [data-src]').map(own), [dance.im, dance.src]];
+let got = 0; const tap = $('.tap'), total = first.length + later.length;
+const track = l => Promise.all(l.map(([im, src]) => load(im, src).then(() => { got++; if (!env.classList.contains('ready')) tap.textContent = `Preparing your invitation ${Math.round(got / total * 100)}%`; })));
+const core = track(first), all = core.then(() => track(later));
+// ภาพชุดหลังช้าเกิน 12 วินาทีก็เปิดได้เลย เพราะแขกยังไม่เห็นส่วนนั้น และมันโหลดต่อเบื้องหลังได้
+const isReady = Promise.race([all, core.then(() => wait(12000))]).then(() => { env.classList.add('ready'); tap.textContent = 'Tap the seal to open'; });
+
 /* ---------- เปิดซอง ---------- */
-const film = $('#film');
+// วาดทีละเฟรมบน canvas ไม่ใช้ <video> เพราะมือถือบางเครื่อง (เช่นโหมดประหยัดแบต) ไม่ยอมเล่นเองและโชว์ปุ่มเล่นสีเทาทับ
+function playFilm() {
+  return new Promise(done => {
+    const cv = $('#film'), c = cv.getContext('2d'), n = film.length * PER; let t = 0, last = 0, shown = -1;
+    const f = now => {
+      t += last ? Math.min(now - last, 90) : 0; last = now;
+      const i = Math.min(n - 1, Math.floor(t / 1000 * FPS)), k = Math.floor(i / PER), im = film[k];
+      if (i !== shown) {
+        const w = im.naturalWidth / 4, h = im.naturalHeight / 2;
+        c.drawImage(im, i % 4 * w, Math.floor(i % PER / 4) * h, w, h, 0, 0, cv.width, cv.height);
+        if (Math.floor(shown / PER) !== k) film[k + 1]?.decode?.().catch(() => {}); // ถอดรหัสแผ่นถัดไปล่วงหน้า ภาพจะได้ไม่กระตุก
+        shown = i;
+      }
+      i < n - 1 ? requestAnimationFrame(f) : done();
+    };
+    requestAnimationFrame(f);
+  });
+}
 async function open() {
   if (env.classList.contains('opening')) return;
-  env.classList.add('opening'); $('#open').disabled = true; scrollTo(0, 0); Music.start();
-  if (!calm) {
-    try { // เน็ตช้า: รอวิดีโอได้ไม่เกิน 5 วินาที แล้วข้ามไปหน้าแรกเลย แขกจะได้ไม่ค้างที่ซอง
-      await Promise.race([film.play(), wait(5000).then(() => { throw 0; })]);
-      env.classList.add('playing');
-      await Promise.race([wait(9000), new Promise(r => { const f = () => film.ended || film.currentTime > film.duration - .12 ? r() : requestAnimationFrame(f); f(); })]);
-    } catch { film.pause(); }
-  }
+  env.classList.add('opening'); $('#open').disabled = true; Music.start(); // เพลงต้องเริ่มในจังหวะแตะ ไม่งั้นมือถือบล็อกเสียง
+  await isReady; scrollTo(0, 0);
+  if (!calm && film.every(im => im.naturalWidth)) await playFilm();
   document.body.classList.remove('locked'); card.inert = false; card.classList.add('go');
   if (calm) couple.draw(couple.n - 1); else { petals(); wait(900).then(() => playOnce(couple, 10.5)); }
   await env.animate([{ opacity: 1 }, { opacity: 0 }], { duration: calm ? 300 : 1300, easing: 'ease-in-out', fill: 'both' }).finished;
@@ -83,10 +115,8 @@ $('#open').onclick = open;
 
 /* ---------- เลื่อนหน้า ---------- */
 let ready = false;
-function hint() {
-  const end = document.documentElement.scrollHeight - innerHeight - scrollY;
-  $('.hint').classList.toggle('show', ready && end > innerHeight * .75);
-}
+// คำชวนเลื่อนอยู่แค่หน้าแรก พอแขกเริ่มเลื่อนแล้วต้องหายไป ไม่ลอยทับเนื้อหา
+function hint() { $('.hint').classList.toggle('show', ready && scrollY < innerHeight * .25); }
 const plan = $('#plan');
 addEventListener('scroll', () => {
   hint(); const r = plan.getBoundingClientRect();

@@ -16,12 +16,12 @@
 <!-- ===== 1. ซองจดหมาย: วิดีโอเรนเดอร์ 3D เล่นเมื่อแตะ ===== -->
 <div id="envelope">
   <div class="cover">
-    <video id="film" src="assets/open.mp4" muted playsinline preload="auto" disablepictureinpicture></video>
-    <img class="still" src="assets/envelope.webp" alt="">
+    <img class="still" src="assets/envelope.webp" alt="" fetchpriority="high">
+    <canvas id="film" width="640" height="1387"></canvas>
     <div class="flap-text">
       <p class="script" id="guest">Dear Guest</p>
       <p class="formal">you are invited to our wedding</p>
-      <p class="caps tap">Tap the seal to open</p>
+      <p class="caps tap" role="status">Preparing your invitation</p>
     </div>
     <i class="ring"></i>
   </div>
@@ -57,7 +57,7 @@
     <!-- ===== 4. สถานที่ ===== -->
     <section class="place">
       <h2 class="rv">Location</h2>
-      <img class="barn rv" src="assets/barn.webp" width="1000" height="980" loading="lazy" alt="A white wooden barn dressed with roses, drapes and fairy lights">
+      <img class="barn rv" data-src="assets/barn.webp" width="1000" height="980" alt="A white wooden barn dressed with roses, drapes and fairy lights">
       <svg class="pin rv" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path d="M24 35c-6-7-9-11-9-15a9 9 0 0118 0c0 4-3 8-9 15z"/><circle cx="24" cy="20" r="3.4"/></svg>
       <h3 class="rv">The White Barn Garden</h3>
       <p class="rv">Ceremony and reception at the same venue</p>
@@ -79,7 +79,7 @@
     <section class="dress">
       <h2 class="rv">Casual Attire</h2>
       <div class="party rv" aria-hidden="true">
-        <img class="wist" src="assets/wisteria.webp" loading="lazy" alt="">
+        <img class="wist" data-src="assets/wisteria.webp" alt="">
         <canvas id="dance" width="640" height="446"></canvas>
       </div>
       <h3 class="rv">Casual smart</h3>
@@ -94,7 +94,7 @@
       <h3 class="rv">Starter</h3><p class="rv">Burrata, roasted peach and basil<br>warm sourdough, whipped butter</p>
       <h3 class="rv">Main</h3><p class="rv">Slow-roasted beef or grilled sea bass<br>truffle potatoes, garden greens</p>
       <h3 class="rv">Desserts</h3><p class="rv">Vanilla wedding cake<br>raspberry and rose sorbet</p>
-      <img class="table rv" src="assets/table.webp" width="1100" height="880" loading="lazy" alt="A place setting with gold cutlery, candles and roses">
+      <img class="table rv" data-src="assets/table.webp" width="1100" height="880" alt="A place setting with gold cutlery, candles and roses">
     </section>
 
     <!-- ===== 8. ตอบรับ ===== -->
