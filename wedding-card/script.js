@@ -6,6 +6,7 @@ const CONFIG = {
   mapQuery: 'White Barn Garden',   // ชื่อสถานที่หรือพิกัดสำหรับ Google Maps
   music: '',                       // ใส่ไฟล์เพลง เช่น 'song.mp3' ถ้าว่างจะเล่น Canon in D แบบกล่องดนตรี
   photos: ['photo-1', 'photo-2', 'photo-3', 'photo-4', 'photo-5', 'photo-6', 'photo-7'].map(n => `assets/${n}.webp`),  // รูปแนวตั้ง 840x1200 วางทับชื่อเดิม หรือเพิ่มลดรายการตรงนี้
+  watchPhoto: 'assets/photo-5.webp', // รูปในฝานาฬิกาพก (ตัดเป็นวงกลม) ปรับตำแหน่งที่ .locket img ใน style.css
   giftQr: 'assets/qr-sample.png',  // วางรูป QR รับเงินจริงใน assets แล้วแก้ชื่อไฟล์ตรงนี้ ป้าย "ตัวอย่าง" จะหายเอง
   rsvpUrl: '',                     // ใส่ลิงก์ Google Form ถ้าว่างจะใช้ฟอร์มในการ์ดแล้วส่งทาง LINE
   plan: [ // เวลาและไอคอน ส่วนชื่อช่วงงานอยู่ใน text.js
@@ -28,7 +29,7 @@ function sheet(sel, src, n, cols) {
   im.addEventListener('load', () => draw(at));
   return { draw, n, el: cv, im, src };
 }
-const couple = sheet('#couple', 'assets/couple.webp', 51, 8), dance = sheet('#dance', 'assets/dance.webp', 18, 6);
+const couple = sheet('#couple', 'assets/couple.webp', 51, 8), dance = sheet('#dance', 'assets/dance.webp', 18, 6), lid = sheet('#lid', 'assets/watch.webp', 20, 5);
 function playOnce(s, fps) { const t0 = performance.now(); (function f(t) { const i = Math.min(s.n - 1, Math.max(0, Math.floor((t - t0) / 1000 * fps))); s.draw(i); if (i < s.n - 1) requestAnimationFrame(f); })(t0); }
 // กลุ่มเต้นรำขยับเฉพาะตอนอยู่ในจอ ประหยัดแบตเตอรี่
 {
@@ -115,6 +116,7 @@ $$('.ln').forEach((e, i) => e.style.setProperty('--i', i));
 
 $('#reel').insertAdjacentHTML('afterbegin', CONFIG.photos.map(s => `<figure><span><img data-src="${s}" alt="" draggable="false"></span></figure>`).join(''));
 $('#dots').innerHTML = CONFIG.photos.map(() => '<b></b>').join('');
+$('.locket img').dataset.src = CONFIG.watchPhoto;
 $('#qr').dataset.src = CONFIG.giftQr; $('#qr-sample').hidden = !CONFIG.giftQr.includes('sample');
 
 /* ---------- สลับภาษา: ไทยเป็นค่าเริ่มต้น จำภาษาที่แขกเลือกไว้ ---------- */
@@ -152,7 +154,7 @@ async function load(im, src, tries = 3) {
 // ชุดแรกคือสิ่งที่เห็นตอนเปิดซอง ชุดหลังคือภาพที่ต้องเลื่อนลงไปถึงจะเจอ
 const own = e => [e, e.dataset.src || e.getAttribute('src')];
 const first = [...(calm ? [] : [...film.map((im, i) => [im, `assets/open-${i}.webp`]), [petal, 'assets/petals.webp']]), [couple.im, couple.src], ...$$('.scene>img').map(own)];
-const later = [...$$('.frame img, [data-src]').map(own), [dance.im, dance.src]];
+const later = [...$$('.frame img, [data-src]').map(own), [dance.im, dance.src], [lid.im, lid.src]];
 let got = 0; const tap = $('.tap'), total = first.length + later.length;
 const tell = () => { tap.textContent = env.classList.contains('ready') ? T('tap') : `${T('preparing')} ${Math.round(got / total * 100)}%`; };
 onLang.push(tell); tell();
@@ -255,9 +257,94 @@ $$('.rv').forEach(e => seen.observe(e));
 const due = +new Date(CONFIG.date), two = n => String(n).padStart(2, '0');
 function tick() {
   const s = Math.max(0, Math.floor((due - Date.now()) / 1000));
-  $('#d').textContent = Math.floor(s / 86400); $('#h').textContent = two(Math.floor(s / 3600) % 24); $('#m').textContent = two(Math.floor(s / 60) % 60); $('#s').textContent = two(s % 60);
+  for (const [k, v] of [['#d', Math.floor(s / 86400)], ['#h', two(Math.floor(s / 3600) % 24)], ['#m', two(Math.floor(s / 60) % 60)], ['#s', two(s % 60)]]) {
+    const e = $(k); if (e.textContent === String(v)) continue; e.textContent = v;
+    if (!calm) e.animate([{ transform: 'translateY(-.35em)', opacity: 0 }, {}], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
 }
 tick(); setInterval(tick, 1000);
+
+/* ---------- นาฬิกาพก: ฝาเปิดเมื่อเลื่อนถึง เข็มหมุนไปหาเวลาจริง แตะเพื่อเปิดปิด ---------- */
+{
+  const box = $('#watch'), hands = $('.hands'), locket = $('.locket'), H = { dial: [.5287, .0117, .23565, 0, .33569, .15356, 0, .02339], photo: [.49841, -.01544, .25079, 0, .28461, .56355, 0, -.03088] };
+  // วางเข็มและรูปลงบนระนาบเอียงของภาพ 3D ด้วยเมทริกซ์ที่คำนวณจากกล้องตัวเดียวกับที่เรนเดอร์
+  const lay = () => { const w = box.clientWidth, h = box.clientHeight, u = 200; [[hands, H.dial], [locket, H.photo]].forEach(([e, m]) => { const [a, b, c, d, f, g, p, q] = m; e.style.transform = `matrix3d(${[a * w / u, d * h / u, 0, p / u, b * w / u, f * h / u, 0, q / u, 0, 0, 1, 0, c * w, g * h, 0, 1].map(v => v.toFixed(7))})`; }); };
+  new ResizeObserver(lay).observe(box);
+  let open = false, busy = 0, at = 0, whirl = 1;
+  function turn(v) {
+    if (open === v) return; open = v; const id = ++busy, from = at, to = v ? lid.n - 1 : 0, t0 = performance.now();
+    if (!v) box.classList.remove('open'); if (calm) { lid.draw(at = to); box.classList.toggle('open', v); set(); return; }
+    const f = t => { if (id !== busy) return; const k = Math.min(1, Math.max(0, (t - t0) / 1150)); lid.draw(at = Math.round(from + (to - from) * k)); if (v && k > .5) box.classList.add('open'); if (k < 1) requestAnimationFrame(f); };
+    requestAnimationFrame(f); if (v) { whirl = 0; const w0 = t0 + 500; const g = t => { if (id !== busy) return; const k = Math.min(1, Math.max(0, (t - w0) / 2200)); whirl = 1 - (1 - k) ** 4; set(); if (k < 1) requestAnimationFrame(g); }; requestAnimationFrame(g); }
+  }
+  function set() {
+    const n = new Date(), s = n.getSeconds() + n.getMilliseconds() / 1000, m = n.getMinutes() + s / 60, h = n.getHours() % 12 + m / 60, z = whirl;
+    // เข็มวินาทีเดินเป็นจังหวะติ๊กเบา ๆ แบบนาฬิกาไขลาน
+    const q = Math.floor(s * 5) / 5; [['#hh', h * 30 - 360 * (1 - z)], ['#mh', m * 6 - 1080 * (1 - z)], ['#sh', q * 6 - 720 * (1 - z)]].forEach(([k, a]) => $(k).setAttribute('transform', `rotate(${a.toFixed(2)})`));
+  }
+  let vis = false; set(); setInterval(() => { if (vis && open && whirl === 1 && !document.hidden) set(); }, calm ? 1000 : 200);
+  new IntersectionObserver(([e]) => vis = e.isIntersecting).observe(box);
+  const once = new IntersectionObserver(([e]) => { if (e.isIntersecting) { once.disconnect(); setTimeout(() => turn(true), calm ? 0 : 500); } }, { threshold: .55 }); once.observe(box);
+  box.onclick = () => { once.disconnect(); turn(!open); };
+}
+
+/* ---------- ประกายทองและพลุ ---------- */
+// วาดเส้นหางตามทิศความเร็ว ใช้ทั้งตอนชนแก้วและฉากขอบคุณ หยุดวาดเองเมื่อประกายหมด
+function sparks(cv, { night = false } = {}) {
+  const c = cv.getContext('2d'), d = Math.min(devicePixelRatio || 1, 2), R = Math.random; let P = [], run = 0, last = 0, w = 0, h = 0;
+  const size = () => { w = cv.clientWidth; h = cv.clientHeight; cv.width = w * d; cv.height = h * d; c.setTransform(d, 0, 0, d, 0, 0); };
+  new ResizeObserver(size).observe(cv); size();
+  const f = t => {
+    const q = Math.min(.04, (t - last) / 1000); last = t; c.clearRect(0, 0, w, h); if (night) c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+    P = P.filter(p => (p.t += q) < p.l);
+    for (const p of P) {
+      if (p.t < 0) continue; const drag = Math.exp(-p.k * q); p.vx *= drag; p.vy = p.vy * drag + p.g * q; p.x += p.vx * q; p.y += p.vy * q;
+      const a = 1 - p.t / p.l; c.globalAlpha = Math.min(1, a * 1.6) * (p.tw ? .55 + .45 * Math.sin(p.t * 26 + p.tw) : 1);
+      if (p.im) { const u = petal.naturalHeight; if (u) { p.a += q * p.va; c.save(); c.translate(p.x + Math.sin(p.t * 1.4 + p.tw) * 14, p.y); c.rotate(p.a); c.scale(1, .45 + .55 * Math.abs(Math.cos(p.a * 1.3))); c.globalAlpha = Math.min(1, a * 3); c.drawImage(petal, p.im % 6 * u, 0, u, u, -p.s / 2, -p.s / 2, p.s, p.s); c.restore(); } continue; }
+      c.strokeStyle = p.c; c.lineWidth = p.s * (.4 + .6 * a); c.beginPath(); c.moveTo(p.x - p.vx * .045, p.y - p.vy * .045); c.lineTo(p.x, p.y); c.stroke();
+      if (night) { c.globalAlpha *= .22; c.lineWidth *= 4; c.stroke(); } // แสงฟุ้งรอบประกายพลุ
+    }
+    c.globalAlpha = 1; run = P.length ? requestAnimationFrame(f) : 0; if (!run) c.clearRect(0, 0, w, h);
+  };
+  const go = () => { if (!run) { last = performance.now(); run = requestAnimationFrame(f); } };
+  return {
+    burst(x, y, n, v, cols, o = {}) { for (let i = 0; i < n; i++) { const a = R() * 6.283, s = v * (o.ring ? .82 + R() * .22 : R() ** .5); P.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s + (o.up || 0), g: o.g ?? 60, k: o.k ?? 1.7, t: -(o.wait || 0), l: (o.life || 1.6) * (.65 + R() * .5), s: o.s || 1.8, c: cols[Math.floor(R() * cols.length)], tw: R() < .5 ? R() * 6 + .1 : 0 }); } go(); },
+    rise(x, y, to, time) { for (let i = 0; i < 9; i++) P.push({ x: x + (R() - .5) * 2, y: y + i * 5, vx: 0, vy: (to - y) / time * 1.35, g: 60, k: .55, t: -i * .012, l: time, s: 2, c: '#ffdf9e' }); go(); },
+    petals(n, l = 9) { for (let i = 0; i < n; i++) P.push({ im: 1 + Math.floor(R() * 6), x: R() * w, y: -20, vx: 0, vy: h / l * 1.3, g: 0, k: 0, t: -R() * 7, l, s: 10 + R() * 16, a: R() * 6, va: .6 + R(), tw: R() * 6 }); go(); },
+    clear() { P = []; }, get w() { return w; }, get h() { return h; }
+  };
+}
+
+/* ---------- ชนแก้ว ---------- */
+{
+  const box = $('#cheers'), sp = sparks($('#spark')); let t = 0;
+  function clink() {
+    if (calm) return; clearTimeout(t); box.classList.remove('clink'); void box.offsetWidth; box.classList.add('clink');
+    // ประกายออกพอดีจังหวะขอบแก้วแตะกัน
+    t = setTimeout(() => { sp.burst(sp.w / 2, sp.h * .235, 70, 330, ['#f6c65b', '#e0962f', '#fff0c4', '#d97b86'], { up: -70, g: 260, life: 1.5, s: 2.2 }); sp.burst(sp.w / 2, sp.h * .235, 14, 90, ['#fff6da'], { g: 20, life: .6, s: 4 }); }, 620);
+  }
+  box.onclick = clink; let done = false;
+  new IntersectionObserver(([e]) => { if (e.isIntersecting && !done) { done = true; setTimeout(clink, 500); } else if (!e.isIntersecting) done = false; }, { threshold: .6 }).observe(box);
+}
+
+/* ---------- ฉากขอบคุณหลังแขกตอบรับ: พลุ กลีบกุหลาบ และคู่บ่าวสาว ---------- */
+const thanks = (() => {
+  const dlg = $('#thanks'), kiss = $('#kiss'); let sky, timer, yes = true, how = '', who = '';
+  const fill = () => { $('#th1').textContent = who; $('#th2').replaceChildren(...T(yes ? 'seeYou' : 'missYou').split('\n').flatMap((l, i) => i ? [document.createElement('br'), l] : [l])); $('#th3').textContent = yes || how === 'sentCopy' ? T(how) : ''; };
+  const sets = [['#ffd98a', '#fff3cf', '#f0a63c'], ['#ff9fae', '#ffd9df', '#ffcf8f'], ['#ffc38f', '#fff0dc', '#ef7d6a'], ['#d9b8ff', '#ffe9f3', '#ffd98a']];
+  function shot(i = 0) {
+    const R = Math.random, x = sky.w * (.5 + (R() - .5) * Math.min(.8, 620 / sky.w)), y = sky.h * (.08 + R() * .26), v = Math.min(sky.w, 520) * (.62 + R() * .4), c = sets[(i + Math.floor(R() * 2)) % 4];
+    sky.rise(x, sky.h * .7, y, .85); sky.burst(x, y, 120, v * 1.15, c, { wait: .8, life: 2.3, k: 1.9, g: 55, ring: i % 2, s: 2 }); sky.burst(x, y, 40, v * .5, ['#fff6dd', c[0]], { wait: .8, life: 1.5, k: 1.9, g: 45 });
+  }
+  dlg.addEventListener('close', () => { clearInterval(timer); sky?.clear(); });
+  $('#thx').onclick = () => dlg.close(); onLang.push(() => who && fill());
+  return (name, go, by) => {
+    who = (T('dearYou') + name.replace(/^คุณ\s*/, lang === 'th' ? '' : '$&')).slice(0, 60); yes = go; how = by; fill(); dlg.classList.toggle('bye', !yes); if (!dlg.open) dlg.showModal();
+    const im = couple.im, w = im.naturalWidth / 8, h = im.naturalHeight / 7; if (w) { kiss.width = w; kiss.height = h; kiss.getContext('2d').drawImage(im, 50 % 8 * w, Math.floor(50 / 8) * h, w, h, 0, 0, w, h); }
+    if (calm) return; sky ||= sparks($('#sky'), { night: true }); sky.petals(yes ? 34 : 26, 9); clearInterval(timer);
+    if (yes) { let i = 0; shot(0); setTimeout(() => dlg.open && shot(1), 450); timer = setInterval(() => { if (document.hidden) return; shot(++i); if (i % 5 === 0) sky.petals(16, 9); if (i > 40) clearInterval(timer); }, 1150); }
+  };
+})();
 
 /* ---------- เพลง: สังเคราะห์ Canon in D (Pachelbel, สาธารณสมบัติ) ---------- */
 const Music = (() => {
@@ -301,7 +388,11 @@ const Music = (() => {
   form.oninput = () => { sync(); try { sessionStorage.rsvp = JSON.stringify(Object.fromEntries(ids.map(i => [i, $('#' + i)[val($('#' + i))]]))); } catch { } };
   form.onsubmit = e => e.preventDefault(); sync(); onLang.push(sync);
   $('#rsvp').onclick = () => { if (CONFIG.rsvpUrl) location.href = CONFIG.rsvpUrl; else dlg.showModal(); };
-  $('#close').onclick = () => dlg.close(); dlg.onclick = e => e.target === dlg && dlg.close();
-  $('#line').onclick = e => { if (!form.reportValidity()) e.preventDefault(); };
-  $('#copy').onclick = async () => { if (!form.reportValidity()) return; try { await navigator.clipboard.writeText(text()); msg.textContent = T('copied'); } catch { msg.textContent = T('copyFail'); } };
+  $('#close').onclick = () => dlg.close(); 
+  // ห้ามคืนค่า false จาก onclick ไม่งั้นเบราว์เซอร์ยกเลิกการกดปุ่มและลิงก์ทั้งฟอร์ม
+  dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
+  const reply = by => { dlg.close(); thanks($('#f-name').value.trim(), form.go.value === 'yes', by); };
+  // LINE เปิดในแท็บใหม่ จึงเตรียมฉากขอบคุณไว้รอตอนแขกกลับมาที่การ์ด
+  $('#line').onclick = e => { if (!form.reportValidity()) { e.preventDefault(); return; } setTimeout(() => { if (!document.hidden) reply('sentLine'); else document.addEventListener('visibilitychange', () => reply('sentLine'), { once: true }); }, 900); };
+  $('#copy').onclick = async () => { if (!form.reportValidity()) return; try { await navigator.clipboard.writeText(text()); msg.textContent = T('copied'); reply('sentCopy'); } catch { msg.textContent = T('copyFail'); } };
 }

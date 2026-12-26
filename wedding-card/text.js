@@ -18,6 +18,7 @@ const TEXT = {
     // นับถอยหลัง
     countdown: 'นับถอยหลัง', until: 'สู่วันที่เราตอบว่า “รัก”',
     days: 'วัน', hours: 'ชั่วโมง', minutes: 'นาที', seconds: 'วินาที',
+    watch: 'นาฬิกาพกทอง แตะเพื่อเปิดหรือปิดฝา',
     // สถานที่
     location: 'สถานที่จัดงาน', venue: 'เดอะไวท์บาร์น\nการ์เดน', venueNote: 'พิธีและงานเลี้ยง\nจัดที่เดียวกัน',
     map: 'นำทาง', mapNote: 'เปิดใน Google Maps',
@@ -42,6 +43,9 @@ const TEXT = {
     send: 'ส่งทาง LINE', copy: 'คัดลอกคำตอบ',
     copied: 'คัดลอกแล้ว นำไปวางในแชตของบ่าวสาวได้เลย', copyFail: 'คัดลอกไม่ได้ กรุณากดส่งทาง LINE แทน',
     msgTitle: 'ตอบรับงานแต่งงาน', msgName: 'ชื่อ', msgGuests: 'จำนวน', msgNote: 'หมายเหตุ',
+    // ฉากขอบคุณหลังตอบรับ
+    cheers: 'ชนแก้วฉลอง', thanks: 'ขอบคุณ', dearYou: 'คุณ', seeYou: 'แล้วพบกันนะ\n25 ธันวาคม 2570', missYou: 'ขอบคุณที่บอกเรา\nเราจะคิดถึงคุณในวันนั้น',
+    sentLine: 'อย่าลืมกดส่งข้อความใน LINE ด้วยนะ', sentCopy: 'คัดลอกคำตอบแล้ว นำไปวางในแชตของบ่าวสาวได้เลย',
     // คำอธิบายสำหรับโปรแกรมอ่านหน้าจอ
     close: 'ปิด', mute: 'ปิดเพลง', play: 'เปิดเพลง',
     altCouple: 'คู่บ่าวสาวเดินเคียงกัน หันหากัน แล้วจูบ', altBarn: 'โรงนาไม้สีขาวประดับกุหลาบ ผ้าม่าน และไฟดวงเล็ก', altQr: 'คิวอาร์โค้ดสำหรับโอนเงินของขวัญ', altTable: 'โต๊ะอาหารจัดด้วยช้อนส้อมสีทอง เทียน และกุหลาบ'
@@ -57,7 +61,7 @@ const TEXT = {
     gallery: 'Our Story', galleryNote: 'every moment, side by side', galleryHelp: 'Photo gallery. Swipe or press the arrow keys to change photo, tap to view full screen', prev: 'Previous photo', next: 'Next photo',
     photos: ['The smile that started it all', 'Dance with me', 'Still shy when our eyes meet', 'A promise between us', 'Hand in hand, everywhere', 'The day we waited for', 'Forever starts today'],
     countdown: 'Countdown', until: 'until we say “I do”',
-    days: 'days', hours: 'hours', minutes: 'minutes', seconds: 'seconds',
+    days: 'days', hours: 'hours', minutes: 'minutes', seconds: 'seconds', watch: 'Golden pocket watch. Tap to open or close the lid',
     location: 'Location', venue: 'The White Barn Garden', venueNote: 'Ceremony and reception at the same venue',
     map: 'Directions', mapNote: 'Open in Google Maps',
     planTitle: 'What we have planned for you',
@@ -76,6 +80,8 @@ const TEXT = {
     send: 'Send via LINE', copy: 'Copy reply',
     copied: 'Copied. Paste it in a chat to the couple.', copyFail: 'Could not copy. Please use LINE instead.',
     msgTitle: 'RSVP', msgName: 'Name', msgGuests: 'Guests', msgNote: 'Note',
+    cheers: 'Clink the glasses', thanks: 'Thank you', dearYou: '', seeYou: 'See you on\n25 December 2027', missYou: 'Thank you for letting us know.\nYou will be missed',
+    sentLine: 'Remember to press send in LINE.', sentCopy: 'Reply copied. Paste it in a chat to the couple.',
     close: 'Close', mute: 'Mute music', play: 'Play music',
     altCouple: 'The couple walk together, turn to each other and kiss', altBarn: 'A white wooden barn dressed with roses, drapes and fairy lights', altQr: 'QR code for sending a wedding gift', altTable: 'A place setting with gold cutlery, candles and roses'
   }
