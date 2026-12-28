@@ -164,6 +164,31 @@ flowchart LR
   classDef todo fill:#fff,stroke:#49378a
 ```
 
+## website-refresh-28-12-2026 · เสร็จ 4/4
+
+**Can start now:** เสร็จครบแล้ว
+
+| # | งาน | สถานะ | ต้องเสร็จก่อน | ไฟล์ |
+|---|---|---|---|---|
+| 01 | อัปเดตภาพหน้าแรกและมาตรฐานความสูงภาพ | ✓ done | — | [01-home-images-and-layout.md](website-refresh-28-12-2026/issues/01-home-images-and-layout.md) |
+| 02 | ปรับหน้าเครือข่ายเป็นเนื้อหาครั้งใหม่ | ✓ done | — | [02-network-page-refresh.md](website-refresh-28-12-2026/issues/02-network-page-refresh.md) |
+| 03 | ลบเนื้อหาและจุดนำทางรุ่นที่ลูกค้าไม่อนุมัติ | ✓ done | — | [03-remove-obsolete-content.md](website-refresh-28-12-2026/issues/03-remove-obsolete-content.md) |
+| 04 | อัปเดตรูปและเนื้อหาเครื่องมูลนิธิครั้งเดียว | ✓ done | 01, 02, 03 | [04-live-seed-28-dec.md](website-refresh-28-12-2026/issues/04-live-seed-28-dec.md) |
+
+```mermaid
+flowchart LR
+  t01["01 อัปเดตภาพหน้าแรกและมาตรฐานความสูงภาพ"]:::done
+  t02["02 ปรับหน้าเครือข่ายเป็นเนื้อหาครั้งใหม่"]:::done
+  t03["03 ลบเนื้อหาและจุดนำทางรุ่นที่ลูกค้าไม่อนุมัติ"]:::done
+  t04["04 อัปเดตรูปและเนื้อหาเครื่องมูลนิธิครั้งเดียว"]:::done
+  t01 --> t04
+  t02 --> t04
+  t03 --> t04
+  classDef done fill:#d3f0dd,stroke:#168447
+  classDef doing fill:#fff1d6,stroke:#f5821f
+  classDef todo fill:#fff,stroke:#49378a
+```
+
 ## white-label-branding · เสร็จ 8/8
 
 **Can start now:** เสร็จครบแล้ว

@@ -34,7 +34,8 @@ describe('เนื้อหาเว็บ: ก่อนมีเนื้อ�
     assert.match(html, new RegExp(`<title>${brand.heroTitle} \\|`));
     assert.equal(meta(html, 'description'), brand.seoDescription);
     assert.match(html, /<a class="btn [^"]*" href="\/apply\.html"/);
-    assert.match(html, /id="openBox"/);
+    assert.doesNotMatch(html, /id="openBox"/, 'หน้าแรกไม่มีการ์ดรุ่น');
+    assert.match(await page('/apply.html'), /id="openBox"/, 'หน้าสมัครยังมีรายการรุ่น');
   });
 });
 
@@ -78,8 +79,7 @@ describe('เนื้อหาเว็บ: หน้าแรกและท�
     assert.match(html, /href="\/apply\.html"[^>]*>[^<]*(?:<[^>]+>)*[^<]*สมัครเลย/);
     assert.ok(html.indexOf('ร้านค้าคุณภาพ') < html.indexOf('ที่ปรึกษา'), 'การ์ดเรียงตามลำดับที่ตั้ง');
     assert.match(html, /<h2[^>]*>เส้นทางสู่ร้านค้าคุณภาพ<\/h2>/);
-    assert.match(html, /<h2 id="openTitle">รุ่นที่เปิดรับ 2570<\/h2>/);
-    assert.match(html, /ค่าอบรม 1,000 บาท/);
+    assert.doesNotMatch(html, /รุ่นที่เปิดรับ 2570|ค่าอบรม 1,000 บาท|ยังไม่เปิดรับสมัคร ติดตามได้ทาง LINE/);
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
     assert.equal(ld.find((x) => x['@type'] === 'WebPage').description, 'คำอธิบายหน้าแรกสำหรับ Google');
   });

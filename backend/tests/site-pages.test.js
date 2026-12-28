@@ -102,8 +102,45 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     assert.ok(!menu((await get('/')).text).includes('/network.html'));
   });
 
-  test('เครือข่าย: โปสเตอร์เรียงเต็มกรอบทีละใบ', async () => {
+  test('เครือข่าย: แสดงข้อความบทบาทตามที่ยืนยันและจัดข้อความปิดกึ่งกลาง', async () => {
+    const admin = await s.adminClient('admin');
+    const saved = await save(admin, 'network', (c) => {
+      Object.assign(c.sections.intro, {
+        visible: true,
+        title: 'เครือข่ายจัดการอบรม',
+        text: 'ผนึกกำลังความร่วมมือทางวิชาการ เชื่อมโยงเครือข่ายการเรียนรู้ สร้างมาตรฐานหลักสูตร และยกระดับความปลอดภัยภาคการเกษตรไทย',
+      });
+      Object.assign(c.sections.expertise, {
+        visible: true,
+        title: 'ความร่วมมือทางวิชาการและมาตรฐานการเรียนรู้',
+        partnersTitle: 'บทบาทของพันธมิตรเครือข่าย',
+        partners: [
+          { name: 'กรมวิชาการเกษตร', role: 'ศูนย์กลางองค์ความรู้และมาตรฐานวิชาการ', text: 'พัฒนาเนื้อหาหลักสูตรด้านวัตถุอันตรายทางการเกษตรให้ถูกต้อง ทันสมัย และสอดคล้องตามกฎหมายและมาตรฐานที่เกี่ยวข้อง', logo: null },
+          { name: 'มหาวิทยาลัยเครือข่าย', role: 'พันธมิตรการเรียนรู้และประเมินผล', text: 'ร่วมออกแบบการเรียนการสอน จัดอบรมเสริมการเรียนรู้ ดำเนินการสอบวัดผล และมอบประกาศนียบัตรรับรองมาตรฐานตามเกณฑ์หลักสูตร', logo: null },
+        ],
+      });
+      Object.assign(c.sections.together, { visible: true, title: 'ACADEMIC COLLABORATION NETWORK', text: 'เครือข่ายจัดการอบรม' });
+      c.sections.posters.visible = false;
+      c.sections.posters.images = [];
+      return c;
+    });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    const html = (await get('/network.html')).text;
+    assert.match(html, /เครือข่ายจัดการอบรม/);
+    assert.match(html, /ความร่วมมือทางวิชาการและมาตรฐานการเรียนรู้/);
+    assert.match(html, /บทบาทของพันธมิตรเครือข่าย/);
+    assert.match(html, /พัฒนาเนื้อหาหลักสูตรด้านวัตถุอันตรายทางการเกษตรให้ถูกต้อง ทันสมัย และสอดคล้องตามกฎหมายและมาตรฐานที่เกี่ยวข้อง/);
+    assert.match(html, /ร่วมออกแบบการเรียนการสอน จัดอบรมเสริมการเรียนรู้ ดำเนินการสอบวัดผล และมอบประกาศนียบัตรรับรองมาตรฐานตามเกณฑ์หลักสูตร/);
+    const main = html.match(/<main[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? '';
+    assert.doesNotMatch(main, /มูลนิธิคลังสมองสหกรณ์ไทย/);
+    assert.match(main, /<section class="block network-close" id="together">/);
+    assert.match(main, /ACADEMIC COLLABORATION NETWORK/);
+    assert.doesNotMatch(main, /กำหนดการอบรม ประจำปี 2570|poster-grid/);
+  });
+
+  test('แบนเนอร์หน้าแรกเต็มกรอบ และโปสเตอร์เครือข่ายเรียงเต็มกรอบทีละใบ', async () => {
     const css = (await get('/assets/css/public.css')).text;
+    assert.match(css, /\.slides>img\{[^}]*height:9\.8cm;object-fit:cover\}/);
     assert.match(css, /\.content-page #posters \.gallery\{grid-template-columns:minmax\(0,1fr\)\}/);
   });
 
@@ -163,6 +200,21 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     });
     assert.equal(missingImage.status, 400);
     assert.ok(missingImage.body.meta.errors.some((e) => e.field.endsWith('logos.0.logo')));
+  });
+
+  test('ภาพแบนเนอร์และภาพปกใช้ความสูง 9.8 ซม. และโลโก้ไม่ล้นจอ', async () => {
+    const css = (await get('/assets/css/public.css')).text;
+    assert.match(css, /\.slides>img\{[^}]*height:9\.8cm;/);
+    assert.match(css, /\.slides>img\{[^}]*height:9\.8cm;object-fit:cover\}/);
+    assert.match(css, /\.page-cover\{[^}]*height:9\.8cm;/);
+    assert.match(css, /\.page-cover img\{[^}]*height:100%;object-fit:cover/);
+    assert.doesNotMatch(css, /\.page-cover-(?:course|steps) img\{[^}]*object-fit:contain/);
+    assert.match(css, /@media \(max-width:640px\)\{[\s\S]*?\.page-cover\{height:9\.8cm\}/);
+    assert.match(css, /\.scene img\{[^}]*height:9\.8cm;object-fit:cover/);
+    assert.match(css, /\.network-logos\{[^}]*grid-template-columns:repeat\((10|11),minmax\(0,1fr\)\)/);
+    assert.match(css, /\.network-logos\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+    assert.match(css, /\.home-partner-logos\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+    assert.match(css, /@media\(min-width:760px\)\{\.home-partner-logos\{grid-template-columns:repeat\(11,minmax\(0,1fr\)\)/);
   });
 
   test('ภาพปกทุกหน้าใช้การจัดวางเดียวกันและจัดหัวข้อกึ่งกลางบนมือถือ', async () => {
@@ -270,7 +322,7 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
         });
         assert.equal(saved.status, 200, JSON.stringify(saved.body));
         let page = (await get(path)).text;
-        assert.match(page, new RegExp(`<div class="page-cover(?: page-cover-steps)?"><img src="/site/${cover}"[^>]*alt="ภาพปก${title}"[^>]*fetchpriority="high">`));
+        assert.match(page, new RegExp(`<div class="page-cover(?: page-cover-(?:steps|course))?"><img src="/site/${cover}"[^>]*alt="ภาพปก${title}"[^>]*fetchpriority="high">`));
         assert.match(page, new RegExp(`<h1 class="page-title">${title}</h1>`));
         assert.equal(page.match(/<h1/g).length, 1);
         assert.ok(page.indexOf('page-cover') < page.indexOf('<main class="sheet content-page'));
@@ -290,8 +342,8 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     }
 
     const css = (await get('/assets/css/public.css')).text;
-    assert.match(css, /\.page-cover\{[^}]*height:clamp\(230px,32vw,440px\)/);
-    assert.match(css, /@media \(max-width:640px\)\{[\s\S]*?\.page-cover\{height:240px\}/);
+    assert.match(css, /\.page-cover\{[^}]*height:9\.8cm/);
+    assert.match(css, /@media \(max-width:640px\)\{[\s\S]*?\.page-cover\{height:9\.8cm\}/);
   });
 
   test('หน้าแรกไม่แสดงหมวดขั้นตอน แต่หน้าขั้นตอนยังแสดงรายการและหมายเหตุ', async () => {
@@ -366,7 +418,8 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     const home = (await get('/')).text;
     assert.match(sched(home), /^<section class="schedule" aria-labelledby="scheduleTitle"><h2 id="scheduleTitle">กำหนดการอบรม 2570<\/h2><a class="poster" href="\/site\/[0-9a-f]{8}\.webp" target="_blank" rel="noopener"><img src="\/site\/[0-9a-f]{8}\.webp" width="1200" height="800" alt="โปสเตอร์ &#60;2570&#62;" loading="lazy"><\/a><\/section>$/);
     assert.ok(home.indexOf('class="schedule"') > home.indexOf('class="path"'), 'ต่อจากการ์ดแนะนำ');
-    assert.ok(home.indexOf('class="schedule"') < home.indexOf('id="openBox"'));
+    assert.doesNotMatch(home, /id="openBox"/, 'หน้าแรกไม่มีการ์ดรุ่น');
+    assert.match((await get('/apply.html')).text, /id="openBox"/, 'หน้าสมัครยังแสดงรายการรุ่น');
     await save(admin, 'home', (c) => { c.sections.schedule.visible = false; return c; });
     assert.equal(sched((await get('/')).text), undefined, 'ซ่อนได้');
     assert.equal((await save(admin, 'home', (c) => { c.sections.schedule.title = 'ก'.repeat(121); return c; })).body.meta?.errors?.[0]?.field, 'content.sections.schedule.title');
@@ -415,29 +468,16 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     assert.ok(tooMany.body.meta.errors.some((e) => e.field.endsWith('schedule.images')));
   });
 
-  test('ผู้ประสานงานท้ายเว็บ และกล่องสอบถามข้อมูลท้ายหน้าหลักสูตร', async () => {
+  test('ไม่แสดงผู้ประสานงานหรือกล่องสอบถาม แต่ช่องทางติดต่อท้ายเว็บยังอยู่', async () => {
     const admin = await s.adminClient('admin');
-    const box = (html) => html.match(/<aside class="ask-box"[\s\S]*?<\/aside>/)?.[0];
-    // ไม่มีผู้ประสานงาน: กล่องซ่อนไว้ก่อน shell.js เปิดเมื่อมีโทรศัพท์/อีเมล
     await save(admin, 'footer', (c) => { Object.assign(c.sections.footer, { org: 'มูลนิธิ ก', coordinator: '' }); return c; });
-    let course = (await get('/course.html')).text;
-    assert.match(box(course), /^<aside class="ask-box" id="askBox" aria-labelledby="askTitle" hidden>/);
-    assert.doesNotMatch((await get('/')).text, /foot-coord/);
-
     const r = await save(admin, 'footer', (c) => { c.sections.footer.coordinator = 'คุณ ข <ค>'; return c; });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    course = (await get('/course.html')).text;
-    assert.equal(box(course), '<aside class="ask-box" id="askBox" aria-labelledby="askTitle"><h2 id="askTitle"><i class="bi bi-chat-dots-fill" aria-hidden="true"></i> สอบถามข้อมูลเพิ่มเติม</h2>'
-      + '<p class="ask-who"><b>คุณ ข &#60;ค&#62;</b> (มูลนิธิ ก)</p><p class="ask-contact" id="askContact"></p></aside>');
-    assert.ok(course.indexOf('id="askBox"') < course.indexOf('class="cta"'), 'อยู่ท้ายเนื้อหา ก่อนปุ่มสมัคร');
-    for (const p of ['/', '/course.html', '/tracking.html']) assert.match((await get(p)).text, /<p class="foot-coord"><i class="bi bi-person-fill" aria-hidden="true"><\/i> ผู้ประสานงาน: คุณ ข &#60;ค&#62;<\/p><nav aria-label="ติดต่อ" id="footContact">/, p);
-    assert.doesNotMatch((await get('/steps.html')).text, /askBox/, 'กล่องอยู่หน้าหลักสูตรเท่านั้น');
-
-    // ซ่อนหมวดท้ายเว็บ: ไม่มีผู้ประสานงาน
-    await save(admin, 'footer', (c) => { c.sections.footer.visible = false; return c; });
-    assert.doesNotMatch((await get('/')).text, /foot-coord/);
-    assert.match(box((await get('/course.html')).text), /hidden>/);
-    await save(admin, 'footer', (c) => { c.sections.footer.visible = true; return c; });
+    for (const path of ['/', '/course.html', '/steps.html', '/tracking.html']) {
+      const html = (await get(path)).text;
+      assert.doesNotMatch(html, /ผู้ประสานงาน|สอบถามข้อมูลเพิ่มเติม|askBox|foot-coord|howContact/);
+      assert.match(html, /<nav aria-label="ติดต่อ" id="footContact">/, path);
+    }
     assert.equal((await save(admin, 'footer', (c) => { c.sections.footer.coordinator = 'ก'.repeat(121); return c; })).body.meta?.errors?.[0]?.field, 'content.sections.footer.coordinator');
   });
 
@@ -453,17 +493,12 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     assert.doesNotMatch((await get('/')).text, /howTitle|how-wrap|how-pic/);
   });
 
-  test('หน้าแรก: ช่องทางติดต่อสอบถามยังแสดงแยกจากหมวดขั้นตอนที่ถูกนำออก', async () => {
+  test('หน้าแรกไม่มีช่องทางติดต่อสอบถามแยกต่างหาก', async () => {
     const admin = await s.adminClient('admin');
-    const contact = (html) => html.match(/<section class="how-contact" id="howContact"[\s\S]*?<\/section>/)?.[0];
     await save(admin, 'footer', (c) => { Object.assign(c.sections.footer, { visible: true, coordinator: 'คุณ ข <ค>' }); return c; });
     const home = (await get('/')).text;
-    assert.doesNotMatch(home, /howTitle/, 'ไม่มีหมวดขั้นตอน');
-    assert.equal(contact(home), '<section class="how-contact" id="howContact" aria-labelledby="contactTitle"><h2 id="contactTitle">ช่องทางติดต่อสอบถาม</h2><ul>'
-      + '<li data-contact="email" hidden></li><li><i class="bi bi-person-fill" aria-hidden="true"></i> ติดต่อ: คุณ ข &#60;ค&#62;</li>'
-      + '<li data-contact="phone" hidden></li></ul></section>');
+    assert.doesNotMatch(home, /howTitle|howContact|สอบถามข้อมูลเพิ่มเติม|ผู้ประสานงาน/);
+    assert.match(home, /<nav aria-label="ติดต่อ" id="footContact">/);
     // ไม่มีผู้ประสานงาน: การ์ดซ่อนไว้ก่อน shell.js เปิดเมื่อมีอีเมลหรือโทรศัพท์
-    await save(admin, 'footer', (c) => { c.sections.footer.coordinator = ''; return c; });
-    assert.match(contact((await get('/')).text), /id="howContact" aria-labelledby="contactTitle" hidden/);
   });
 });

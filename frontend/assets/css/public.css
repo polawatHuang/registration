@@ -112,7 +112,7 @@ textarea.input,.row textarea{min-height:76px;resize:vertical;line-height:1.5}
 .step{animation:stepin .5s var(--ease)}
 @keyframes stepin{from{opacity:0;transform:translateY(26px)}}
 .scene{position:relative;margin:4px calc(50% - 50vw) 0;width:100vw;overflow:hidden}
-.scene img{width:100%;height:clamp(230px,34vw,440px);object-fit:cover;object-position:54% 100%;scale:1.03}
+.scene img{width:100%;height:9.8cm;object-fit:cover;object-position:54% 100%;scale:1.03}
 .actions{display:flex;flex-direction:column-reverse;gap:12px;position:relative;z-index:3;margin-top:4px}
 .actions>*{width:100%}
 .actions .pager,.actions .submit{justify-content:space-between}
@@ -237,7 +237,6 @@ textarea.input,.row textarea{min-height:76px;resize:vertical;line-height:1.5}
 .path{margin:18px 0;padding:22px 18px;border-radius:22px;background:rgba(255,255,255,.88);box-shadow:var(--shadow-sm)}.path h2{margin-bottom:8px}.path h3{margin:18px 0 10px;color:var(--purple)}
 .cards{list-style:none;margin:0;padding:0;display:grid;gap:12px}.cards li{padding:16px;border-radius:16px;background:var(--lilac)}.cards h4{margin-bottom:4px;color:var(--purple-deep)}
 @media (min-width:820px){.cards{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
-.fee{margin:-4px 0 10px;font-weight:600;color:var(--green-deep,#11663a)}
 .foot-org{margin-bottom:10px}.foot-org b{display:block;font-size:1.02rem}.foot-org p{margin-top:2px;opacity:.92}
 .home .cta{margin:18px 0 4px;text-align:center}.btn-lg{font-size:1.12rem;padding:.8em 1.6em}
 @media (min-width:1180px){.shop-art{right:-34px;top:6px;width:250px}}
@@ -269,7 +268,7 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 /* แบนเนอร์หน้าแรก: ภาพซ้อนกันในกริดช่องเดียว ภาพที่ไม่แสดงเป็น display:none จึงไม่ถูกโหลดก่อนถึงคิว (loading=lazy) */
 .hero{display:grid;gap:16px;text-align:center}.hero-plain{padding:30px 18px 18px;border-radius:22px;background:var(--lilac)}
 .banner{position:relative;border-radius:22px;overflow:hidden;background:var(--lilac);box-shadow:var(--shadow-sm)}
-.slides{display:grid}.slides>img{grid-area:1/1;display:none;width:100%;height:auto}.slides>img.is-on{display:block;animation:slide-in .6s ease}
+.slides{display:grid}.slides>img{grid-area:1/1;display:none;width:100%;height:9.8cm;object-fit:cover}.slides>img.is-on{display:block;animation:slide-in .6s ease}
 @keyframes slide-in{from{opacity:.25}to{opacity:1}}
 .dots{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:2px}
 .dot{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
@@ -296,7 +295,7 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 .network-logos li{min-width:0;text-align:center}.network-logos .logo{display:block;width:100%;max-width:112px;height:112px;margin:0 auto 8px;object-fit:contain;border-radius:12px;background:#fff}
 .network-logos h3{margin:0;font-size:clamp(.78rem,2.4vw,.95rem);overflow-wrap:anywhere}
 @media(min-width:520px){.network-logos{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(min-width:900px){.network-logos{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:900px){.network-logos{grid-template-columns:repeat(10,minmax(0,1fr))}}
 .table-wrap{overflow-x:auto;max-width:100%;border-radius:14px;border:1px solid var(--lilac-4,#ddd)}
 .topics{width:100%;border-collapse:collapse;min-width:300px}.topics td:nth-child(2),.topics th:nth-child(2){min-width:6em}.topics caption{text-align:left;padding:10px 12px;font-weight:600}
 .topics th,.topics td{padding:9px 12px;border-top:1px solid var(--lilac-4,#ddd);text-align:left;vertical-align:top}.topics .num{text-align:right;white-space:nowrap}
@@ -533,21 +532,9 @@ body.public:has(.has-banner)::before{content:none}
 .home-foundation-copy .home-foundation-lead{text-align:center;color:var(--green-deep);font-size:clamp(1.02rem,2.4vw,1.25rem);font-weight:700}
 .home-partner-logos{list-style:none;margin:0;padding:16px 0 0;border-top:1px solid rgba(18,102,58,.16);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:16px 10px}
 .home-partner-logos li{min-width:0;min-height:72px;display:grid;place-items:center}.home-partner-logos img{display:block;width:min(100%,128px);height:78px;object-fit:contain}
-@media(min-width:760px){.home-partner-logos{grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:12px}}
-/* กล่องสอบถามท้ายหน้าหลักสูตร: ช่องทางติดต่อของผู้ประสานงาน ให้ผู้สมัครถามก่อนตัดสินใจได้ทันที */
-.ask-box{margin:18px 0;padding:20px 18px;border-radius:22px;background:linear-gradient(135deg,#fff8e1,#fff);border:1px solid #f6d77a;box-shadow:var(--shadow-sm)}
-.ask-box h2{margin:0 0 8px;font-size:1.15rem;color:var(--purple-deep)}.ask-box h2 i{color:#f5821f}
-.ask-box .ask-who{margin:0 0 8px}.ask-contact{margin:0;display:flex;flex-wrap:wrap;gap:8px 18px}
-.ask-contact a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;background:#fff;border:1px solid var(--lilac-4,#ddd);color:var(--purple-deep);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
-.foot-coord{margin:0 0 10px;display:flex;align-items:center;gap:10px;font-weight:600;line-height:1.4}.foot-coord i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.12);color:#ffd23a;font-size:1rem}
-/* การ์ดช่องทางติดต่อในหน้าแรก แยกต่อจากการ์ดขั้นตอนสมัคร: พื้นเหลืองให้ต่างจากการ์ดขาว ผู้สมัครที่ติดขั้นตอนไหนเห็นทันที */
-.about>section.how-contact{background:linear-gradient(135deg,#fff8e1,#fff);border:1px solid #f6d77a}
-.about .how-contact h2{margin:0 0 8px;font-size:1.05rem}
-.how-contact ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.how-contact li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
-.how-contact li i{color:#f5821f}.how-contact a{font-weight:600;color:var(--purple-deep)}
-@media (min-width:760px){.how-contact ul{grid-template-columns:repeat(3,auto);justify-content:start;column-gap:28px}}
+@media(min-width:760px){.home-partner-logos{grid-template-columns:repeat(11,minmax(0,1fr));gap:12px}}
 /* ภาพปกทุกหน้าใช้ตำแหน่งหัวข้อ สีตัวอักษร และชั้นเงาแบบเดียวกันเพื่อให้เป็น CI เดียวกัน */
-.page-cover{position:relative;isolation:isolate;overflow:hidden;height:clamp(230px,32vw,440px);background:#2f5d1e}
+.page-cover{position:relative;isolation:isolate;overflow:hidden;height:9.8cm;background:#2f5d1e}
 .page-cover img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:72% 40%}
 .page-cover::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(9,52,25,.48)}
 .page-cover-body{width:min(980px,100% - 28px);height:100%;margin:0 auto;display:flex;align-items:center;justify-content:center}
@@ -555,8 +542,9 @@ body.public:has(.has-banner)::before{content:none}
 .page-cover .page-title::after{content:"";display:block;width:72px;height:6px;margin:14px auto 0;border-radius:99px;background:linear-gradient(90deg,#ff9a1f,#ffd23a)}
 .page-cover-network img{object-position:50% 58%}
 .page-cover-steps img{object-position:50% 58%}
+.network-close{text-align:center}
 @media (max-width:640px){
-  .page-cover{height:240px}
+  .page-cover{height:9.8cm}
   .page-cover img{object-position:78% 40%}
   .page-cover-body{align-items:center;justify-content:center;padding:0 18px}
   .page-cover-network img{object-position:35% 55%}

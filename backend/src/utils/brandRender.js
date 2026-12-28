@@ -71,18 +71,6 @@ const footOrg = (site) => {
   if (!f?.visible || !(f.org || f.address)) return '';
   return `<div class="foot-org">${f.org ? `<b>${html(f.org)}</b>` : ''}${f.address ? `<p class="pl"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span>${html(f.address)}</span></p>` : ''}</div>`;
 };
-// ผู้ประสานงานมาจากหมวดท้ายเว็บ (แก้ที่เดียว) ใช้ทั้งท้ายเว็บและกล่องสอบถามในหน้าหลักสูตร
-const footerOf = (site) => { const f = site?.pages?.footer?.sections.footer; return f?.visible ? f : null; };
-const footCoord = (site) => { const c = footerOf(site)?.coordinator; return c ? `<p class="foot-coord"><i class="bi bi-person-fill" aria-hidden="true"></i> ผู้ประสานงาน: ${html(c)}</p>` : ''; };
-/**
- * กล่อง "สอบถามข้อมูลเพิ่มเติม" ท้ายหน้าหลักสูตร: ผู้ประสานงานเรนเดอร์จากเซิร์ฟเวอร์ ส่วนโทรศัพท์/อีเมลมาจากหน้าตั้งค่า shell.js เติมให้
- * (ไม่เก็บในแคชหน้า เปลี่ยนเบอร์แล้วเห็นทันที) ไม่มีผู้ประสานงานกล่องซ่อนไว้ก่อน shell.js เปิดเมื่อมีช่องทางติดต่อ จึงไม่มีกล่องเปล่า
- */
-const askBox = (site) => {
-  const f = footerOf(site);
-  const who = f?.coordinator ? `<p class="ask-who"><b>${html(f.coordinator)}</b>${f.org ? ` (${html(f.org)})` : ''}</p>` : '';
-  return `<aside class="ask-box" id="askBox" aria-labelledby="askTitle"${who ? '' : ' hidden'}><h2 id="askTitle"><i class="bi bi-chat-dots-fill" aria-hidden="true"></i> สอบถามข้อมูลเพิ่มเติม</h2>${who}<p class="ask-contact" id="askContact"></p></aside>`;
-};
 const footCol = (title, links) => `<nav class="foot-col" aria-label="${title}"><h2>${title}</h2>${links}</nav>`;
 // ท้ายเว็บแบ่งคอลัมน์: หน่วยงาน · เมนูเว็บ · สำหรับผู้สมัคร · ติดต่อ แถวล่างเป็นข้อกฎหมายและลิขสิทธิ์ จอเล็กเรียงลงมา
 const siteFooter = (brand, site) => '<footer class="foot" id="foot"><div class="foot-in">'
@@ -90,7 +78,7 @@ const siteFooter = (brand, site) => '<footer class="foot" id="foot"><div class="
   + footCol('เมนู', siteMenu(brand, site).map((m) => `<a href="${m.path}">${html(m.label)}</a>`).join(''))
   + footCol('สำหรับผู้สมัคร', '<a href="/apply.html">สมัครอบรม</a><a href="/tracking.html">ติดตามสถานะ</a><a href="/me.html">พื้นที่ของฉัน</a>'
     + (site?.documents?.length ? '<a href="/downloads.html">ดาวน์โหลดเอกสาร</a>' : ''))
-  + `<div class="foot-col foot-contact"><h2>ติดต่อเรา</h2>${footCoord(site)}<nav aria-label="ติดต่อ" id="footContact"></nav>`
+  + `<div class="foot-col foot-contact"><h2>ติดต่อเรา</h2><nav aria-label="ติดต่อ" id="footContact"></nav>`
   + '<a class="foot-cta" href="/apply.html"><i class="bi bi-pencil-square" aria-hidden="true"></i> สมัครเข้ารับการอบรม<i class="bi bi-chevron-right" aria-hidden="true"></i></a></div>'
   + '</div><div class="foot-bottom"><nav aria-label="ข้อกฎหมาย"><a href="/privacy.html">ประกาศความเป็นส่วนตัว</a><a href="/policy.html">เงื่อนไขการใช้งานและนโยบายเว็บไซต์</a><a href="/policy.html#cookies">คุกกี้</a><a href="/policy.html#copyright">ลิขสิทธิ์</a></nav>'
   + '<p class="copy-line" id="copyLine"></p></div></footer>';
@@ -160,19 +148,6 @@ const homeSchedule = (home, site, insidePath = false) => {
   const content = posters.length > 1 ? `<div class="poster-grid">${posters.join('')}</div>` : posters[0];
   return `<section class="schedule" aria-labelledby="scheduleTitle"><h2 id="scheduleTitle">${html(x.title || 'กำหนดการอบรม')}</h2>${content}</section>`;
 };
-// ข้อความ "ยังไม่เปิดรับสมัคร" อยู่ใน HTML ตั้งแต่แรก home.js ซ่อนเมื่อมีรุ่นจริง
-const homeSessions = (home) => {
-  const x = home?.sections.sessions;
-  if (x && !x.visible) return '';
-  return `<section aria-labelledby="openTitle" id="openBox"><h2 id="openTitle">${html(x?.title || 'รุ่นที่เปิดรับสมัคร')}</h2>${x?.fee ? `<p class="fee pl">${html(x.fee)}</p>` : ''}<p class="muted" id="openEmpty">ยังไม่เปิดรับสมัคร ติดตามได้ทาง LINE</p><div id="openList" class="open-list"></div></section>`;
-};
-// ผู้ประสานงานจากหมวดท้ายเว็บ อีเมล/โทรศัพท์จากหน้าตั้งค่า shell.js เติมที่ [data-contact]
-// (ค่าชุดเดียวกับท้ายเว็บและกล่องในหน้าหลักสูตร) ไม่มีผู้ประสานงานกล่องซ่อนไว้ก่อน shell.js เปิดเมื่อมีช่องทางติดต่อ
-const howContact = (site) => {
-  const c = footerOf(site)?.coordinator;
-  return `<section class="how-contact" id="howContact" aria-labelledby="contactTitle"${c ? '' : ' hidden'}><h2 id="contactTitle">ช่องทางติดต่อสอบถาม</h2><ul><li data-contact="email" hidden></li>`
-    + `${c ? `<li><i class="bi bi-person-fill" aria-hidden="true"></i> ติดต่อ: ${html(c)}</li>` : ''}<li data-contact="phone" hidden></li></ul></section>`;
-};
 // ---------- เอกสารดาวน์โหลด ----------
 const size = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(0.1, n / 1024).toFixed(1)} KB`);
 const downloadList = (site) => `<ul class="docs">${(site?.documents ?? []).map((d) => `<li><a href="/site/docs/${d.id}" download><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span>${html(d.title)}</span><small>PDF · ${size(d.sizeBytes)}</small></a></li>`).join('')}</ul>`;
@@ -223,7 +198,8 @@ const SECTIONS = {
   network: {
     intro: (x, site) => [x.image && site?.assets?.[x.image.file] ? '' : x.title, P(x.text)],
     expertise: (x, site) => [x.title, P(x.tagline, 'lead pl') + networkLogos(site, x.logos) + P(x.text)
-      + (x.partners.length ? `<ul class="partners">${x.partners.map((m) => `<li>${siteImg(site, m.logo, 'logo', ' loading="lazy"')}<div><h3>${html(m.name)}</h3>${P(m.role, 'role')}${P(m.text)}</div></li>`).join('')}</ul>` : '') + figure(site, x.image)],
+      + (x.partnersTitle ? `<h3 class="network-partners-title">${html(x.partnersTitle)}</h3>` : '')
+      + (x.partners.length ? `<ul class="partners">${x.partners.map((m) => `${m.logo && site?.assets?.[m.logo.file] ? `<li>${siteImg(site, m.logo, 'logo', ' loading="lazy"')}<div>` : '<li><div>'}<h3>${html(m.name)}</h3>${P(m.role, 'role')}${P(m.text)}</div></li>`).join('')}</ul>` : '') + figure(site, x.image)],
     together: (x) => [x.title, P(x.text)],
     posters: (x, site) => [x.title, gallery(site, x.images)],
   },
@@ -235,7 +211,8 @@ function pageSections(brand, site, key) {
     const x = pg.sections[k];
     if (!x?.visible) return '';
     const [title, body] = fn(x, site, brand);
-    return body ? `<section class="block" id="${k}">${title ? `<h2>${html(title)}</h2>` : ''}${body}</section>` : '';
+    const className = key === 'network' && k === 'together' ? 'block network-close' : 'block';
+    return body ? `<section class="${className}" id="${k}">${title ? `<h2>${html(title)}</h2>` : ''}${body}</section>` : '';
   }).join('');
 }
 // คำถามที่พบบ่อยอยู่หน้าขั้นตอนการสมัครเมื่อหน้านั้นเปิดอยู่ ไม่เช่นนั้นอยู่หน้าแรกตามเดิม (ชุดติดตั้งใหม่ยังมีคำถามให้อ่าน)
@@ -258,7 +235,7 @@ const pageH1 = (brand, site, path) => {
 };
 const pageCover = (brand, site, path) => {
   const img = coverImg(site, path);
-  const variation = path === '/network.html' ? ' page-cover-network' : path === '/steps.html' ? ' page-cover-steps' : '';
+  const variation = path === '/network.html' ? ' page-cover-network' : path === '/steps.html' ? ' page-cover-steps' : path === '/course.html' ? ' page-cover-course' : '';
   return img ? `<div class="page-cover${variation}">${img}<div class="page-cover-body">${pageH1(brand, site, path)}</div></div>` : '';
 };
 
@@ -291,12 +268,9 @@ export function renderBrand(text, type, brand, appUrl, { path = '', site } = {})
     if (scope === 'html' && type === 'html' && key === 'siteFooter') return siteFooter(brand, site);
     if (scope === 'html' && type === 'html' && key === 'homeHero') return homeHero(brand, pageOf(site, path), site);
     if (scope === 'html' && type === 'html' && key === 'homePath') return homePath(pageOf(site, path), site);
-    if (scope === 'html' && type === 'html' && key === 'askBox') return askBox(site);
     if (scope === 'html' && type === 'html' && key === 'pageCover') return pageCover(brand, site, path);
     if (scope === 'html' && type === 'html' && key === 'pageTitle') return coverImg(site, path) ? '' : pageH1(brand, site, path);
     if (scope === 'html' && type === 'html' && key === 'homeSchedule') return homeSchedule(pageOf(site, path), site);
-    if (scope === 'html' && type === 'html' && key === 'homeContact') return howContact(site);
-    if (scope === 'html' && type === 'html' && key === 'homeSessions') return homeSessions(pageOf(site, path));
     if (scope === 'ld' && esc === json && key === 'faq') return faqHere(brand, site, path) ? ldFaq(brand, appUrl, path) : '';
     if (scope === 'html' || scope === 'ld') return m;
     const v = value(scope, key);

@@ -19,8 +19,7 @@ describe('เว็บไซต์โครงการ: หน้าแรก�
     assert.equal(home.status, 200);
     assert.doesNotMatch(home.text, /<form id="form"/, 'หน้าแรกไม่มีฟอร์มแล้ว');
     assert.match(home.text, /<a class="btn [^"]*" href="\/apply\.html"[^>]*>[^<]*(?:<[^>]+>[^<]*)*สมัครเข้ารับการอบรม/);
-    assert.match(home.text, /id="openBox"/, 'มีที่แสดงรุ่นที่เปิดรับ');
-    assert.match(home.text, /ยังไม่เปิดรับสมัคร ติดตามได้ทาง LINE/, 'มีข้อความเมื่อไม่มีรุ่นเปิด');
+    assert.doesNotMatch(home.text, /id="openBox"|ยังไม่เปิดรับสมัคร ติดตามได้ทาง LINE/, 'หน้าแรกไม่มีการ์ดรุ่น');
     assert.match(home.text, /rel="canonical" href="[^"]+\/"/);
 
     const apply = await page('/apply.html');

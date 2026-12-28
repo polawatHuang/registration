@@ -74,7 +74,9 @@ async function prepareSliderSeedRun() {
   const keys = [
     'site_seeded', 'site_banner_seeded', 'site_document_seeded', 'site_about_cover_seeded',
     'site_course_table_seeded', 'site_2570_seeded', 'site_customer_website_update_2026_seeded',
-    'catalog_2570_seeded', 'legal_draft_seeded',
+    'catalog_2570_seeded', 'legal_draft_seeded', 'site_website_refresh_28_dec_2026_seeded',
+    'site_home_network_refresh_2026_seeded', 'site_course_steps_cover_2026_seeded',
+    'site_home_slider_refresh_28_dec_2026_seeded',
   ];
   for (const key of keys) await s.query("INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES (:key, '1')", { key });
   await s.query("DELETE FROM system_settings WHERE setting_key = 'site_home_slider_refresh_2026_seeded'");
@@ -105,7 +107,9 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(await setting('site_seeded'), undefined);
     assert.equal(await setting('site_customer_website_update_2026_seeded'), undefined);
     assert.equal(await setting('site_home_slider_refresh_2026_seeded'), undefined);
+    assert.equal(await setting('site_home_slider_refresh_28_dec_2026_seeded'), undefined);
     assert.equal(await setting('site_course_steps_cover_2026_seeded'), undefined);
+    assert.equal(await setting('site_website_refresh_28_dec_2026_seeded'), undefined);
     assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 0);
     assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_pages'))[0].n), 0);
     assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_documents'))[0].n), 0, 'ไม่มีเอกสารอบรมของมูลนิธิ');
@@ -124,25 +128,21 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
 
     assert.equal(await setting('site_seeded'), '1');
     assert.equal(await setting('contact_line_url'), 'https://lin.ee/ynr6r8G');
-    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 32);
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 31);
     const p = await pages();
     assert.deepEqual(Object.keys(p).sort(), ['about', 'course', 'footer', 'home', 'network', 'steps']);
     const h = p.home.sections;
     assert.equal(h.hero.title, 'หัวข้อที่ Admin เคยตั้ง');
     assert.ok(h.hero.text, 'ข้อความรองที่ไม่เคยตั้งใช้ของเอกสารลูกค้า');
     assert.equal(h.hero.images.length, 5);
-    assert.deepEqual(h.hero.images.map((image) => image.alt), [
-      'การอบรม Online Plus++ ผู้ควบคุมการขายวัตถุอันตรายทางการเกษตรท่ามกลางนาขั้นบันได',
-      'เส้นทางสู่การเป็นร้านค้าการเกษตรคุณภาพในไร่อ้อย',
-      'การอบรมผู้ควบคุมการขายวัตถุอันตรายทางการเกษตรในไร่สับปะรด',
-      'ยกระดับมาตรฐานวิชาชีพและเรียนออนไลน์ในสวนทุเรียน',
-      'ความยั่งยืนที่เริ่มต้นจากการเรียนรู้ในแปลงกะหล่ำปลี',
-    ]);
     const fs = await import('node:fs/promises');
     const crypto = await import('node:crypto');
+    const websiteRefresh = JSON.parse(await fs.readFile(new URL('../database/seeds/project-website/website-refresh-28-12-2026.json', import.meta.url), 'utf8'));
+    const latestSlider = JSON.parse(await fs.readFile(new URL('../database/seeds/project-website/home-slider-28-12-2026.json', import.meta.url), 'utf8'));
     const slider = JSON.parse(await fs.readFile(new URL('../database/seeds/project-website/home-slider-2026.json', import.meta.url), 'utf8'));
     assert.deepEqual(slider.images.map((image) => image.file), SLIDER_FILES);
-    for (const [index, image] of slider.images.entries()) {
+    assert.deepEqual(h.hero.images.map((image) => image.alt), latestSlider.images.map((image) => image.alt));
+    for (const [index, image] of latestSlider.images.entries()) {
       const data = await fs.readFile(new URL(`../database/seeds/project-website/${image.file}`, import.meta.url));
       const sha256 = crypto.createHash('sha256').update(data).digest('hex');
       assert.equal(h.hero.images[index].file, `${sha256.slice(0, 8)}.jpg`);
@@ -150,6 +150,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
       assert.ok(stored?.data.equals(data), image.file);
     }
     assert.equal(await setting('site_home_slider_refresh_2026_seeded'), '1');
+    assert.equal(await setting('site_home_slider_refresh_28_dec_2026_seeded'), '1');
     const { manifest: refresh, files: refreshFiles } = await homeNetworkSeed();
     assert.equal(await setting('site_home_network_refresh_2026_seeded'), '1');
     assert.equal(refresh.network.banner.file, NETWORK_BANNER_FILE);
@@ -164,17 +165,19 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.deepEqual(h.schedule.images.map((image) => image.alt), refresh.posters.map((image) => image.alt));
     assert.equal(p.network.sections.intro.title, 'เครือข่ายจัดการอบรม');
     assert.equal(p.network.sections.intro.image.file, `${refreshFiles.find((image) => image.file === NETWORK_BANNER_FILE).sha256.slice(0, 8)}.jpg`);
-    assert.deepEqual(p.network.sections.posters.images, h.schedule.images, 'โปสเตอร์ทั้งสองหน้าเรียงสีฟ้าก่อนสีส้ม');
-    const { manifest: coverManifest, files: coverFiles } = await courseStepsCoverSeed();
+    assert.equal(p.network.sections.posters.visible, false);
+    assert.deepEqual(p.network.sections.posters.images, []);
+    const { files: coverFiles } = await courseStepsCoverSeed();
     assert.equal(await setting('site_course_steps_cover_2026_seeded'), '1');
     assert.deepEqual(COURSE_STEPS_COVER_FILES, coverFiles.map((image) => image.file));
-    for (const [key, name] of [['course', 'course'], ['steps', 'steps']]) {
-      const source = coverManifest[name];
+    for (const key of ['course', 'steps']) {
+      const source = websiteRefresh[key];
+      const data = await fs.readFile(new URL(`../database/seeds/project-website/${source.file}`, import.meta.url));
+      const sha256 = crypto.createHash('sha256').update(data).digest('hex');
       const storedImage = p[key].sections.cover.image;
-      const asset = coverFiles.find((image) => image.file === source.file);
-      assert.deepEqual(storedImage, { file: `${asset.sha256.slice(0, 8)}.png`, alt: source.alt });
-      const [stored] = await s.query('SELECT data FROM site_assets WHERE sha256 = :sha256', { sha256: asset.sha256 });
-      assert.ok(stored?.data.equals(asset.data), source.file);
+      assert.deepEqual(storedImage, { file: `${sha256.slice(0, 8)}.jpg`, alt: source.alt });
+      const [stored] = await s.query('SELECT data FROM site_assets WHERE sha256 = :sha256', { sha256 });
+      assert.ok(stored?.data.equals(data), source.file);
     }
     for (const image of refreshFiles) {
       const [stored] = await s.query('SELECT data FROM site_assets WHERE sha256 = :sha256', { sha256: image.sha256 });
@@ -221,15 +224,16 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
       'มหาวิทยาลัยเกษตรศาสตร์ วิทยาเขตเฉลิมพระเกียรติ จังหวัดสกลนคร',
       'มหาวิทยาลัยเกษตรศาสตร์ บางเขน',
     ]);
-    assert.equal(p.network.sections.expertise.partners.length, 3);
-    assert.equal(p.network.sections.posters.visible, true);
-    assert.equal(p.network.sections.posters.title, 'กำหนดการอบรม ประจำปี 2570');
+    assert.equal(p.network.sections.expertise.partners.length, 2);
+    assert.equal(p.network.sections.expertise.partnersTitle, 'บทบาทของพันธมิตรเครือข่าย');
+    assert.equal(p.network.sections.posters.visible, false);
+    assert.equal(p.network.sections.posters.title, '');
     assert.ok(p.footer.sections.footer.org);
     assert.equal(p.footer.sections.footer.coordinator, 'คุณพงศ์ภัทร ศิริกุลปิยรัตน์');
 
     // ทุกภาพที่อ้างในเนื้อหามีอยู่จริงและเปิดได้
     const files = [...JSON.stringify(p).matchAll(/"file":"([0-9a-f]{8}\.(?:webp|jpg|png))"/g)].map((m) => m[1]);
-    assert.equal(new Set(files).size, 32);
+    assert.equal(new Set(files).size, 31);
     for (const f of new Set(files)) assert.equal((await fetch(`${s.base}/site/${f}`)).status, 200, f);
 
     const home = (await get('/')).text;
@@ -247,14 +251,14 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     const gallery = course.match(/<div class="gallery">([\s\S]*?)<\/div>/)?.[1] ?? '';
     assert.ok(gallery.indexOf(`alt="${c.access.images[0].alt}"`) < gallery.indexOf(`alt="${c.access.images[1].alt}"`), 'แกลเลอรีเรียงภาพขั้นตอนเข้าเรียนก่อนหน้ารายวิชา');
     assert.match(gallery, /width="\d+" height="\d+"/, 'ภาพมีมิติที่ได้จาก metadata');
-    assert.match(course, /<p class="ask-who"><b>คุณพงศ์ภัทร ศิริกุลปิยรัตน์<\/b> \(มูลนิธิคลังสมองสหกรณ์ไทย\)<\/p>/);
+    assert.doesNotMatch(course, /ผู้ประสานงาน|สอบถามข้อมูลเพิ่มเติม/);
     assert.match(course, /<th scope="col">หัวข้อ<\/th><th scope="col">วิทยากร<\/th><th scope="col">จำนวนบท<\/th>/, 'หัวคอลัมน์ใช้คำว่า วิทยากร ตามเอกสารลูกค้า');
     assert.match(course, /<tfoot><tr><th scope="row" colspan="2">รวม<\/th><td class="num">43<\/td>/);
     const network = (await get('/network.html')).text;
     assert.match(network, /<div class="page-cover page-cover-network">[\s\S]*?<h1 class="page-title">เครือข่ายจัดการอบรม<\/h1>/);
-    assert.match(network, /<section class="block" id="posters"><h2>กำหนดการอบรม ประจำปี 2570<\/h2>/);
+    assert.doesNotMatch(network, /กำหนดการอบรม ประจำปี 2570|poster-grid/);
     assert.match(home, /<section class="schedule" aria-labelledby="scheduleTitle"><h2 id="scheduleTitle">กำหนดการอบรม 2570<\/h2><div class="poster-grid">/);
-    assert.match(home, /<p class="fee pl">ค่าลงทะเบียน 1,000 บาท<\/p>/);
+    assert.doesNotMatch(home, /class="fee pl"|id="openBox"/);
 
     // เอกสารอบรมตั้งต้น: แถบดาวน์โหลดขึ้นทันที โหลดได้เป็น PDF
     const docs = await s.query('SELECT id, title FROM site_documents');
@@ -345,7 +349,10 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
       const updated = (await pages()).home;
       assert.deepEqual(updated.sections.hero.images.map((image) => image.alt), sources.map((image) => image.alt));
       assert.deepEqual(updated.sections.hero.images.map((image) => image.file), sources.map((image) => `${image.sha256.slice(0, 8)}.jpg`));
-      assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 33);
+      for (const source of sources) {
+        const [stored] = await s.query('SELECT data FROM site_assets WHERE sha256 = :sha256', { sha256: source.sha256 });
+        assert.ok(stored?.data.equals(source.data), source.file);
+      }
       assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets WHERE sha256 = :sha256', { sha256: old.sha256 }))[0].n), 1);
 
       const revision = (await s.query("SELECT revision FROM site_pages WHERE page_key = 'home'"))[0].revision;
@@ -667,7 +674,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(Number(docs[0].size_bytes), newPdf.length);
     const course = (await get('/course.html')).text;
     assert.match(course, /<td class="num">43<\/td>/);
-    assert.match(course, /คุณพงศ์ภัทร ศิริกุลปิยรัตน์/);
+    assert.doesNotMatch(course, /คุณพงศ์ภัทร ศิริกุลปิยรัตน์|ผู้ประสานงาน/);
 
     // รันซ้ำไม่ทำอะไร
     await setPage('steps', { seo: '', sections: { steps: { title: 'แก้หลังอัปเดต', items: [] } } });
@@ -677,7 +684,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
   });
 
   test('npm run site:seed ใส่เนื้อหาให้เครื่องของมูลนิธิที่ brand_legacy เป็น 0 ได้ ครั้งเดียว', async () => {
-    await s.query("DELETE FROM system_settings WHERE setting_key IN ('site_seeded', 'brand_hero_title', 'site_home_slider_refresh_2026_seeded', 'site_home_network_refresh_2026_seeded', 'site_course_steps_cover_2026_seeded')");
+    await s.query("DELETE FROM system_settings WHERE setting_key IN ('site_seeded', 'brand_hero_title', 'site_home_slider_refresh_2026_seeded', 'site_home_network_refresh_2026_seeded', 'site_course_steps_cover_2026_seeded', 'site_website_refresh_28_dec_2026_seeded', 'site_home_slider_refresh_28_dec_2026_seeded')");
     await s.query('DELETE FROM site_pages');
     await s.query('DELETE FROM site_assets');
     await s.query("UPDATE system_settings SET setting_value = '0' WHERE setting_key = 'brand_legacy'");
@@ -688,7 +695,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal((await seedSiteContent()).done, true);
     forgetSite();
     assert.equal(await setting('site_2570_seeded'), '1', 'ติดตั้งครั้งแรกได้เนื้อหา 2570 แล้ว ไม่ต้องอัปเดตซ้ำ');
-    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 32);
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), 31);
     assert.deepEqual(menu((await get('/')).text), ['/', ...PAGES]);
     const head = (await get('/')).text.match(/<header class="site-head"[\s\S]*?<\/header>/)[0];
     assert.match(head, /<span class="org-logos">.*logo-coop\.webp.*logo-doa-official\.webp/, 'เครื่องของมูลนิธิที่ brand_legacy เป็น 0 ก็เห็นโลโก้หน่วยงานบนแถบเมนู');
@@ -901,5 +908,143 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     for (const image of files.filter((item) => [NETWORK_BANNER_FILE, ...POSTER_FILES].includes(item.file))) {
       assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets WHERE sha256 = :sha256', { sha256: image.sha256 }))[0].n), 0);
     }
+  });
+
+  test('เนื้อหา 28 ธ.ค.: อัปเดตรูปและเครือข่ายครั้งเดียวโดยคงโปสเตอร์หน้าแรก', async () => {
+    const fs = await import('node:fs/promises');
+    const crypto = await import('node:crypto');
+    const dir = new URL('../database/seeds/project-website/', import.meta.url);
+    const manifest = JSON.parse(await fs.readFile(new URL('website-refresh-28-12-2026.json', dir), 'utf8'));
+    const sliderManifest = JSON.parse(await fs.readFile(new URL('home-slider-28-12-2026.json', dir), 'utf8'));
+    const sources = await Promise.all([manifest.home.sugarcane, manifest.course, manifest.steps].map(async (image) => {
+      const data = await fs.readFile(new URL(image.file, dir));
+      return { ...image, data, sha256: crypto.createHash('sha256').update(data).digest('hex') };
+    }));
+    const sliderSources = await Promise.all(sliderManifest.images.map(async (image) => {
+      const data = await fs.readFile(new URL(image.file, dir));
+      return { ...image, data, sha256: crypto.createHash('sha256').update(data).digest('hex') };
+    }));
+    await s.query("UPDATE system_settings SET setting_value = '1' WHERE setting_key = 'brand_legacy'");
+    await s.query("DELETE FROM system_settings WHERE setting_key = 'site_seeded'");
+    await s.query("INSERT INTO system_settings (setting_key, setting_value) VALUES ('site_website_refresh_28_dec_2026_seeded', '1') ON DUPLICATE KEY UPDATE setting_value = '1'");
+    await reseed();
+    const old = await pages();
+    await prepareSliderSeedRun();
+    for (const key of [
+      'site_home_slider_refresh_2026_seeded', 'site_home_network_refresh_2026_seeded',
+      'site_course_steps_cover_2026_seeded', 'site_website_refresh_28_dec_2026_seeded',
+    ]) await s.query("INSERT INTO system_settings (setting_key, setting_value) VALUES (:key, '1') ON DUPLICATE KEY UPDATE setting_value = '1'", { key });
+    await s.query("DELETE FROM system_settings WHERE setting_key = 'site_website_refresh_28_dec_2026_seeded'");
+    await s.query("DELETE FROM system_settings WHERE setting_key = 'site_home_slider_refresh_28_dec_2026_seeded'");
+    await s.query("UPDATE site_pages SET updated_by = NULL WHERE page_key IN ('home', 'network', 'course', 'steps')");
+
+    const result = await reseed();
+    assert.equal(await setting('site_website_refresh_28_dec_2026_seeded'), '1');
+    assert.deepEqual(result.skippedPages, []);
+    const updated = await pages();
+    const sugarcane = sources[0];
+    assert.deepEqual(updated.home.sections.hero.images, sliderSources.map((image) => ({
+      file: `${image.sha256.slice(0, 8)}.jpg`,
+      alt: image.alt,
+    })));
+    assert.deepEqual(updated.home.sections.schedule.images, old.home.sections.schedule.images, 'โปสเตอร์หน้าแรกคงอยู่');
+    for (const key of ['course', 'steps']) {
+      const image = sources.find((source) => source.file === manifest[key].file);
+      assert.deepEqual(updated[key].sections.cover.image, { file: `${image.sha256.slice(0, 8)}.jpg`, alt: manifest[key].alt });
+    }
+
+    const network = updated.network.sections;
+    assert.equal(network.intro.title, 'เครือข่ายจัดการอบรม');
+    assert.equal(network.intro.text, 'ผนึกกำลังความร่วมมือทางวิชาการ เชื่อมโยงเครือข่ายการเรียนรู้ สร้างมาตรฐานหลักสูตร และยกระดับความปลอดภัยภาคการเกษตรไทย');
+    assert.equal(network.expertise.title, 'ความร่วมมือทางวิชาการและมาตรฐานการเรียนรู้');
+    assert.equal(network.expertise.partnersTitle, 'บทบาทของพันธมิตรเครือข่าย');
+    assert.deepEqual(network.expertise.partners.map((partner) => [partner.name, partner.role, partner.text]), [
+      ['กรมวิชาการเกษตร', 'ศูนย์กลางองค์ความรู้และมาตรฐานวิชาการ', 'พัฒนาเนื้อหาหลักสูตรด้านวัตถุอันตรายทางการเกษตรให้ถูกต้อง ทันสมัย และสอดคล้องตามกฎหมายและมาตรฐานที่เกี่ยวข้อง'],
+      ['มหาวิทยาลัยเครือข่าย', 'พันธมิตรการเรียนรู้และประเมินผล', 'ร่วมออกแบบการเรียนการสอน จัดอบรมเสริมการเรียนรู้ ดำเนินการสอบวัดผล และมอบประกาศนียบัตรรับรองมาตรฐานตามเกณฑ์หลักสูตร'],
+    ]);
+    assert.equal(network.expertise.image, null);
+    assert.equal(network.together.title, 'ACADEMIC COLLABORATION NETWORK');
+    assert.equal(network.together.text, 'เครือข่ายจัดการอบรม');
+    assert.equal(network.posters.visible, false);
+    assert.deepEqual(network.posters.images, []);
+    for (const source of sources.slice(1)) {
+      const [asset] = await s.query('SELECT data FROM site_assets WHERE sha256 = :sha256', { sha256: source.sha256 });
+      assert.ok(asset?.data.equals(source.data), source.file);
+    }
+    for (const source of sliderSources) {
+      const [asset] = await s.query('SELECT data FROM site_assets WHERE sha256 = :sha256', { sha256: source.sha256 });
+      assert.ok(asset?.data.equals(source.data), source.file);
+    }
+    const networkHtml = (await get('/network.html')).text;
+    const expertiseHtml = networkHtml.match(/<section class="block" id="expertise">([\s\S]*?)<\/section>/)?.[1] ?? '';
+    assert.doesNotMatch(networkHtml, /กำหนดการอบรม ประจำปี 2570|poster-grid/);
+    assert.doesNotMatch(expertiseHtml, /มูลนิธิคลังสมองสหกรณ์ไทย/);
+    assert.equal((await get('/')).status, 200);
+
+    const revision = (await s.query("SELECT revision FROM site_pages WHERE page_key = 'network'"))[0].revision;
+    await reseed();
+    assert.equal(await setting('site_website_refresh_28_dec_2026_seeded'), '1');
+    assert.equal((await s.query("SELECT revision FROM site_pages WHERE page_key = 'network'"))[0].revision, revision);
+  });
+
+  test('เนื้อหา 28 ธ.ค.: ข้ามหน้าเครือข่ายที่ Admin แก้แล้ว', async () => {
+    await s.query("INSERT INTO system_settings (setting_key, setting_value) VALUES ('brand_legacy', '1') ON DUPLICATE KEY UPDATE setting_value = '1'");
+    await prepareSliderSeedRun();
+    await s.query("DELETE FROM system_settings WHERE setting_key = 'site_home_slider_refresh_2026_seeded'");
+    await reseed();
+    const network = (await pages()).network;
+    const { id: adminId } = await s.newAdmin('super_admin');
+    await s.query("DELETE FROM system_settings WHERE setting_key = 'site_website_refresh_28_dec_2026_seeded'");
+    await s.query("UPDATE site_pages SET updated_by = :adminId WHERE page_key = 'network'", { adminId });
+
+    const results = await Promise.all([reseed(), reseed()]);
+
+    assert.equal(results.filter((result) => result.skippedPages.includes('network')).length, 1);
+    assert.deepEqual(results.flatMap((result) => result.skippedPages), ['network']);
+    assert.equal(await setting('site_website_refresh_28_dec_2026_seeded'), '1');
+    assert.deepEqual((await pages()).network, network);
+    assert.equal((await s.query("SELECT updated_by FROM site_pages WHERE page_key = 'network'"))[0].updated_by, adminId);
+  });
+
+  test('image slider 28 ธ.ค.: เปลี่ยนครบ 5 ภาพครั้งเดียว ข้ามหน้า Admin และรันพร้อมกันได้', async () => {
+    const fs = await import('node:fs/promises');
+    const crypto = await import('node:crypto');
+    const dir = new URL('../database/seeds/project-website/', import.meta.url);
+    const manifest = JSON.parse(await fs.readFile(new URL('home-slider-28-12-2026.json', dir), 'utf8'));
+    const sources = await Promise.all(manifest.images.map(async (image) => {
+      const data = await fs.readFile(new URL(image.file, dir));
+      return { ...image, data, sha256: crypto.createHash('sha256').update(data).digest('hex') };
+    }));
+    await s.query("INSERT INTO system_settings (setting_key, setting_value) VALUES ('brand_legacy', '1') ON DUPLICATE KEY UPDATE setting_value = '1'");
+    await prepareSliderSeedRun();
+    await s.query("DELETE FROM system_settings WHERE setting_key = 'site_home_slider_refresh_2026_seeded'");
+    await reseed();
+    await s.query("UPDATE site_pages SET updated_by = NULL WHERE page_key = 'home'");
+
+    await s.query("DELETE FROM system_settings WHERE setting_key IN ('site_website_refresh_28_dec_2026_seeded', 'site_home_slider_refresh_28_dec_2026_seeded')");
+    const results = await Promise.all([reseed(), reseed()]);
+    assert.equal(results.length, 2);
+    assert.equal(await setting('site_home_slider_refresh_28_dec_2026_seeded'), '1');
+    const images = (await pages()).home.sections.hero.images;
+    assert.deepEqual(images.map((image) => image.alt), manifest.images.map((image) => image.alt));
+    for (const [index, source] of sources.entries()) {
+      assert.equal(images[index].file, `${source.sha256.slice(0, 8)}.jpg`);
+      const [stored] = await s.query('SELECT data FROM site_assets WHERE sha256 = :sha256', { sha256: source.sha256 });
+      assert.ok(stored?.data.equals(source.data), source.file);
+      assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets WHERE sha256 = :sha256', { sha256: source.sha256 }))[0].n), 1);
+    }
+    const revision = (await s.query("SELECT revision FROM site_pages WHERE page_key = 'home'"))[0].revision;
+    await reseed();
+    assert.equal((await s.query("SELECT revision FROM site_pages WHERE page_key = 'home'"))[0].revision, revision);
+
+    const { id: adminId } = await s.newAdmin('super_admin');
+    const before = (await pages()).home;
+    const assetCount = Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n);
+    await s.query("DELETE FROM system_settings WHERE setting_key = 'site_home_slider_refresh_28_dec_2026_seeded'");
+    await s.query("UPDATE site_pages SET updated_by = :adminId WHERE page_key = 'home'", { adminId });
+    const result = await reseed();
+    assert.deepEqual(result.skippedPages, ['home']);
+    assert.deepEqual((await pages()).home, before);
+    assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), assetCount);
   });
 });

@@ -403,15 +403,24 @@ export async function seedCustomerWebsiteUpdate2026(conn) {
 }
 
 const HOME_SLIDER_REFRESH_2026 = 'site_home_slider_refresh_2026_seeded';
+const HOME_SLIDER_REFRESH_28_DEC_2026 = 'site_home_slider_refresh_28_dec_2026_seeded';
 
 /**
- * เปลี่ยนภาพสไลด์หน้าแรกเป็นชุดปี 2569 ครั้งเดียว โดยไม่ทับหน้าที่ Admin บันทึกแล้ว
+ * เปลี่ยนภาพสไลด์หน้าแรกตาม manifest ครั้งเดียว โดยไม่ทับหน้าที่ Admin บันทึกแล้ว
  */
 export async function seedHomeSliderRefresh2026(conn) {
-  const s = await settingsOf(['site_seeded', HOME_SLIDER_REFRESH_2026], conn);
-  if (!s.site_seeded || s[HOME_SLIDER_REFRESH_2026]) return { done: false, skipped: [] };
+  return seedHomeSliderSet(conn, HOME_SLIDER_REFRESH_2026, 'home-slider-2026.json');
+}
 
-  const manifest = JSON.parse(await fs.readFile(path.join(DIR, 'home-slider-2026.json'), 'utf8'));
+export async function seedHomeSliderRefresh28Dec2026(conn) {
+  return seedHomeSliderSet(conn, HOME_SLIDER_REFRESH_28_DEC_2026, 'home-slider-28-12-2026.json');
+}
+
+async function seedHomeSliderSet(conn, flag, manifestFile) {
+  const s = await settingsOf(['site_seeded', flag], conn);
+  if (!s.site_seeded || s[flag]) return { done: false, skipped: [] };
+
+  const manifest = JSON.parse(await fs.readFile(path.join(DIR, manifestFile), 'utf8'));
   if (!Array.isArray(manifest.images) || manifest.images.length !== 5) {
     throw new Error('รายการภาพสไลด์ตั้งต้นต้องมี 5 ภาพ');
   }
@@ -430,7 +439,7 @@ export async function seedHomeSliderRefresh2026(conn) {
 
   await conn.beginTransaction();
   try {
-    const claim = await query('INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES (:flag, \'1\')', { flag: HOME_SLIDER_REFRESH_2026 }, conn);
+    const claim = await query('INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES (:flag, \'1\')', { flag }, conn);
     if (!claim.affectedRows) { await conn.rollback(); return { done: false, skipped: [] }; }
 
     const [row] = await query("SELECT content_json, revision, updated_by FROM site_pages WHERE page_key = 'home' FOR UPDATE", {}, conn);
@@ -688,6 +697,144 @@ export async function seedCourseStepsCovers2026(conn) {
     const needed = new Set([...eligible].map((key) => manifest[key].file));
     for (const asset of assets) {
       if (needed.has(asset.name)) await repo.insertAsset({
+        sha256: asset.sha256, mime: asset.info.mime, width: asset.info.width, height: asset.info.height, data: asset.data,
+      }, conn);
+    }
+    for (const update of updates) await repo.updatePage({ ...update, adminId: null }, conn);
+
+    const pageRows = await query('SELECT page_key, content_json FROM site_pages', {}, conn);
+    const inUse = new Set();
+    for (const row of pageRows) {
+      let content;
+      try { content = JSON.parse(row.content_json); } catch (err) {
+        throw new Error(`อ่านเนื้อหาหน้า ${row.page_key} ไม่ได้ จึงยกเลิกการลบภาพที่ไม่ใช้งาน`, { cause: err });
+      }
+      refsOf(content).forEach((file) => inUse.add(file));
+    }
+    const meta = await query('SELECT sha256, mime FROM site_assets', {}, conn);
+    await repo.deleteAssets(meta.filter((asset) => dropped.has(fileOfAsset(asset)) && !inUse.has(fileOfAsset(asset))).map((asset) => asset.sha256), conn);
+
+    await conn.commit();
+    return { done: true, skipped };
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}
+
+const WEBSITE_REFRESH_28_DEC_2026 = 'site_website_refresh_28_dec_2026_seeded';
+
+/**
+ * อัปเดตภาพและเนื้อหาเว็บไซต์ 28 ธ.ค. ครั้งเดียว โดยไม่ทับหน้าที่ Admin เคยบันทึก
+ */
+export async function seedWebsiteRefresh28Dec2026(conn) {
+  const settings = await settingsOf(['site_seeded', WEBSITE_REFRESH_28_DEC_2026], conn);
+  if (!settings.site_seeded || settings[WEBSITE_REFRESH_28_DEC_2026]) return { done: false, skipped: [] };
+
+  const manifest = JSON.parse(await fs.readFile(path.join(DIR, 'website-refresh-28-12-2026.json'), 'utf8'));
+  const specs = [
+    ['home', manifest.home?.sugarcane],
+    ['course', manifest.course],
+    ['steps', manifest.steps],
+  ];
+  const network = manifest.network;
+  if (specs.some(([, image]) => !image || typeof image.file !== 'string' || !image.file
+    || typeof image.alt !== 'string' || !image.alt.trim())
+    || !network || !Array.isArray(network.partners) || network.partners.length !== 2
+    || ['introTitle', 'introText', 'expertiseTitle', 'partnersTitle', 'togetherTitle', 'togetherText']
+      .some((key) => typeof network[key] !== 'string' || !network[key].trim())) {
+    throw new Error('ข้อมูลตั้งต้นเว็บไซต์ 28 ธ.ค. ไม่ครบ');
+  }
+  if (new Set(specs.map(([, image]) => image.file)).size !== specs.length) {
+    throw new Error('รายการภาพตั้งต้นเว็บไซต์ 28 ธ.ค. มีไฟล์ซ้ำกัน');
+  }
+  const assets = await Promise.all(specs.map(async ([key, spec]) => {
+    const data = await fs.readFile(path.join(DIR, spec.file));
+    const info = imageInfo(data);
+    if (!info || info.mime !== 'image/jpeg') throw new Error(`ภาพตั้งต้นอ่านไม่ได้: ${spec.file}`);
+    const sha256 = crypto.createHash('sha256').update(data).digest('hex');
+    return { key, name: spec.file, data, info, sha256, image: { file: `${sha256.slice(0, 8)}.${info.ext}`, alt: spec.alt } };
+  }));
+  const byKey = new Map(assets.map((asset) => [asset.key, asset.image]));
+
+  await conn.beginTransaction();
+  try {
+    const claim = await query('INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES (:flag, \'1\')', {
+      flag: WEBSITE_REFRESH_28_DEC_2026,
+    }, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return { done: false, skipped: [] }; }
+
+    const rows = {};
+    const keys = ['home', 'network', 'course', 'steps'];
+    for (const key of keys) {
+      [rows[key]] = await query('SELECT content_json, revision, updated_by FROM site_pages WHERE page_key = :key FOR UPDATE', { key }, conn);
+      if (!rows[key]) throw new Error(`ไม่พบหน้า ${key} สำหรับอัปเดตเนื้อหาเว็บไซต์`);
+    }
+
+    const skipped = [];
+    const eligible = new Set();
+    const dropped = new Set();
+    const updates = [];
+    for (const key of keys) {
+      const row = rows[key];
+      if (row.updated_by != null) { skipped.push(key); continue; }
+
+      let stored;
+      try { stored = JSON.parse(row.content_json); } catch (err) {
+        throw new Error(`อ่านเนื้อหาหน้า ${key} ไม่ได้ จึงยกเลิกการอัปเดตเว็บไซต์`, { cause: err });
+      }
+      const parsed = SITE_PAGES[key].safeParse(stored);
+      if (!parsed.success) throw new Error(`โครงสร้างเนื้อหาหน้า ${key} ไม่ถูกต้อง จึงยกเลิกการอัปเดตเว็บไซต์`);
+      const current = parsed.data;
+      let desired;
+      if (key === 'home') {
+        const images = [...current.sections.hero.images];
+        const sugarcaneIndex = images.findIndex((image) => image.alt.includes('ไร่อ้อย'));
+        if (sugarcaneIndex < 0) throw new Error('ไม่พบภาพ Sugarcane ในแบนเนอร์หน้าแรก จึงยกเลิกการอัปเดต');
+        images[sugarcaneIndex] = byKey.get('home');
+        desired = SITE_PAGES.home.parse({
+          ...current,
+          sections: { ...current.sections, hero: { ...current.sections.hero, images } },
+        });
+      } else if (key === 'course' || key === 'steps') {
+        desired = SITE_PAGES[key].parse({
+          ...current,
+          sections: {
+            ...current.sections,
+            cover: { ...current.sections.cover, visible: true, image: byKey.get(key) },
+          },
+        });
+      } else {
+        desired = SITE_PAGES.network.parse({
+          ...current,
+          sections: {
+            ...current.sections,
+            intro: { ...current.sections.intro, visible: true, title: network.introTitle, text: network.introText },
+            expertise: {
+              ...current.sections.expertise,
+              visible: true,
+              title: network.expertiseTitle,
+              tagline: '',
+              text: '',
+              image: null,
+              partnersTitle: network.partnersTitle,
+              partners: network.partners.map((partner) => ({ ...partner, logo: null })),
+            },
+            together: { ...current.sections.together, visible: true, title: network.togetherTitle, text: network.togetherText },
+            posters: { ...current.sections.posters, visible: false, title: '', images: [] },
+          },
+        });
+      }
+      eligible.add(key);
+      const json = JSON.stringify(desired);
+      if (json === JSON.stringify(current)) continue;
+      refsOf(current).forEach((file) => dropped.add(file));
+      updates.push({ key, json, revision: row.revision });
+    }
+
+    const needed = new Set([...eligible].filter((key) => key !== 'network'));
+    for (const asset of assets) {
+      if (needed.has(asset.key)) await repo.insertAsset({
         sha256: asset.sha256, mime: asset.info.mime, width: asset.info.width, height: asset.info.height, data: asset.data,
       }, conn);
     }
