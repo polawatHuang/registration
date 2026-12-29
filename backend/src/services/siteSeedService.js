@@ -38,7 +38,7 @@ export async function seedStepsWording2026(conn) {
       ...current,
       sections: {
         ...current.sections,
-        steps: { ...current.sections.steps, title: 'ขั้นตอนการอบรม · เจาะลึกครบ ทั้ง 13 หลักสูตร' },
+        steps: { ...current.sections.steps, title: 'ขั้นตอนการอบรม' },
       },
     });
     await repo.updatePage({ key: 'steps', json: JSON.stringify(desired), revision: row.revision, adminId: null }, conn);
