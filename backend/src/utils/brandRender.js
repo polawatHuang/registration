@@ -169,6 +169,37 @@ const topicsTable = (title, rows) => (rows.length
   : '');
 // หมายเหตุเป็นแถบเหลืองแยกจากคำอธิบาย เพื่อให้เงื่อนไขที่ต้องทำ (เช่น Pre-test) เด่นกว่าข้อความทั่วไป
 const stepBody = (i) => `<h3>${html(i.title)}</h3>${P(i.text)}${P(i.note, 'note pl')}`;
+const coursePreviewTitle = (site, brand) => {
+  const selectedCourse = site?.pages?.course?.sections?.access?.steps?.find((step) => step.title === 'เลือกหลักสูตร')?.text;
+  const courseName = selectedCourse?.replace(/^[“"]|[”"]$/g, '');
+  return courseName ? `หลักสูตร${courseName}` : brand.courseName;
+};
+const MJUMOOC_URL = 'https://mooc.mju.ac.th';
+const mjumoocAccessCard = (site) => {
+  const steps = (site?.pages?.course?.sections?.access?.steps ?? []).slice(0, 5);
+  const renderedSteps = steps.map((step, index) => {
+    let body;
+    if (index === 0) {
+      body = `<p class="steps-access-description">ไปที่เว็บไซต์การเรียนออนไลน์ MJUMOOC (<a href="${MJUMOOC_URL}" target="_blank" rel="noopener noreferrer">${MJUMOOC_URL}</a>) เพื่อเข้าสู่ระบบ</p>`;
+    } else if (index === 1) {
+      body = '<p class="steps-access-description">คลิกปุ่ม “เข้าระบบ” จากนั้นกรอกข้อมูลดังนี้</p>'
+        + '<ul class="steps-access-credentials"><li>ชื่อผู้ใช้ (อีเมล): ใช้อีเมลที่ท่านลงทะเบียนไว้</li><li>รหัสผ่าน (Password): ใช้เลขบัตรประจำตัวประชาชน 13 หลัก</li></ul>';
+    } else {
+      body = P(step.text, 'steps-access-description');
+      if (index === 4) body += '<p class="steps-access-description">13 เนื้อหา 43 บทเรียน</p>';
+    }
+    return `<li class="steps-access-step"><b aria-hidden="true">${index + 1}</b><div><h4>${html(step.title)}</h4>${body}</div></li>`;
+  }).join('');
+  return `<section class="steps-access-card"><div class="steps-access-heading"><span>02</span><div><h2>การเข้าเรียนหลักสูตรผ่านระบบ MJUMOOC</h2><p>ขั้นตอนการเข้าสู่ระบบและเริ่มต้นเรียนผ่านระบบออนไลน์</p></div></div>`
+    + '<div class="steps-access-content"><div class="steps-access-section-title"><span>01</span><h3>เข้าสู่ระบบและเริ่มเรียน</h3></div>'
+    + `<ol class="steps-access-steps">${renderedSteps}</ol></div>`
+    + '<div class="steps-access-login"><div class="steps-access-section-title"><span>02</span><h3>ข้อมูลสำหรับเข้าสู่ระบบ</h3></div><ul class="steps-access-items">'
+    + `<li><b aria-hidden="true">01</b><div><strong>เว็บไซต์เข้าเรียน</strong><a href="${MJUMOOC_URL}" target="_blank" rel="noopener noreferrer">${MJUMOOC_URL}</a></div></li>`
+    + '<li><b aria-hidden="true">02</b><div><strong>ช่อง E-mail</strong><span>ใช้อีเมลที่ลงทะเบียนไว้</span></div></li>'
+    + '<li><b aria-hidden="true">03</b><div><strong>ช่อง Password</strong><span>ใช้เลขบัตรประจำตัวประชาชน 13 หลัก</span></div></li>'
+    + '</ul><p class="steps-access-login-action">กดปุ่ม “เข้าระบบ” เพื่อเริ่มเรียน</p></div>'
+    + '<aside class="steps-access-note"><strong>ข้อควรรู้</strong><p>ทำแบบทดสอบก่อนเรียน (Pre-test) ให้เรียบร้อยก่อนเริ่มเรียน และเรียนครบ 13 เนื้อหา 43 บทเรียน ภายใน 1 เดือน</p></aside></section>';
+};
 // หัวข้อตัวหนา + คำอธิบาย (ทำไมต้องอบรม โครงสร้างหลักสูตร) เป็นตัวอักษรทั้งหมด Google และโปรแกรมอ่านหน้าจออ่านได้
 const facts = (items) => (items.length ? `<ul class="facts">${items.map((x) => `<li><h3>${html(x.title)}</h3>${P(x.text)}</li>`).join('')}</ul>` : '');
 const titled = (items) => (items.length ? `<ol class="items">${items.map((x) => `<li><h3>${html(x.title)}</h3>${P(x.text)}</li>`).join('')}</ol>` : '');
@@ -193,7 +224,7 @@ const SECTIONS = {
     access: (x, site) => [x.title, `<p class="section-subtitle">เข้าสู่ระบบ MJUMOOC เพื่อเริ่มเรียนออนไลน์</p><div class="course-access-card"><h3>การเข้าถึงหลักสูตร</h3>${P(x.text)}${x.steps.length ? `${x.stepsTitle ? `<h3 class="sub">${html(x.stepsTitle)}</h3>` : ''}<ol class="access-steps">${x.steps.map((i) => `<li><h3>${html(i.title)}</h3>${P(i.text)}</li>`).join('')}</ol>` : ''}${gallery(site, x.images)}</div>`],
   },
   steps: {
-    steps: (x, _site, brand) => ['', `<div class="steps-heading"><span class="steps-heading-number">01</span><div><h2>ขั้นตอนสมัครอบรม Online Plus</h2><p>ดำเนินการตาม 6 ขั้นตอน เพื่อให้การสมัครและเข้าอบรมเป็นไปอย่างสะดวกและครบถ้วน</p></div></div><section class="steps-process-card">${x.items.length ? `<ol class="steps">${x.items.map((i, n) => `<li><b aria-hidden="true">${n + 1}</b><div>${stepBody(i)}</div></li>`).join('')}</ol>` : ''}</section><section class="steps-access-card"><div class="steps-access-heading"><span>02</span><div><h2>การเข้าเรียนหลักสูตรผ่านระบบ MJUMOOC</h2><p>เข้าสู่ระบบ MJUMOOC เพื่อเริ่มเรียนออนไลน์</p></div></div><div class="steps-access-content"><h3>ข้อมูลสำหรับเข้าสู่ระบบ</h3><p>ชื่อผู้ใช้และรหัสผ่านตามข้อมูลที่ลงทะเบียน</p><ol class="steps-access-items"><li>1. เข้าสู่ระบบและเริ่มเรียน</li><li>2. ใช้เลขบัตรประจำตัวประชาชน 13 หลักเป็นรหัสผ่าน</li></ol></div></section><section class="steps-preview-card"><div class="steps-preview-heading"><span>03</span><div><h2>แนะนำหลักสูตร</h2><p>ทำความรู้จักหลักสูตรก่อนเริ่มเรียน</p></div></div><div class="steps-preview-content"><div><span>COURSE PREVIEW</span><h3>เริ่มต้นเรียนรู้${html(brand.courseName)}</h3><p>เรียนรู้ 13 เนื้อหา 43 บทเรียน ผ่านระบบออนไลน์ได้ตลอด 1 เดือน</p></div><div class="gallery"><img src="/assets/images/steps-course-preview.png" width="1344" height="756" alt="ภาพแนะนำ${html(brand.courseName)}" loading="lazy"></div></div></section>`],
+    steps: (x, site, brand) => ['', `<div class="steps-heading"><span class="steps-heading-number">01</span><div><h2>ขั้นตอนสมัครอบรม Online Plus</h2><p>ดำเนินการตาม 6 ขั้นตอน เพื่อให้การสมัครและเข้าอบรมเป็นไปอย่างสะดวกและครบถ้วน</p></div></div><section class="steps-process-card">${x.items.length ? `<ol class="steps">${x.items.map((i, n) => `<li><b aria-hidden="true">${n + 1}</b><div>${stepBody(i)}</div></li>`).join('')}</ol>` : ''}</section>${mjumoocAccessCard(site)}<section class="steps-preview-card"><div class="steps-preview-heading"><span>03</span><div><h2>แนะนำหลักสูตร</h2><p>ทำความรู้จักหลักสูตรก่อนเริ่มเรียน</p></div></div><div class="steps-preview-content"><div><span>COURSE PREVIEW</span><h3>เริ่มต้นเรียนรู้${html(coursePreviewTitle(site, brand))}</h3><p>เรียนรู้ 13 หมวดวิชา 43 บทเรียน ผ่านระบบออนไลน์ได้ตลอด 1 เดือน</p></div><div class="gallery"><img src="/assets/images/steps-course-preview.png" width="1344" height="756" alt="ภาพแนะนำ${html(coursePreviewTitle(site, brand))}" loading="lazy"></div></div></section>`],
     faq: (x, _site, brand) => [x.title || 'คำถามที่พบบ่อย', faqItems(brand)],
   },
   network: {

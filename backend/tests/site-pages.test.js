@@ -285,10 +285,30 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     assert.deepEqual(r.body.data.content.sections.faq.items, faq);
     const [row] = await s.query("SELECT setting_value v FROM system_settings WHERE setting_key = 'brand_faq_json'");
     assert.deepEqual(JSON.parse(row.v), faq, 'เก็บที่ key เดิม');
+    await save(admin, 'course', (c) => {
+      c.sections.access.steps = [
+        { title: 'เข้าสู่เว็บไซต์', text: 'ไปที่เว็บไซต์การเรียนออนไลน์ MJUMOOC' },
+        { title: 'เข้าสู่ระบบ (Log in)', text: 'คลิกปุ่ม “เข้าระบบ” จากนั้นกรอกข้อมูลดังนี้' },
+        { title: 'เลือกหลักสูตร', text: '“ผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร”' },
+        { title: 'ทำแบบทดสอบก่อนเรียน (Pre-test)', text: 'ทำแบบทดสอบก่อนเรียน (Pre-test) ให้เรียบร้อยก่อนเริ่มศึกษาเนื้อหาบทเรียน' },
+        { title: 'เริ่มเรียนออนไลน์ (เปิดระบบ 1 เดือน)', text: 'รับชมวิดีโอตามเนื้อหาแต่ละบทเรียนจนครบตามหลักสูตรที่กำหนด' },
+      ];
+      return c;
+    });
     const page = await get('/steps.html');
     assert.deepEqual(h2s(page.text), ['faq']);
     assert.doesNotMatch(page.text, /<section class="block" id="steps"><h2>/);
     assert.match(page.text, /<div class="steps-preview-content">[\s\S]*?<div class="gallery"><img src="\/assets\/images\/steps-course-preview\.png"/);
+    assert.match(page.text, /<h3>เริ่มต้นเรียนรู้หลักสูตรผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร<\/h3>/);
+    assert.match(page.text, /<p>เรียนรู้ 13 หมวดวิชา 43 บทเรียน ผ่านระบบออนไลน์ได้ตลอด 1 เดือน<\/p>/);
+    const access = page.text.match(/<section class="steps-access-card">([\s\S]*?)<\/section>/)?.[1] ?? '';
+    assert.match(access, /ขั้นตอนการเข้าสู่ระบบและเริ่มต้นเรียนผ่านระบบออนไลน์/);
+    assert.equal((access.match(/class="steps-access-step"/g) ?? []).length, 5);
+    assert.match(access, /href="https:\/\/mooc\.mju\.ac\.th"/);
+    assert.match(access, /ชื่อผู้ใช้ \(อีเมล\): ใช้อีเมลที่ท่านลงทะเบียนไว้/);
+    assert.match(access, /รหัสผ่าน \(Password\): ใช้เลขบัตรประจำตัวประชาชน 13 หลัก/);
+    assert.match(access, /13 เนื้อหา 43 บทเรียน/);
+    assert.match(access, /ข้อควรรู้/);
     assert.match(page.text, /<ol class="steps"><li><b aria-hidden="true">1<\/b><div><h3>สมัคร<\/h3><p class="pl">กรอกแบบฟอร์ม<\/p><\/div><\/li>/);
     assert.match(page.text, /<summary>ต้องเตรียมอะไร &#60;b&#62;<\/summary>/);
     assert.doesNotMatch(page.text, /<script>alert/);
@@ -356,6 +376,7 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
 
     const css = (await get('/assets/css/public.css')).text;
     assert.match(css, /\.page-cover\{[^}]*height:9\.8cm/);
+    assert.match(css, /\.steps-preview-content\{[^}]*align-items:start/);
     assert.match(css, /@media \(max-width:640px\)\{[\s\S]*?\.page-cover\{height:9\.8cm\}/);
   });
 
