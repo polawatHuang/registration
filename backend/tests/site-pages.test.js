@@ -145,6 +145,12 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     assert.match(css, /\.content-page #posters \.gallery\{grid-template-columns:minmax\(0,1fr\)\}/);
     assert.match(css, /\.schedule \.poster-grid\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
     assert.match(css, /@media \(min-width:641px\)\{\.schedule \.poster-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+    assert.match(css, /\.page-course #intro\{[^}]*background:#fff;[^}]*box-shadow:var\(--shadow-sm\)/);
+    assert.match(css, /\.page-course #intro>h2::before\{content:"01"/);
+    assert.match(css, /\.page-course #highlights>h2::before\{content:"02"/);
+    assert.match(css, /\.page-course #format>h2::before\{content:"03"/);
+    assert.match(css, /\.page-course #structure>h2::before\{content:"04"/);
+    assert.match(css, /\.page-course #access>h2::before\{content:"05"/);
   });
 
   test('เครือข่าย: แถวโลโก้เรียงลำดับก่อนรายละเอียดและภาพความเชี่ยวชาญอยู่ท้ายหมวด', async () => {
@@ -416,12 +422,12 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     assert.equal(r.status, 200, JSON.stringify(r.body));
     const page = (await get('/course.html')).text;
     assert.deepEqual(h2s(page).filter((k) => k !== 'topics'), ['intro', 'why', 'highlights', 'format', 'structure', 'access']);
-    assert.match(page, /<p class="lead pl">คำโปรย<\/p><p class="org">จัดโดย มูลนิธิ &#60;ก&#62;<\/p>/);
+    assert.match(page, /<div class="course-intro-card"><h3>คำโปรย<\/h3><p class="org">จัดโดย มูลนิธิ &#60;ก&#62;<\/p><\/div>/);
     assert.match(page, /<p class="lead pl">ถูกต้องตามกฎหมาย<\/p><ul class="facts"><li><h3>บังคับใช้<\/h3><p class="pl">ตามประกาศ<\/p><\/li><li><h3>ปลอดภัย<\/h3><\/li><\/ul>/);
     assert.match(page, /<ul class="ticks"><li><strong>ครบจบ<\/strong> <span class="pl">เรียนครบ 13<\/span><\/li><li class="pl">ข้อความอย่างเดียว<\/li><\/ul>/);
     assert.match(page, /<ul class="format-cards"><li><img src="\/site\/[0-9a-f]{8}\.webp" width="1200" height="800" alt="ภาพรูปแบบที่ 1" loading="lazy"><div><h3>รูปแบบที่ 1<\/h3><p class="pl">ออนไลน์ 100%<\/p><\/div><\/li><li><div><h3>รูปแบบที่ 2<\/h3><\/div><\/li><\/ul>/);
-    assert.match(page, /<section class="block" id="structure"><h2>โครงสร้าง<\/h2><ul class="facts"><li><h3>13 หลักสูตร<\/h3>/);
-    assert.match(page, /<p class="pl">เข้าเว็บ<\/p><h3 class="sub">5 ขั้นตอน<\/h3><ol class="access-steps"><li><h3>เข้าสู่ระบบ<\/h3><p class="pl">อีเมล\nเลขบัตร 13 หลัก<\/p><\/li><\/ol><div class="gallery">/);
+    assert.match(page, /<section class="block" id="structure"><h2>โครงสร้าง<\/h2><p class="section-subtitle">13 หลักสูตร · 43 บทเรียน · เรียนออนไลน์ได้ตลอด 1 เดือน<\/p><div class="course-structure-card">/);
+    assert.match(page, /<p class="section-subtitle">เข้าสู่ระบบ MJUMOOC เพื่อเริ่มเรียนออนไลน์<\/p><div class="course-access-card"><h3>การเข้าถึง<\/h3><p class="pl">เข้าเว็บ<\/p><h3 class="sub">5 ขั้นตอน<\/h3><ol class="access-steps">/);
 
     // ความยาวสูงสุดตรงกับหน้า Admin
     const field = async (fn) => (await save(admin, 'course', (c) => { fn(c.sections); return c; })).body.meta?.errors?.[0]?.field;
