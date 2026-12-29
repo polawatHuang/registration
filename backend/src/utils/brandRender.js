@@ -190,7 +190,7 @@ const SECTIONS = {
     structure: (x) => [x.title, `<p class="section-subtitle">13 หลักสูตร · 43 บทเรียน · เรียนออนไลน์ได้ตลอด 1 เดือน</p><div class="course-structure-card"><h3>โครงสร้างเนื้อหาหลักสูตร</h3>${facts(x.items)}</div>`],
     // ภาพตารางมีตัวอักษรเล็ก จอแคบอ่านไม่ออก จึงกดเปิดภาพเต็มได้
     topics: (x, site) => { const im = siteImg(site, x.image, '', ' loading="lazy"'); return [x.title, topicsTable(x.title, x.rows) + (im ? `<figure class="fig"><a href="/site/${html(x.image.file)}" target="_blank" rel="noopener">${im}</a></figure>` : '')]; },
-    access: (x, site) => [x.title, `<p class="section-subtitle">เข้าสู่ระบบ MJUMOOC เพื่อเริ่มเรียนออนไลน์</p><div class="course-access-card"><h3>การเข้าถึงหลักสูตร</h3>${P(x.text)}${x.steps.length ? `${x.stepsTitle ? `<h3 class="sub">${html(x.stepsTitle)}</h3>` : ''}<ol class="access-steps">${x.steps.map((i) => `<li><h3>${html(i.title)}</h3>${P(i.text)}</li>`).join('')}</ol>` : ''}${gallery(site, x.images)}</div>`],
+    access: (x, site) => [x.title, `<p class="section-subtitle">เข้าสู่ระบบ MJUMOOC เพื่อเริ่มเรียนออนไลน์</p><div class="course-access-card"><h3>การเข้าถึงหลักสูตร</h3>${P(x.text)}${gallery(site, x.images)}${x.steps.length ? `${x.stepsTitle ? `<h3 class="sub">${html(x.stepsTitle)}</h3>` : ''}<ol class="access-steps">${x.steps.map((i) => `<li><h3>${html(i.title)}</h3>${P(i.text)}</li>`).join('')}</ol>` : ''}</div>`],
   },
   steps: {
     steps: (x, site) => [x.title, figure(site, x.image) + (x.items.length ? `<ol class="steps">${x.items.map((i, n) => `<li><b aria-hidden="true">${n + 1}</b><div>${stepBody(i)}</div></li>`).join('')}</ol>` : '')],
