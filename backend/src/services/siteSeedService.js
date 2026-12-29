@@ -15,6 +15,44 @@ import { imageInfo } from '../utils/imageInfo.js';
 const DIR = path.join(ROOT, 'backend/database/seeds/project-website');
 const LINE_URL = 'https://lin.ee/ynr6r8G';
 const HOME_PARTNERS_TITLE_2026 = 'site_home_partners_title_2026_seeded';
+const COURSE_PAGE_LATEST_2026 = 'site_course_page_latest_2026_seeded';
+
+/** อัปเดตเนื้อหา course ตาม mockup ล่าสุด โดยข้ามหน้าที่ Admin แก้แล้ว */
+export async function seedCoursePageLatest2026(conn) {
+  const s = await settingsOf(['site_seeded', COURSE_PAGE_LATEST_2026], conn);
+  if (!s.site_seeded || s[COURSE_PAGE_LATEST_2026]) return { done: false, skipped: [] };
+  await conn.beginTransaction();
+  try {
+    const claim = await query('INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES (:flag, \'1\')', { flag: COURSE_PAGE_LATEST_2026 }, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return { done: false, skipped: [] }; }
+    const [row] = await query("SELECT content_json, revision, updated_by FROM site_pages WHERE page_key = 'course' FOR UPDATE", {}, conn);
+    if (!row) throw new Error('ไม่พบหน้า course สำหรับอัปเดตเนื้อหาตาม mockup ล่าสุด');
+    if (row.updated_by != null) {
+      await conn.commit();
+      return { done: true, skipped: ['course'] };
+    }
+    const approved = JSON.parse(await fs.readFile(path.join(DIR, 'content.json'), 'utf8')).course;
+    const current = SITE_PAGES.course.parse(JSON.parse(row.content_json));
+    const desired = SITE_PAGES.course.parse({
+      ...current,
+      seo: approved.seo,
+      sections: {
+        ...current.sections,
+        intro: approved.sections.intro,
+        highlights: approved.sections.highlights,
+        format: approved.sections.format,
+        structure: approved.sections.structure,
+        access: approved.sections.access,
+      },
+    });
+    await repo.updatePage({ key: 'course', json: JSON.stringify(desired), revision: row.revision, adminId: null }, conn);
+    await conn.commit();
+    return { done: true, skipped: [] };
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}
 
 /** หัวข้อหน่วยงานเครือข่ายและข้อความกำหนดการที่ Admin ยังไม่แก้ */
 export async function seedHomePartnersTitle2026(conn) {

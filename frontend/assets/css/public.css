@@ -515,13 +515,13 @@ body.public:has(.has-banner)::before{content:none}
 .how li>div{min-width:0}
 /* หน้าหลักสูตรอบรม 2570: หัวข้อตัวหนา + คำอธิบาย การ์ดรูปแบบการอบรม และขั้นตอนเข้าเรียน */
 .page-course #intro{position:relative;margin:16px 0 18px;padding:0;border:0;background:transparent;box-shadow:none}
-.page-course #intro>h2{display:flex;align-items:center;gap:12px;margin:0 4px 15px;color:#30265f;font-size:clamp(21px,2.6vw,29px);line-height:1.35}
+.page-course #intro>h2{display:flex;align-items:center;gap:12px;margin:0 4px 15px;color:#30265f;font-size:21px;line-height:1.35}
 .page-course #intro>h2::before{content:"01";flex:0 0 38px;height:38px;border-radius:13px;background:#eee9ff;color:#49358b;display:grid;place-items:center;font-size:.82rem;font-weight:900}
-.page-course #intro>.section-subtitle,.page-course #highlights>.section-subtitle,.page-course #format>.section-subtitle,.page-course #structure>.section-subtitle,.page-course #access>.section-subtitle{margin:-8px 0 16px 48px;color:#7c8494;font-size:.78rem}
+.page-course #intro>.section-subtitle,.page-course #highlights>.section-subtitle,.page-course #format>.section-subtitle,.page-course #structure>.section-subtitle,.page-course #access>.section-subtitle{margin:-8px 0 16px 48px;color:#7c8494;font-size:12px}
 .course-intro-card{padding:22px 18px 18px;border:1px solid #eeeaf5;border-radius:22px;background:#fff;box-shadow:var(--shadow-sm)}
-.course-intro-card h3{margin:0 0 10px;color:#30265f;font-size:clamp(1.25rem,3vw,1.55rem);line-height:1.55}
-.course-intro-card .pl{margin:0 0 10px;color:#596477;line-height:1.8}
-.course-intro-card .org{display:block;margin:10px 0 0;padding:10px 14px;border:0;border-radius:12px;background:#f3efff;color:#49358b;font-weight:700}
+.course-intro-card h3{margin:0 0 10px;color:#30265f;font-size:21px;line-height:1.55}
+.course-intro-card .pl{margin:0 0 10px;color:#596477;font-size:14px;line-height:1.8}
+.course-intro-card .org{display:block;margin:10px 0 0;padding:10px 14px;border:0;border-radius:12px;background:#f3efff;color:#49358b;font-size:14px;font-weight:700}
 .page-course #highlights{position:relative;margin:16px 0 18px;padding:0;border:0;background:transparent;box-shadow:none}
 .page-course #highlights>h2{display:flex;align-items:center;gap:12px;margin:0 4px 15px;color:#30265f;font-size:clamp(21px,2.6vw,29px);line-height:1.35}
 .page-course #highlights>h2::before{content:"02";flex:0 0 38px;height:38px;border-radius:13px;background:#eee9ff;color:#49358b;display:grid;place-items:center;font-size:.82rem;font-weight:900}
@@ -541,6 +541,7 @@ body.public:has(.has-banner)::before{content:none}
 .page-course #structure .section-subtitle{margin:3px 0 16px 48px;color:#7c8494;font-size:.78rem}
 .course-structure-card{padding:14px;border:1px solid #eeeaf5;border-radius:22px;background:#fff;box-shadow:var(--shadow-sm)}
 .course-structure-card .facts{gap:14px;margin:0}
+.course-structure-card>h3{margin:0 0 12px;color:#30265f;font-size:21px}
 .course-structure-card .facts li{background:#fff;border:0;border-left:4px solid #49358b;border-radius:14px;box-shadow:0 8px 20px rgba(48,39,94,.06)}
 @media (min-width:820px){.course-structure-card .facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .page-course #access{position:relative;margin:16px 0 18px;padding:0;border:0;background:transparent;box-shadow:none}
