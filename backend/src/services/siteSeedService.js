@@ -18,6 +18,38 @@ const HOME_PARTNERS_TITLE_2026 = 'site_home_partners_title_2026_seeded';
 const COURSE_PAGE_LATEST_2026 = 'site_course_page_latest_2026_seeded';
 const COURSE_PAGE_RESTORE_IMAGES_2026 = 'site_course_page_restore_images_2026_seeded';
 const STEPS_Wording_2026 = 'site_steps_wording_2026_seeded';
+const STEPS_TITLE_CLEAN_2026 = 'site_steps_title_clean_2026_seeded';
+
+/** เอาข้อความเนื้อหาหลักสูตรออกจาก H1/H2 ของหน้า steps ให้เหลือ "ขั้นตอนการอบรม" */
+export async function seedStepsTitleClean2026(conn) {
+  const s = await settingsOf(['site_seeded', STEPS_TITLE_CLEAN_2026], conn);
+  if (!s.site_seeded || s[STEPS_TITLE_CLEAN_2026]) return { done: false, skipped: [] };
+  await conn.beginTransaction();
+  try {
+    const claim = await query('INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES (:flag, \'1\')', { flag: STEPS_TITLE_CLEAN_2026 }, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return { done: false, skipped: [] }; }
+    const [row] = await query("SELECT content_json, revision, updated_by FROM site_pages WHERE page_key = 'steps' FOR UPDATE", {}, conn);
+    if (!row) throw new Error('ไม่พบหน้า steps สำหรับลบข้อความเนื้อหาหลักสูตรออก');
+    if (row.updated_by != null) {
+      await conn.commit();
+      return { done: true, skipped: ['steps'] };
+    }
+    const current = JSON.parse(row.content_json);
+    const desired = SITE_PAGES.steps.parse({
+      ...current,
+      sections: {
+        ...current.sections,
+        steps: { ...current.sections.steps, title: 'ขั้นตอนการอบรม' },
+      },
+    });
+    await repo.updatePage({ key: 'steps', json: JSON.stringify(desired), revision: row.revision, adminId: null }, conn);
+    await conn.commit();
+    return { done: true, skipped: [] };
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}
 
 /** เปลี่ยน wording navbar และหัวข้อหน้า steps โดยข้ามหน้าที่ Admin แก้แล้ว */
 export async function seedStepsWording2026(conn) {
