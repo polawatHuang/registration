@@ -16,6 +16,58 @@ const DIR = path.join(ROOT, 'backend/database/seeds/project-website');
 const LINE_URL = 'https://lin.ee/ynr6r8G';
 const HOME_PARTNERS_TITLE_2026 = 'site_home_partners_title_2026_seeded';
 const COURSE_PAGE_LATEST_2026 = 'site_course_page_latest_2026_seeded';
+const COURSE_PAGE_RESTORE_IMAGES_2026 = 'site_course_page_restore_images_2026_seeded';
+
+/** คืนภาพ 2 รูปตามลำดับลูกค้ายืนยัน และลบการค้าง asset เดิมเฉพาะภาพที่ไม่มีหน้าอ้าง */
+export async function seedCoursePageRestoreImages2026(conn) {
+  const s = await settingsOf(['site_seeded', COURSE_PAGE_RESTORE_IMAGES_2026], conn);
+  if (!s.site_seeded || s[COURSE_PAGE_RESTORE_IMAGES_2026]) return { done: false, skipped: [] };
+  await conn.beginTransaction();
+  try {
+    const claim = await query('INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES (:flag, \'1\')', { flag: COURSE_PAGE_RESTORE_IMAGES_2026 }, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return { done: false, skipped: [] }; }
+    const [row] = await query("SELECT content_json, revision, updated_by FROM site_pages WHERE page_key = 'course' FOR UPDATE", {}, conn);
+    if (!row) throw new Error('ไม่พบหน้า course สำหรับคืนภาพ');
+    if (row.updated_by != null) {
+      await conn.commit();
+      return { done: true, skipped: ['course'] };
+    }
+    const files = (await fs.readdir(DIR)).filter((f) => f.endsWith('.webp')).sort();
+    const assets = await Promise.all(files.map(async (name) => {
+      const data = await fs.readFile(path.join(DIR, name));
+      const info = imageInfo(data);
+      if (!info) throw new Error(`ภาพตั้งต้นอ่านไม่ได้: ${name}`);
+      return { name, data, info, sha256: crypto.createHash('sha256').update(data).digest('hex'), file: `${crypto.createHash('sha256').update(data).digest('hex').slice(0, 8)}.${info.ext}` };
+    }));
+    const byName = new Map(assets.map((asset) => [asset.name, asset]));
+    const wanted = ['28-mjumooc-steps.webp', '29-mjumooc-course.webp'];
+    const missing = wanted.filter((name) => !byName.has(name));
+    if (missing.length) throw new Error(`ไม่พบภาพ course ที่ต้องคืน: ${missing.join(', ')}`);
+    const current = JSON.parse(row.content_json);
+    const images = wanted.map((name) => {
+      const asset = byName.get(name);
+      return { file: asset.file, alt: name === '28-mjumooc-steps.webp'
+        ? 'อินโฟกราฟิกขั้นตอนเข้าเรียนหลักสูตรผ่านระบบ MJUMOOC'
+        : 'รูปผู้ควบคุมการขายวัตถุอันตรายทางการเกษตรพร้อมสื่อแนะนำหลักสูตร' };
+    });
+    const desired = SITE_PAGES.course.parse({
+      ...current,
+      sections: {
+        ...current.sections,
+        access: { ...current.sections.access, images },
+      },
+    });
+    for (const asset of wanted.map((name) => byName.get(name))) {
+      await repo.insertAsset({ sha256: asset.sha256, mime: asset.info.mime, width: asset.info.width, height: asset.info.height, data: asset.data }, conn);
+    }
+    await repo.updatePage({ key: 'course', json: JSON.stringify(desired), revision: row.revision, adminId: null }, conn);
+    await conn.commit();
+    return { done: true, skipped: [] };
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}
 
 /** อัปเดตเนื้อหา course ตาม mockup ล่าสุด โดยข้ามหน้าที่ Admin แก้แล้ว */
 export async function seedCoursePageLatest2026(conn) {

@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { pool, query } from '../config/db.js';
 import { ROOT } from '../config/env.js';
 import { PERMISSIONS, ROLES } from '../config/permissions.js';
-import { seedCatalog2570, seedCoursePageLatest2026, seedCourseStepsCovers2026, seedCustomerWebsiteUpdate2026, seedHeroBanner, seedHomeNetworkRefresh2026, seedHomePartnersTitle2026, seedHomeSliderRefresh2026, seedHomeSliderRefresh28Dec2026, seedLegalDraft, seedLateImages, seedLegacySite, seedSite2570, seedSiteDocument, seedWebsiteRefresh28Dec2026 } from '../services/siteSeedService.js';
+import { seedCatalog2570, seedCoursePageLatest2026, seedCoursePageRestoreImages2026, seedCourseStepsCovers2026, seedCustomerWebsiteUpdate2026, seedHeroBanner, seedHomeNetworkRefresh2026, seedHomePartnersTitle2026, seedHomeSliderRefresh2026, seedHomeSliderRefresh28Dec2026, seedLegalDraft, seedLateImages, seedLegacySite, seedSite2570, seedSiteDocument, seedWebsiteRefresh28Dec2026 } from '../services/siteSeedService.js';
 
 const DIR = path.join(ROOT, 'backend/database/migrations');
 
@@ -164,9 +164,10 @@ export function seedSiteContent() {
     const homeSlider28 = await seedHomeSliderRefresh28Dec2026(conn);
     const partnersTitle = await seedHomePartnersTitle2026(conn);
     const coursePageLatest = await seedCoursePageLatest2026(conn);
+    const coursePageRestoreImages = await seedCoursePageRestoreImages2026(conn);
     await seedCatalog2570(conn);
     await seedLegalDraft(conn);
-    return { done: done || y.done || h.done || slider.done || homeNetwork.done || courseStepsCovers.done || websiteRefresh28.done || homeSlider28.done || partnersTitle.done || coursePageLatest.done, skippedPages: [...new Set([...y.skipped, ...h.skipped, ...slider.skipped, ...homeNetwork.skipped, ...courseStepsCovers.skipped, ...websiteRefresh28.skipped, ...homeSlider28.skipped, ...partnersTitle.skipped, ...coursePageLatest.skipped])] };
+    return { done: done || y.done || h.done || slider.done || homeNetwork.done || courseStepsCovers.done || websiteRefresh28.done || homeSlider28.done || partnersTitle.done || coursePageLatest.done || coursePageRestoreImages.done, skippedPages: [...new Set([...y.skipped, ...h.skipped, ...slider.skipped, ...homeNetwork.skipped, ...courseStepsCovers.skipped, ...websiteRefresh28.skipped, ...homeSlider28.skipped, ...partnersTitle.skipped, ...coursePageLatest.skipped, ...coursePageRestoreImages.skipped])] };
   });
 }
 
@@ -202,7 +203,8 @@ async function seedRoles(conn) {
   const homeSlider28 = await seedHomeSliderRefresh28Dec2026(conn);
   const partnersTitle = await seedHomePartnersTitle2026(conn);
   const coursePageLatest = await seedCoursePageLatest2026(conn);
+  const coursePageRestoreImages = await seedCoursePageRestoreImages2026(conn);
   await seedCatalog2570(conn);
   await seedLegalDraft(conn);
-  return { skippedPages: [...new Set([...y.skipped, ...h.skipped, ...slider.skipped, ...homeNetwork.skipped, ...courseStepsCovers.skipped, ...websiteRefresh28.skipped, ...homeSlider28.skipped, ...partnersTitle.skipped, ...coursePageLatest.skipped])] };
+  return { skippedPages: [...new Set([...y.skipped, ...h.skipped, ...slider.skipped, ...homeNetwork.skipped, ...courseStepsCovers.skipped, ...websiteRefresh28.skipped, ...homeSlider28.skipped, ...partnersTitle.skipped, ...coursePageLatest.skipped, ...coursePageRestoreImages.skipped])] };
 }
