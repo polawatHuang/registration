@@ -94,7 +94,7 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     };
     assert.equal((await save(admin, 'network', content)).status, 200);
     const page = await get('/network.html');
-    assert.deepEqual(h2s(page.text), ['expertise']);
+    assert.deepEqual(h2s(page.text), ['ความเชี่ยวชาญของเรา']);
     assert.match(page.text, /<ul class="network-partner-cards"><li><span class="network-partner-icon" aria-hidden="true">/);
     assert.doesNotMatch(page.text, /ตารางรุ่น|โปสเตอร์รุ่น 1|poster-grid/);
     const tooMany = await save(admin, 'network', (c) => { c.sections.posters.images = Array.from({ length: 5 }, () => ({ file: poster, alt: 'x' })); return c; });
@@ -133,7 +133,7 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
           { name: 'มูลนิธิคลังสมองสหกรณ์ไทย', role: 'ผู้เชื่อมโยงเครือข่ายและนวัตกรรมการเรียนรู้', text: 'ประสานความร่วมมือระหว่างหน่วยงาน พร้อมพัฒนาระบบการเรียนออนไลน์และแบบผสมผสาน ให้เข้าถึงง่าย สะดวก และต่อยอดความรู้สู่การปฏิบัติได้จริง', logo: null },
         ],
       });
-      Object.assign(c.sections.together, { visible: true, title: 'ร่วมคิด ร่วมพัฒนา ร่วมสร้างมาตรฐาน', text: 'เชื่อมโยงองค์ความรู้จากหน่วยงานวิชาการ เพื่อพัฒนาบุคลากรและสร้างความปลอดภัยให้ภาคการเกษตรไทยอย่างยั่งยืน' });
+      Object.assign(c.sections.together, { visible: true, title: 'ร่วมคิด ร่วมพัฒนา ร่วมสร้างมาตรฐาน', text: 'เชื่อมโยงองค์ความรู้จากหน่วยงานวิชาการ เพื่อพัฒนาบุคลากรและสร้างความปลอดภัยให้ภาคการเกษตรไทยอย่างยั่งยืน\n\nเครือข่ายความร่วมมือทางวิชาการและมาตรฐานการเรียนรู้ · ยกระดับความปลอดภัยภาคการเกษตรไทย' });
       Object.assign(c.sections.posters, { visible: true, title: 'โปสเตอร์เดิม', images: [{ file: poster, alt: 'โปสเตอร์เดิม' }] });
       return c;
     });
@@ -143,9 +143,10 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     assert.doesNotMatch(main, /page-cover|โปสเตอร์เดิม|poster-grid|href="\/apply\.html"/);
     assert.match(html, /<section class="network-hero" id="intro"><p class="network-eyebrow" lang="en">ACADEMIC COLLABORATION NETWORK<\/p><h1 class="network-page-title">เครือข่ายจัดการอบรม<\/h1>/);
     assert.match(html, /<a class="network-scroll-link" href="#network-partners">สำรวจเครือข่าย/);
-    assert.ok(html.indexOf('01 OUR COLLABORATION') < html.indexOf('02 NETWORK PARTNERS'));
-    assert.ok(html.indexOf('02 NETWORK PARTNERS') < html.indexOf('03 OUR EXPERTISE'));
-    assert.ok(html.indexOf('03 OUR EXPERTISE') < html.indexOf('ร่วมคิด ร่วมพัฒนา ร่วมสร้างมาตรฐาน'));
+    assert.deepEqual([...html.matchAll(/class="steps-heading-number" aria-hidden="true">(\d{2})<\/span>/g)].map((match) => match[1]), ['01', '03']);
+    assert.match(html, /class="steps-heading network-section-heading"><span class="steps-heading-number" aria-hidden="true">01<\/span><div><h2>บทบาทและหน้าที่ของเครือข่ายความร่วมมือ<\/h2><p>ผสานความเชี่ยวชาญ 3 ภาคส่วน/);
+    assert.match(html, /<div class="network-partner-heading"><h2>หน่วยงานและสถาบันเครือข่ายความร่วมมือ<\/h2><p class="network-partner-subtitle">ผนึกกำลังภาครัฐและสถาบันการศึกษาชั้นนำทั่วประเทศ<\/p>/);
+    assert.match(html, /class="steps-heading network-section-heading"><span class="steps-heading-number" aria-hidden="true">03<\/span><div><h2>OUR EXPERTISE<\/h2>/);
     const cards = html.match(/<ul class="network-partner-cards">([\s\S]*?)<\/ul>/)?.[1] ?? '';
     assert.equal([...cards.matchAll(/<li>/g)].length, 3);
     assert.match(cards, /กรมวิชาการเกษตร \(DOA\)/);
@@ -157,6 +158,9 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     const logoGrid = html.match(/<ul class="network-logos">([\s\S]*?)<\/ul>/)?.[1] ?? '';
     assert.equal([...logoGrid.matchAll(/<li>/g)].length, 10);
     assert.match(html, /<section class="block network-close" id="together">/);
+    assert.match(html, /ยั่งยืน<\/p><p class="pl">เครือข่ายความร่วมมือทางวิชาการและมาตรฐานการเรียนรู้ · ยกระดับความปลอดภัยภาคการเกษตรไทย<\/p>/);
+    const css = (await get('/assets/css/public.css')).text;
+    assert.match(css, /\.page-network \.network-close>h2::after\{[^}]*linear-gradient/);
   });
 
   test('แบนเนอร์หน้าแรกเต็มกรอบ และโปสเตอร์เครือข่ายเรียงเต็มกรอบทีละใบ', async () => {
@@ -266,8 +270,8 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     const css = (await get('/assets/css/public.css')).text;
     assert.match(css, /\.page-network \.network-hero\{[^}]*text-align:center/);
     assert.match(css, /\.network-page-title\{[^}]*font-size:clamp/);
-    assert.match(css, /\.page-cover-network \.page-cover-body\{[^}]*justify-content:flex-end/);
-    assert.match(css, /\.page-cover-network \.page-title\{text-align:right\}/);
+    assert.match(css, /\.page-cover-network \.page-cover-body\{width:min\(1500px,100% - 28px\);justify-content:flex-end\}/);
+    assert.match(css, /\.page-cover-network \.page-title\{width:55%;text-align:center\}/);
     assert.match(css, /@media\(max-width:680px\)\{\.network-partner-cards\{grid-template-columns:1fr\}/);
   });
 });

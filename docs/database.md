@@ -68,7 +68,7 @@ Migration อยู่ที่ `backend/database/migrations` รันด้ว
 - ภาพและเนื้อหาตามคำขอ 28 ธ.ค. 2569: `seed()` และ `site:seed` ใช้ธง `site_website_refresh_28_dec_2026_seeded` เฉพาะระบบเดิมที่มี `site_seeded` ครั้งเดียว
   - อัปเดต `home`, `course`, `steps`, `network` เฉพาะหน้าที่ `updated_by` ว่าง; ข้ามหน้า Admin แก้แล้วและรายงานชื่อหน้า
   - เปลี่ยนภาพปก `course`/`steps` ตาม `website-refresh-28-12-2026.json`; แทนเนื้อหาเครือข่ายและปิดโปสเตอร์เฉพาะหน้า `network` โดยคงโปสเตอร์หน้าแรกทั้งสองภาพ
-- ออกแบบหน้า `network` ใหม่พร้อมแบนเนอร์: `seed()` และ `site:seed` ใช้ธง `site_network_redesign_banner_2026_seeded` เฉพาะระบบเดิมที่มี `site_seeded`; ทำครั้งเดียว ข้ามหน้าที่ Admin แก้แล้ว และเพิ่มภาพแบนเนอร์กับ infographic โดยไม่เพิ่ม migration/API
+- ออกแบบหน้า `network` พร้อมภาพความเชี่ยวชาญฉบับล่าสุดและข้อความปิดท้าย: `seed()` และ `site:seed` ใช้ธง `site_network_expertise_2026_seeded` เฉพาะระบบเดิมที่มี `site_seeded`; ทำครั้งเดียว ข้ามหน้าที่ Admin แก้แล้ว โดยไม่เพิ่ม migration/API
   - เพิ่ม asset, แก้หน้า และตั้งธงในธุรกรรมเดียว; ลบ asset เดิมเฉพาะเมื่อไม่มีหน้าใดอ้างถึง; ชุดติดตั้งใหม่ไม่รับเนื้อหานี้โดยอัตโนมัติ
   - `network.sections.expertise.partnersTitle` เป็นหัวข้อบทบาทพันธมิตรที่แก้ผ่าน Admin ได้; `footer.coordinator` ยังคงเก็บได้แต่ไม่แสดงบนหน้าเว็บ
 - ภาพสไลด์หน้าแรกชุดล่าสุด: `seed()` และ `site:seed` ใช้ธง `site_home_slider_refresh_28_dec_2026_seeded` บนระบบที่มี `site_seeded` เพื่อแทนภาพทั้ง 5 ภาพตาม `home-slider-28-12-2026.json` หลัง seed เนื้อหา 28 ธ.ค.; อัปเดตหน้า `home` เฉพาะเมื่อ `updated_by` ว่าง, ลบ asset ชุดก่อนที่ไม่ถูกอ้างแล้ว และทำในธุรกรรมเดียวกับการตั้งธง ชุดติดตั้งใหม่ไม่รับภาพนี้

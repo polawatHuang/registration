@@ -1098,7 +1098,7 @@ export async function seedWebsiteRefresh28Dec2026(conn) {
   }
 }
 
-const NETWORK_REDESIGN_2026 = 'site_network_redesign_banner_2026_seeded';
+const NETWORK_REDESIGN_2026 = 'site_network_expertise_2026_seeded';
 
 /** แทนหน้าเครือข่ายด้วยแบบลูกค้าใหม่ครั้งเดียว โดยไม่ทับหน้าที่ Admin แก้แล้ว */
 export async function seedNetworkRedesign2026(conn) {

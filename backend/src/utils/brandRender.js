@@ -211,6 +211,7 @@ const networkPartners = (items) => {
   return items.length ? `<ul class="network-partner-cards">${items.map((x, i) => `<li><span class="network-partner-icon" aria-hidden="true"><i class="${icons[i % icons.length]}"></i></span><h4>${html(x.name)}</h4>${P(x.role, 'role')}${P(x.text)}</li>`).join('')}</ul>` : '';
 };
 // แต่ละหมวด: [หัวข้อ h2, เนื้อหา] เนื้อหาว่าง = ไม่แสดงหมวด
+const networkSectionHeading = (number, title, description = '') => `<div class="steps-heading network-section-heading"><span class="steps-heading-number" aria-hidden="true">${number}</span><div><h2>${html(title)}</h2>${description ? `<p>${html(description)}</p>` : ''}</div></div>`;
 const SECTIONS = {
   about: {
     intro: (x, site) => [x.name, P(x.nameEn, 'en') + P(x.motto, 'motto') + figure(site, x.image) + paragraphs(x.text)],
@@ -234,11 +235,15 @@ const SECTIONS = {
     faq: (x, _site, brand) => [x.title || 'คำถามที่พบบ่อย', faqItems(brand)],
   },
   network: {
-    intro: (x, site) => ['', `<p class="network-eyebrow" lang="en">ACADEMIC COLLABORATION NETWORK</p>${site?.assets?.[x.image?.file] ? '' : `<h1 class="network-page-title">${html(x.title)}</h1>`}${P(x.text, 'network-lead')}<a class="network-scroll-link" href="#network-partners">สำรวจเครือข่าย <span aria-hidden="true">↓</span></a>`],
-    expertise: (x, site) => ['01 OUR COLLABORATION', `<div class="network-collaboration"><h3>${html(x.title)}</h3>${P(x.partnersTitle, 'network-section-lead')}${networkPartners(x.partners)}</div>`
-      + `<div class="network-partner-section" id="network-partners"><p class="network-section-number" lang="en">02 NETWORK PARTNERS</p><h3>หน่วยงานและสถาบันเครือข่ายความร่วมมือ</h3>${P(x.tagline, 'network-section-lead')}${networkLogos(site, x.logos)}</div>`
-      + `<div class="network-expertise-section"><p class="network-section-number" lang="en">03 OUR EXPERTISE</p>${figure(site, x.image)}</div>`],
-    together: (x) => [x.title, P(x.text)],
+    intro: (x) => ['', `<p class="network-eyebrow">ความร่วมมือทางวิชาการและมาตรฐานการเรียนรู้</p><h2 class="network-page-title">${html(x.title)}</h2>${P(x.text, 'network-lead')}`],
+    expertise: (x, site) => ['', `${networkSectionHeading('01', 'OUR COLLABORATION')}<div class="network-collaboration"><h3 class="network-collaboration-heading">บทบาทของพันธมิตรเครือข่าย</h3>${P('มูลนิธิคลังสมองสหกรณ์ไทย ร่วมกับกรมวิชาการเกษตรและสถาบันการศึกษาเครือข่าย ผสานองค์ความรู้ เทคโนโลยี และนวัตกรรมการเรียนรู้ เพื่อพัฒนาหลักสูตรให้ทันสมัย ได้มาตรฐาน และนำไปใช้ได้จริง', 'network-collaboration-intro')}${networkPartners(x.partners)}</div>`
+      + `<div class="network-partner-block" id="network-partners">${networkSectionHeading('02', 'NETWORK PARTNERS')}<div class="network-partner-section">${networkLogos(site, x.logos)}</div></div>`
+      + `<div class="network-expertise-section">${networkSectionHeading('03', 'OUR EXPERTISE')}${figure(site, x.image)}</div>`],
+    together: (x) => {
+      const text = x.text.split(/\n\s*\n/);
+      const cardText = text.pop();
+      return [x.title, `${paragraphs(text.join('\n\n'))}${cardText ? `<div class="network-tagline-card">${P(cardText)}</div>` : ''}`];
+    },
   },
 };
 function pageSections(brand, site, key) {
