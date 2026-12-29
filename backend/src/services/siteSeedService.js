@@ -31,8 +31,16 @@ export async function seedCoursePageLatest2026(conn) {
       await conn.commit();
       return { done: true, skipped: ['course'] };
     }
-    const approved = JSON.parse(await fs.readFile(path.join(DIR, 'content.json'), 'utf8')).course;
-    const current = SITE_PAGES.course.parse(JSON.parse(row.content_json));
+    const files = (await fs.readdir(DIR)).filter((f) => f.endsWith('.webp')).sort();
+    const assets = await Promise.all(files.map(async (name) => {
+      const data = await fs.readFile(path.join(DIR, name));
+      const info = imageInfo(data);
+      if (!info) throw new Error(`ภาพตั้งต้นอ่านไม่ได้: ${name}`);
+      return { name, sha256: crypto.createHash('sha256').update(data).digest('hex'), ext: info.ext };
+    }));
+    const names = new Map(assets.map((asset) => [asset.name, `${asset.sha256.slice(0, 8)}.${asset.ext}`]));
+    const approved = mapImages(JSON.parse(await fs.readFile(path.join(DIR, 'content.json'), 'utf8')).course, names);
+    const current = mapImages(JSON.parse(row.content_json), names, true);
     const desired = SITE_PAGES.course.parse({
       ...current,
       seo: approved.seo,
@@ -90,14 +98,17 @@ export async function seedHomePartnersTitle2026(conn) {
 }
 
 /** แทนชื่อไฟล์ภาพในเนื้อหาตั้งต้นด้วยชื่อที่หน้าเว็บใช้ (/site/<sha8>.webp) */
-function mapImages(node, names) {
-  if (Array.isArray(node)) return node.map((x) => mapImages(x, names));
+function mapImages(node, names, keepUnknown = false) {
+  if (Array.isArray(node)) return node.map((x) => mapImages(x, names, keepUnknown));
   if (!node || typeof node !== 'object') return node;
   if (typeof node.file === 'string' && 'alt' in node) {
-    if (!names.has(node.file)) throw new Error(`เนื้อหาตั้งต้นอ้างภาพที่ไม่มี: ${node.file}`);
+    if (!names.has(node.file)) {
+      if (keepUnknown) return node;
+      throw new Error(`เนื้อหาตั้งต้นอ้างภาพที่ไม่มี: ${node.file}`);
+    }
     return { ...node, file: names.get(node.file) };
   }
-  return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, mapImages(v, names)]));
+  return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, mapImages(v, names, keepUnknown)]));
 }
 
 /** โทรศัพท์และอีเมลของมูลนิธิ ใส่เฉพาะช่องที่ยังว่าง ค่าที่ Admin ตั้งไว้แล้วไม่ทับ */

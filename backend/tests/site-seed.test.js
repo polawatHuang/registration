@@ -954,7 +954,8 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
       assert.deepEqual(updated[key].sections.cover.image, { file: `${image.sha256.slice(0, 8)}.jpg`, alt: manifest[key].alt });
     }
     assert.match(updated.course.seo, /เจาะลึกครบ ทั้ง 13 หลักสูตร/);
-    assert.match(updated.course.sections.intro.tagline, /เจาะลึกครบ ทั้ง 13 หลักสูตร/);
+    assert.equal(updated.course.sections.intro.title, 'เกี่ยวกับหลักสูตร');
+    assert.match(updated.course.sections.intro.text, /เรียนรู้ครบ 13 หลักสูตร/);
     assert.match(updated.course.sections.topics.title, /เจาะลึกครบ ทั้ง 13 หลักสูตร/);
     assert.match(updated.steps.seo, /เจาะลึกครบ ทั้ง 13 หลักสูตร/);
     assert.match(updated.steps.sections.steps.title, /เจาะลึกครบ ทั้ง 13 หลักสูตร/);
