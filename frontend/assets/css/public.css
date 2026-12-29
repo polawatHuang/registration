@@ -354,7 +354,7 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 @media(min-width:560px){.page-network .network-logos{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:760px){.page-network .network-logos{grid-template-columns:repeat(5,minmax(0,1fr));gap:28px 20px}}
 .page-network .network-hero{margin:0 auto 22px;padding:28px 14px 26px;text-align:center;background:transparent;box-shadow:none}
-.network-eyebrow{display:table;margin:0 auto 10px;padding:5px 14px;border-radius:999px;background:#e8f4ec;color:var(--green-deep);font-size:.76rem;font-weight:800;letter-spacing:0}
+.network-eyebrow{display:table;margin:0 auto 10px;padding:8px 18px;border-radius:999px;background:#e8f4ec;color:var(--green-deep);font-size:clamp(.95rem,1.8vw,1.05rem);font-weight:800;letter-spacing:0}
 .network-page-title{margin:0;color:var(--purple-deep);font-size:clamp(2rem,5vw,3rem);line-height:1.2}
 .network-lead{max-width:760px;margin:12px auto 0;color:#586477;font-size:clamp(.96rem,2vw,1.1rem);line-height:1.8}
 .page-network #expertise{padding:0;background:transparent;box-shadow:none}
@@ -372,9 +372,9 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 .network-partner-cards h4{margin:0;color:var(--purple-deep);font-size:1rem;line-height:1.5}
 .network-partner-cards .role{display:inline-block;margin:7px 0;padding:4px 10px;border-radius:999px;background:#e8f4e9;color:#28734a;font-size:.76rem;font-weight:700;line-height:1.45}
 .network-partner-cards p:not(.role){margin:0;color:#5d6572;font-size:.82rem;line-height:1.7}
-.network-partner-block{scroll-margin-top:82px}
+.network-partner-block{margin-top:clamp(30px,5vw,48px);scroll-margin-top:82px}
 .network-partner-section{padding:24px 20px 14px;border:1px solid #eeeaf5;border-radius:24px;background:#fff;box-shadow:var(--shadow-sm);text-align:center}
-.network-expertise-section{padding:14px 0 0}
+.network-expertise-section{margin-top:clamp(30px,5vw,48px)}
 .network-expertise-section .fig{width:min(100%,900px);margin:10px auto 0}
 .network-expertise-section .fig img{border-radius:20px}
 .page-network .network-close{padding:30px 20px 36px;background:#fff;text-align:center}
