@@ -429,7 +429,7 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     assert.match(page, /<ul class="ticks"><li><strong>ครบจบ<\/strong> <span class="pl">เรียนครบ 13<\/span><\/li><li class="pl">ข้อความอย่างเดียว<\/li><\/ul>/);
     assert.match(page, /<ul class="format-cards"><li><img src="\/site\/[0-9a-f]{8}\.webp" width="1200" height="800" alt="ภาพรูปแบบที่ 1" loading="lazy"><div><h3>รูปแบบที่ 1<\/h3><p class="pl">ออนไลน์ 100%<\/p><\/div><\/li><li><div><h3>รูปแบบที่ 2<\/h3><\/div><\/li><\/ul>/);
     assert.match(page, /<section class="block" id="structure"><h2>โครงสร้าง<\/h2><p class="section-subtitle">13 หลักสูตร · 43 บทเรียน · เรียนออนไลน์ได้ตลอด 1 เดือน<\/p><div class="course-structure-card">/);
-    assert.match(page, /<p class="section-subtitle">เข้าสู่ระบบ MJUMOOC เพื่อเริ่มเรียนออนไลน์<\/p><div class="course-access-card"><h3>การเข้าถึงหลักสูตร<\/h3><p class="pl">เข้าเว็บ<\/p><h3 class="sub">5 ขั้นตอน<\/h3><ol class="access-steps">/);
+    assert.match(page, /<p class="section-subtitle">เข้าสู่ระบบ MJUMOOC เพื่อเริ่มเรียนออนไลน์<\/p><div class="course-access-card"><h3>การเข้าถึงหลักสูตร<\/h3><p class="pl">เข้าเว็บ<\/p><h3 class="sub">5 ขั้นตอน<\/h3><ol class="access-steps">[\s\S]*?<div class="gallery">/);
 
     // ความยาวสูงสุดตรงกับหน้า Admin
     const field = async (fn) => (await save(admin, 'course', (c) => { fn(c.sections); return c; })).body.meta?.errors?.[0]?.field;
