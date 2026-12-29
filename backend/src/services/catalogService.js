@@ -4,6 +4,7 @@ import * as repo from '../repositories/catalogRepository.js';
 import { getLegal } from './legalService.js';
 import { getConfig, lineLoginConfig } from './integrationService.js';
 import { insertAudit } from '../repositories/auditRepository.js';
+import { findPage } from '../repositories/siteRepository.js';
 import { conflict, notFound } from '../utils/errors.js';
 import { countByUniversity } from '../repositories/waitlistRepository.js';
 
@@ -19,8 +20,12 @@ export const publicSessions = async (universityId) => (await repo.listOpenSessio
 export const nextOpening = async (universityId) => (universityId ? (await repo.nextOpening(universityId)) ?? null : null);
 export const publicSchedule = async () => (await repo.listOpenSessions()).map((s) => ({ id: s.id, name: s.session_name, courseName: s.course_name, universityName: s.university_name, startsAt: s.starts_at, endsAt: s.ends_at, location: s.location, mapUrl: s.map_url, seatsLeft: s.capacity === null ? null : Math.max(0, s.capacity - s.registered) }));
 export async function siteInfo() {
-  const [s, legal, login, config] = await Promise.all([repo.getSettings(SETTING_KEYS), getLegal(), lineLoginConfig(), getConfig()]);
-  return { ...Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] || null])), privacyVersion: legal.version, legalApproved: legal.approved, copyrightOwner: legal.fields.copyright_owner, maxUploadMb: env.MAX_UPLOAD_MB, poweredBy: env.POWERED_BY_TEXT ? { text: env.POWERED_BY_TEXT, url: env.POWERED_BY_URL ?? null } : null, lineLoginEnabled: Boolean(login), liffId: login ? config.line_liff_id ?? null : null };
+  const [s, legal, login, config, footerPage] = await Promise.all([repo.getSettings(SETTING_KEYS), getLegal(), lineLoginConfig(), getConfig(), findPage('footer')]);
+  let coordinatorName = null;
+  try {
+    coordinatorName = JSON.parse(footerPage?.content_json ?? '{}')?.sections?.footer?.coordinator?.trim() || null;
+  } catch {}
+  return { ...Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] || null])), coordinatorName, privacyVersion: legal.version, legalApproved: legal.approved, copyrightOwner: legal.fields.copyright_owner, maxUploadMb: env.MAX_UPLOAD_MB, poweredBy: env.POWERED_BY_TEXT ? { text: env.POWERED_BY_TEXT, url: env.POWERED_BY_URL ?? null } : null, lineLoginEnabled: Boolean(login), liffId: login ? config.line_liff_id ?? null : null };
 }
 
 async function audited(action, entityType, actor, fn, metadata) {

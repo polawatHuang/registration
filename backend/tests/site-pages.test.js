@@ -143,6 +143,8 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     const css = (await get('/assets/css/public.css')).text;
     assert.match(css, /\.slides>img\{[^}]*height:9\.8cm;object-fit:cover\}/);
     assert.match(css, /\.content-page #posters \.gallery\{grid-template-columns:minmax\(0,1fr\)\}/);
+    assert.match(css, /\.schedule \.poster-grid\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
+    assert.match(css, /@media \(min-width:641px\)\{\.schedule \.poster-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   });
 
   test('เครือข่าย: แถวโลโก้เรียงลำดับก่อนรายละเอียดและภาพความเชี่ยวชาญอยู่ท้ายหมวด', async () => {
@@ -461,6 +463,7 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
         visible: true,
         title: 'เส้นทางสู่ร้านค้าคุณภาพ',
         subtitle: 'แนวทางพัฒนาสู่ร้านค้าการเกษตรคุณภาพ',
+        partnersTitle: 'หน่วยงานและมหาวิทยาลัยเครือข่าย',
         foundationText: copy,
         logos: [{ file: logo, alt: 'โลโก้เครือข่าย' }],
         cards: [{ title: 'ข้อมูลการอบรมเดิม', text: 'คงไว้หลังข้อมูลใหม่', image: null }],
@@ -468,6 +471,7 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
       Object.assign(c.sections.schedule, {
         visible: true,
         title: 'กำหนดการอบรม 2570',
+        text: 'เลือกแผนการอบรมที่เหมาะสมกับความสะดวกของท่าน',
         image: null,
         images: [{ file: blue, alt: 'โปสเตอร์สีฟ้า 850 บาท' }, { file: orange, alt: 'โปสเตอร์สีส้ม 1,000 บาท' }],
       });
@@ -476,8 +480,13 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
     const home = (await get('/')).text;
     const path = home.match(/<section class="path">([\s\S]*?)<\/section>/)?.[1] ?? '';
-    assert.ok(path.indexOf('แนวทางพัฒนาสู่ร้านค้าการเกษตรคุณภาพ') < path.indexOf('พัฒนาความรู้ร่วมกัน'));
+    assert.ok(path.indexOf('แนวทางพัฒนาสู่ร้านค้าการเกษตรคุณภาพ') < path.indexOf('ข้อมูลการอบรมเดิม'));
+    assert.ok(path.indexOf('ข้อมูลการอบรมเดิม') < path.indexOf('หน่วยงานและมหาวิทยาลัยเครือข่าย'));
+    assert.ok(path.indexOf('หน่วยงานและมหาวิทยาลัยเครือข่าย') < path.indexOf('พัฒนาความรู้ร่วมกัน'));
     assert.ok(path.indexOf('พัฒนาความรู้ร่วมกัน') < path.indexOf('class="home-partner-logos"'));
+    assert.ok(path.indexOf('class="home-foundation"') > path.indexOf('หน่วยงานและมหาวิทยาลัยเครือข่าย'), 'หัวข้ออยู่ภายนอกกรอบ .home-foundation');
+    assert.match(path, /<h3>แนวทางพัฒนาสู่ร้านค้าการเกษตรคุณภาพ<\/h3>/);
+    assert.match(path, /<h3 class="home-partners-title">หน่วยงานและมหาวิทยาลัยเครือข่าย<\/h3>/);
     const logoPosition = home.indexOf('class="home-partner-logos"');
     const schedulePosition = home.indexOf('class="schedule"');
     assert.ok(logoPosition >= 0 && schedulePosition > logoPosition, `logo at ${logoPosition}, schedule at ${schedulePosition}`);
@@ -486,7 +495,9 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     assert.ok(posters.indexOf(`href="/site/${blue}"`) < posters.indexOf(`href="/site/${orange}"`));
     assert.ok(posters.includes('โปสเตอร์สีฟ้า 850 บาท'));
     assert.ok(posters.includes('โปสเตอร์สีส้ม 1,000 บาท'));
-    assert.ok(home.indexOf('class="schedule"') < home.indexOf('class="cards"'), 'กำหนดการอยู่ถัดจากแถวโลโก้และก่อนการ์ดเดิม');
+    assert.match(posters, /<p class="schedule-text">เลือกแผนการอบรมที่เหมาะสมกับความสะดวกของท่าน<\/p>/);
+    assert.ok(posters.indexOf('class="schedule-text"') < posters.indexOf('โปสเตอร์สีฟ้า 850 บาท'), 'ข้อความอยู่ก่อนรูปโปสเตอร์');
+    assert.ok(home.indexOf('class="cards"') < home.indexOf('class="schedule"'), 'การ์ดอยู่ต่อจากหัวข้อย่อย แล้วกำหนดการอยู่ถัดจากแถวโลโก้');
 
     const tooMany = await save(admin, 'home', (c) => {
       c.sections.schedule.images = Array.from({ length: 3 }, () => ({ file: blue, alt: 'โปสเตอร์' }));
@@ -504,6 +515,7 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
       const html = (await get(path)).text;
       assert.doesNotMatch(html, /ผู้ประสานงาน|สอบถามข้อมูลเพิ่มเติม|askBox|foot-coord|howContact/);
       assert.match(html, /<nav aria-label="ติดต่อ" id="footContact">/, path);
+      assert.doesNotMatch(html, /ผู้ประสานงาน\s*[:：]/);
     }
     assert.equal((await save(admin, 'footer', (c) => { c.sections.footer.coordinator = 'ก'.repeat(121); return c; })).body.meta?.errors?.[0]?.field, 'content.sections.footer.coordinator');
   });

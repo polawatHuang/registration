@@ -121,6 +121,7 @@ const homePath = (home, site) => {
   const p = home?.sections.path;
   if (!p?.visible || !(p.title || p.cards.length || p.foundationText || p.logos.length)) return '';
   const head = `${p.title ? `<h2>${html(p.title)}</h2>` : ''}${p.intro ? `<p class="pl">${html(p.intro)}</p>` : ''}${p.subtitle ? `<h3>${html(p.subtitle)}</h3>` : ''}`;
+  const partnerTitle = p.partnersTitle ? `<h3 class="home-partners-title">${html(p.partnersTitle)}</h3>` : '';
   const copy = p.foundationText
     ? `<div class="home-foundation-copy">${p.foundationText.split(/\n\s*\n/).map((text, i) => P(text, i ? 'pl' : 'home-foundation-lead pl')).join('')}</div>`
     : '';
@@ -132,7 +133,7 @@ const homePath = (home, site) => {
   const hasFoundationContent = Boolean(p.foundationText || p.logos.length);
   const schedule = hasFoundationContent ? homeSchedule(home, site, true) : '';
   const cards = p.cards.length ? `<ol class="cards">${p.cards.map((c) => `<li>${siteImg(site, c.image, '', ' loading="lazy"')}<div><h4>${html(c.title)}</h4>${c.text ? `<p class="pl">${html(c.text)}</p>` : ''}</div></li>`).join('')}</ol>` : '';
-  return `<section class="path">${head}${foundation}${schedule}${cards}</section>`;
+  return `<section class="path">${head}${cards}${partnerTitle}${foundation}${schedule}</section>`;
 };
 // โปสเตอร์ตัวอักษรเล็ก กดแล้วเปิดภาพเต็มในแท็บใหม่ให้ซูมอ่านบนมือถือได้ ไม่มีภาพไม่แสดงหมวด (ไม่มีหัวข้อค้าง)
 const homeSchedule = (home, site, insidePath = false) => {
@@ -146,7 +147,8 @@ const homeSchedule = (home, site, insidePath = false) => {
   }).filter(Boolean);
   if (!posters.length) return '';
   const content = posters.length > 1 ? `<div class="poster-grid">${posters.join('')}</div>` : posters[0];
-  return `<section class="schedule" aria-labelledby="scheduleTitle"><h2 id="scheduleTitle">${html(x.title || 'กำหนดการอบรม')}</h2>${content}</section>`;
+  const text = x.text ? `<p class="schedule-text">${html(x.text)}</p>` : '';
+  return `<section class="schedule" aria-labelledby="scheduleTitle"><h2 id="scheduleTitle">${html(x.title || 'กำหนดการอบรม')}</h2>${text}${content}</section>`;
 };
 // ---------- เอกสารดาวน์โหลด ----------
 const size = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(0.1, n / 1024).toFixed(1)} KB`);

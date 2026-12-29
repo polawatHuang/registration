@@ -14,6 +14,42 @@ import { imageInfo } from '../utils/imageInfo.js';
  */
 const DIR = path.join(ROOT, 'backend/database/seeds/project-website');
 const LINE_URL = 'https://lin.ee/ynr6r8G';
+const HOME_PARTNERS_TITLE_2026 = 'site_home_partners_title_2026_seeded';
+
+/** หัวข้อหน่วยงานเครือข่ายและข้อความกำหนดการที่ Admin ยังไม่แก้ */
+export async function seedHomePartnersTitle2026(conn) {
+  const s = await settingsOf(['site_seeded', HOME_PARTNERS_TITLE_2026], conn);
+  if (!s.site_seeded || s[HOME_PARTNERS_TITLE_2026]) return { done: false, skipped: [] };
+  await conn.beginTransaction();
+  try {
+    const claim = await query('INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES (:flag, \'1\')', { flag: HOME_PARTNERS_TITLE_2026 }, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return { done: false, skipped: [] }; }
+    const [row] = await query("SELECT content_json, revision, updated_by FROM site_pages WHERE page_key = 'home' FOR UPDATE", {}, conn);
+    if (!row) throw new Error('ไม่พบหน้า home สำหรับเพิ่มหัวข้อหน่วยงานเครือข่าย');
+    if (row.updated_by != null) {
+      await conn.commit();
+      return { done: true, skipped: ['home'] };
+    }
+    const current = SITE_PAGES.home.parse(JSON.parse(row.content_json));
+    const desired = SITE_PAGES.home.parse({
+      ...current,
+      sections: {
+        ...current.sections,
+        path: { ...current.sections.path, partnersTitle: 'หน่วยงานและมหาวิทยาลัยเครือข่าย' },
+        schedule: {
+          ...current.sections.schedule,
+          text: 'เลือกแผนการอบรมที่เหมาะสมกับความสะดวกของท่าน\nมีรูปแบบการอบรมให้เลือก ทั้งหลักสูตร Online Plus และรูปแบบ Online Plus ที่มีการทบทวนและสอบ ณ สถานที่จริง ตามรายละเอียดในประกาศของแต่ละรุ่น',
+        },
+      },
+    });
+    await repo.updatePage({ key: 'home', json: JSON.stringify(desired), revision: row.revision, adminId: null }, conn);
+    await conn.commit();
+    return { done: true, skipped: [] };
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}
 
 /** แทนชื่อไฟล์ภาพในเนื้อหาตั้งต้นด้วยชื่อที่หน้าเว็บใช้ (/site/<sha8>.webp) */
 function mapImages(node, names) {

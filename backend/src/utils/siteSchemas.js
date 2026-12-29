@@ -27,12 +27,12 @@ export const SITE_PAGES = {
     sections: z.object({
       hero: section({ title: t(120), text: t(300), button: t(40), images: list(image, 6, 'ภาพแบนเนอร์') }),
       path: section({
-        title: t(120), intro: t(2000), subtitle: t(120), foundationText: t(2000),
+        title: t(120), intro: t(2000), subtitle: t(120), partnersTitle: t(120), foundationText: t(2000),
         logos: list(image, 11, 'โลโก้เครือข่าย'),
         cards: list(z.object({ title: required(120), text: t(600), image: optImage }).strict(), 6, 'การ์ด'),
       }),
       // โปสเตอร์กำหนดการอบรมเป็นภาพประกอบเท่านั้น รุ่นที่สมัครได้จริงยังมาจากรุ่นที่ Admin สร้างในระบบ
-      schedule: section({ title: t(120), image: optImage, images: list(image, 2, 'โปสเตอร์') }),
+      schedule: section({ title: t(120), text: t(2000), image: optImage, images: list(image, 2, 'โปสเตอร์') }),
       sessions: section({ title: t(120), fee: t(200) }),
       // ขั้นตอนดึงจากหน้าขั้นตอนการสมัคร (แก้ที่เดียว) หมวดนี้เก็บแค่หัวข้อ หัวรอง และการซ่อน
       how: section({ title: t(120), subtitle: t(120) }),

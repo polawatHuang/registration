@@ -42,6 +42,7 @@ export async function initShell() {
   if (site?.announcement) $('#announce')?.append(h('div', { class: 'announce', role: 'note' }, icon('megaphone-fill'), h('span', {}, site.announcement)));
   const year = Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Bangkok' }).format()) + 543;
   $('#footContact')?.append(...[
+    site?.coordinatorName && h('a', { href: '/tracking.html' }, icon('person-fill'), ` ${site.coordinatorName}`),
     site?.contact_phone && h('a', { href: `tel:${site.contact_phone.replace(/[^\d+]/g, '')}` }, icon('telephone-fill'), ` ${site.contact_phone}`),
     site?.contact_email && h('a', { href: `mailto:${site.contact_email}` }, icon('envelope-fill'), ` ${site.contact_email}`),
     site?.contact_line_url && h('a', { href: site.contact_line_url, rel: 'noopener', target: '_blank' }, icon('line'), ' LINE ติดต่อเจ้าหน้าที่')].filter(Boolean));

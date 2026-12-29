@@ -113,7 +113,8 @@ for (let i = 0; i < names.length; i += 1) {
 const live = (await query(`INSERT INTO training_sessions (course_id, university_id, session_name, starts_at, ends_at, location, capacity, status) VALUES (1, 1, 'รุ่นที่จัดวันนี้', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 HOUR), DATE_ADD(UTC_TIMESTAMP(), INTERVAL 6 HOUR), 'ห้องประชุมตัวอย่าง', 40, 'open')`)).insertId;
 await query("UPDATE applications SET session_id = :live, status = 'awaiting_training' WHERE id IN (1, 2, 3)", { live });
 await query("UPDATE applications SET session_id = :live, status = 'attended' WHERE id = 4", { live });
-await query("INSERT INTO attendance_records (application_id, session_id, day, check_in_at, check_in_method) VALUES (4, :live, DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 HOUR)), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 40 MINUTE), 'qr')", { live });
+const demoAttendee = (await query("SELECT id FROM applications WHERE id = 4 AND session_id = :live LIMIT 1", { live }))[0];
+if (demoAttendee) await query("INSERT INTO attendance_records (application_id, session_id, day, check_in_at, check_in_method) VALUES (4, :live, DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 HOUR)), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 40 MINUTE), 'qr')", { live });
 await query("UPDATE applications SET session_id = :live, status = 'passed' WHERE id IN (5, 6)", { live });
 for (const [id, text] of [['Udemo1', 'สวัสดีค่ะ สมัครยังไงคะ'], ['Udemo2', 'ต้องใช้เอกสารอะไรบ้าง'], ['Udemo3', 'ขอคุยกับเจ้าหน้าที่หน่อยครับ']]) { inbox.push({ to: id, text, by: 'me' }); await customer(id, { type: 'text', text }); }
 console.log(`จำลองเป็นลูกค้า LINE ได้ที่ ${lineUrl}/simulate`);

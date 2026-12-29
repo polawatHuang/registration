@@ -257,7 +257,8 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     const network = (await get('/network.html')).text;
     assert.match(network, /<div class="page-cover page-cover-network">[\s\S]*?<h1 class="page-title">เครือข่ายจัดการอบรม<\/h1>/);
     assert.doesNotMatch(network, /กำหนดการอบรม ประจำปี 2570|poster-grid/);
-    assert.match(home, /<section class="schedule" aria-labelledby="scheduleTitle"><h2 id="scheduleTitle">กำหนดการอบรม 2570<\/h2><div class="poster-grid">/);
+    assert.match(home, /<section class="schedule" aria-labelledby="scheduleTitle"><h2 id="scheduleTitle">กำหนดการอบรม 2570<\/h2><p class="schedule-text">/);
+    assert.match(home, /<p class="schedule-text">[\s\S]*?<div class="poster-grid">/);
     assert.doesNotMatch(home, /class="fee pl"|id="openBox"/);
 
     // เอกสารอบรมตั้งต้น: แถบดาวน์โหลดขึ้นทันที โหลดได้เป็น PDF
