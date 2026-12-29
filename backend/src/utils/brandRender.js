@@ -177,6 +177,7 @@ const coursePreviewTitle = (site, brand) => {
 const MJUMOOC_URL = 'https://mooc.mju.ac.th';
 const mjumoocAccessCard = (site) => {
   const steps = (site?.pages?.course?.sections?.access?.steps ?? []).slice(0, 5);
+  const illustration = '<div class="steps-access-illustration" aria-hidden="true"><img class="steps-access-laptop-art" src="/assets/images/steps-mjumooc-laptop.png" width="1024" height="768" alt="" loading="lazy"></div>';
   const renderedSteps = steps.map((step, index) => {
     let body;
     if (index === 0) {
@@ -193,12 +194,13 @@ const mjumoocAccessCard = (site) => {
   return `<section class="steps-access-card"><div class="steps-access-heading"><span>02</span><div><h2>การเข้าเรียนหลักสูตรผ่านระบบ MJUMOOC</h2><p>ขั้นตอนการเข้าสู่ระบบและเริ่มต้นเรียนผ่านระบบออนไลน์</p></div></div>`
     + '<div class="steps-access-content"><div class="steps-access-section-title"><span>01</span><h3>เข้าสู่ระบบและเริ่มเรียน</h3></div>'
     + `<ol class="steps-access-steps">${renderedSteps}</ol></div>`
-    + '<div class="steps-access-login"><div class="steps-access-section-title"><span>02</span><h3>ข้อมูลสำหรับเข้าสู่ระบบ</h3></div><ul class="steps-access-items">'
-    + `<li><b aria-hidden="true">01</b><div><strong>เว็บไซต์เข้าเรียน</strong><a href="${MJUMOOC_URL}" target="_blank" rel="noopener noreferrer">${MJUMOOC_URL}</a></div></li>`
-    + '<li><b aria-hidden="true">02</b><div><strong>ช่อง E-mail</strong><span>ใช้อีเมลที่ลงทะเบียนไว้</span></div></li>'
-    + '<li><b aria-hidden="true">03</b><div><strong>ช่อง Password</strong><span>ใช้เลขบัตรประจำตัวประชาชน 13 หลัก</span></div></li>'
-    + '</ul><p class="steps-access-login-action">กดปุ่ม “เข้าระบบ” เพื่อเริ่มเรียน</p></div>'
-    + '<aside class="steps-access-note"><strong>ข้อควรรู้</strong><p>ทำแบบทดสอบก่อนเรียน (Pre-test) ให้เรียบร้อยก่อนเริ่มเรียน และเรียนครบ 13 เนื้อหา 43 บทเรียน ภายใน 1 เดือน</p></aside></section>';
+    + '<div class="steps-access-login"><div class="steps-access-section-title"><span>02</span><h3>ข้อมูลสำหรับเข้าสู่ระบบ</h3></div>'
+    + `<div class="steps-access-login-layout">${illustration}<div class="steps-access-login-details"><ol class="steps-access-items">`
+    + `<li><b aria-hidden="true">01</b><i class="bi bi-globe" aria-hidden="true"></i><div><strong>เว็บไซต์เข้าเรียน</strong><a href="${MJUMOOC_URL}" target="_blank" rel="noopener noreferrer">${MJUMOOC_URL}</a></div></li>`
+    + '<li><b aria-hidden="true">02</b><i class="bi bi-envelope" aria-hidden="true"></i><div><strong>ช่อง E-mail</strong><span>ชื่อผู้ใช้ (E-mail) ใช้อีเมลที่ท่านลงทะเบียนไว้</span></div></li>'
+    + '<li><b aria-hidden="true">03</b><i class="bi bi-lock" aria-hidden="true"></i><div><strong>ช่อง Password</strong><span>กรอกเลขบัตรประจำตัวประชาชน 13 หลักของท่าน</span></div></li>'
+    + `</ol><a class="steps-access-login-button" href="${MJUMOOC_URL}" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> กดปุ่ม "เข้าระบบ"</a></div></div></div>`
+    + '<aside class="steps-access-note"><strong>ข้อควรรู้</strong><p>ทำแบบทดสอบก่อนเรียน (Pre-test) ให้เรียบร้อยก่อนครบ 13 เนื้อหา (43 บทเรียนย่อย) ภายในระยะเวลา 1 เดือน โดยสามารถกดย้อนดูหรือกลับมาเรียนต่อในเนื้อหาที่ได้เลือก</p></aside></section>';
 };
 // หัวข้อตัวหนา + คำอธิบาย (ทำไมต้องอบรม โครงสร้างหลักสูตร) เป็นตัวอักษรทั้งหมด Google และโปรแกรมอ่านหน้าจออ่านได้
 const facts = (items) => (items.length ? `<ul class="facts">${items.map((x) => `<li><h3>${html(x.title)}</h3>${P(x.text)}</li>`).join('')}</ul>` : '');
