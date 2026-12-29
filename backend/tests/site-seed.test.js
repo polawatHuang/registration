@@ -206,8 +206,8 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.match(c.topics.image.alt, /หลักสูตรการอบรม/, 'ภาพตารางหลักสูตรอยู่ใต้ตารางตัวอักษร (ลูกค้าขอเพิ่มภายหลัง)');
     assert.equal(c.access.steps.length, 5);
     assert.equal(c.access.images.length, 2);
-    assert.match(c.access.images[0].alt, /ผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร/);
-    assert.match(c.access.images[1].alt, /ขั้นตอนเข้าเรียน.*MJUMOOC/);
+    assert.match(c.access.images[0].alt, /ขั้นตอนเข้าเรียน.*MJUMOOC/);
+    assert.match(c.access.images[1].alt, /ผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร/);
     assert.deepEqual(p.steps.sections.steps.items.map((x) => x.title), ['กรอกแบบฟอร์ม', 'แนบเอกสาร', 'ติดตามสถานะ', 'เข้าอบรม', 'ติวและเสริมความรู้', 'สอบวัดผลและรับใบประกาศฯ']);
     assert.match(p.steps.sections.steps.items[3].note, /Pre-test 50 ข้อ/);
     assert.equal(p.steps.sections.steps.items.filter((x) => x.note).length, 1);
@@ -249,7 +249,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     for (const text of ABOUT_COPY) assert.ok(intro?.includes(`<p class="pl">${text}</p>`), 'ข้อความแนะนำแสดงแยกตามย่อหน้าที่ลูกค้ายืนยัน');
     const course = (await get('/course.html')).text;
     const gallery = course.match(/<div class="gallery">([\s\S]*?)<\/div>/)?.[1] ?? '';
-    assert.ok(gallery.indexOf(`alt="${c.access.images[0].alt}"`) < gallery.indexOf(`alt="${c.access.images[1].alt}"`), 'แกลเลอรีเรียงรูปผู้ควบคุมการขายก่อนภาพ MJUMOOC');
+    assert.ok(gallery.indexOf(`alt="${c.access.images[0].alt}"`) < gallery.indexOf(`alt="${c.access.images[1].alt}"`), 'แกลเลอรีเรียงภาพ MJUMOOC ก่อนรูปผู้ควบคุมการขาย');
     assert.match(gallery, /width="\d+" height="\d+"/, 'ภาพมีมิติที่ได้จาก metadata');
     assert.doesNotMatch(course, /ผู้ประสานงาน|สอบถามข้อมูลเพิ่มเติม/);
     assert.match(course, /<th scope="col">หัวข้อ<\/th><th scope="col">วิทยากร<\/th><th scope="col">จำนวนบท<\/th>/, 'หัวคอลัมน์ใช้คำว่า วิทยากร ตามเอกสารลูกค้า');
@@ -749,8 +749,8 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(updated.about.sections.intro.text, ABOUT_COPY.join('\n\n'));
     assert.equal(updated.about.sections.intro.name, before.about.sections.intro.name);
     assert.deepEqual(updated.course.sections.access.images.map((image) => image.alt), [
-      'รูปผู้ควบคุมการขายวัตถุอันตรายทางการเกษตรพร้อมสื่อแนะนำหลักสูตร',
       'อินโฟกราฟิกขั้นตอนเข้าเรียนหลักสูตรผ่านระบบ MJUMOOC',
+      'รูปผู้ควบคุมการขายวัตถุอันตรายทางการเกษตรพร้อมสื่อแนะนำหลักสูตร',
     ]);
     assert.deepEqual(updated.course.sections.access.steps, before.course.sections.access.steps);
     assert.equal(updated.network.sections.expertise.logos.length, 10);

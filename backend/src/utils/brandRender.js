@@ -182,16 +182,15 @@ const SECTIONS = {
     goal: (x) => [x.title, P(x.text)],
   },
   course: {
-    intro: (x) => [x.title, `<div class="course-intro-card"><h3>${html(x.tagline)}</h3>${P(x.text)}${P(x.org, 'org')}</div>`],
+    intro: (x) => [x.title, `<p class="section-subtitle">เรียนรู้ครบถ้วน เข้าใจง่าย และนำไปใช้ได้จริง</p><div class="course-intro-card"><h3>${html(x.tagline)}</h3>${P(x.text)}${P(x.org, 'org')}</div>`],
     why: (x) => [x.title, P(x.subtitle, 'lead pl') + facts(x.items)],
     highlights: (x) => [x.title, `<p class="section-subtitle">สร้างความรู้ ทักษะ และมาตรฐานการจำหน่ายวัตถุอันตรายทางการเกษตร</p><div class="course-highlights-card"><h3>จุดเด่นของ “ออนไลน์ พลัส++”</h3>${x.items.length ? `<ul class="ticks">${x.items.map((i) => (i.title ? `<li><strong>${html(i.title)}</strong> <span class="pl">${html(i.text)}</span></li>` : `<li class="pl">${html(i.text)}</li>`)).join('')}</ul>` : ''}</div>`],
     goal: (x) => [x.title, P(x.text) + P(x.motto, 'motto')],
-    format: (x, site) => [x.title, figure(site, x.image) + P(x.text)
-      + (x.cards.length ? `<ul class="format-cards">${x.cards.map((c) => `<li>${siteImg(site, c.image, '', ' loading="lazy"')}<div><h3>${html(c.title)}</h3>${P(c.text)}</div></li>`).join('')}</ul>` : '')],
+    format: (x, site) => [x.title, `<p class="section-subtitle">เลือกแนวทางการเรียนที่เหมาะสมกับความสะดวกของท่าน</p><div class="course-format-card"><h3>รูปแบบการอบรม</h3>${figure(site, x.image)}${P(x.text)}${x.cards.length ? `<ul class="format-cards">${x.cards.map((c) => `<li>${siteImg(site, c.image, '', ' loading="lazy"')}<div><h3>${html(c.title)}</h3>${P(c.text)}</div></li>`).join('')}</ul>` : ''}</div>`],
     structure: (x) => [x.title, `<p class="section-subtitle">13 หลักสูตร · 43 บทเรียน · เรียนออนไลน์ได้ตลอด 1 เดือน</p><div class="course-structure-card">${facts(x.items)}</div>`],
     // ภาพตารางมีตัวอักษรเล็ก จอแคบอ่านไม่ออก จึงกดเปิดภาพเต็มได้
     topics: (x, site) => { const im = siteImg(site, x.image, '', ' loading="lazy"'); return [x.title, topicsTable(x.title, x.rows) + (im ? `<figure class="fig"><a href="/site/${html(x.image.file)}" target="_blank" rel="noopener">${im}</a></figure>` : '')]; },
-    access: (x, site) => [x.title, `<p class="section-subtitle">เข้าสู่ระบบ MJUMOOC เพื่อเริ่มเรียนออนไลน์</p><div class="course-access-card"><h3>${html(x.title)}</h3>${P(x.text)}${x.steps.length ? `${x.stepsTitle ? `<h3 class="sub">${html(x.stepsTitle)}</h3>` : ''}<ol class="access-steps">${x.steps.map((i) => `<li><h3>${html(i.title)}</h3>${P(i.text)}</li>`).join('')}</ol>` : ''}${gallery(site, x.images)}</div>`],
+    access: (x, site) => [x.title, `<p class="section-subtitle">เข้าสู่ระบบ MJUMOOC เพื่อเริ่มเรียนออนไลน์</p><div class="course-access-card"><h3>การเข้าถึงหลักสูตร</h3>${P(x.text)}${x.steps.length ? `${x.stepsTitle ? `<h3 class="sub">${html(x.stepsTitle)}</h3>` : ''}<ol class="access-steps">${x.steps.map((i) => `<li><h3>${html(i.title)}</h3>${P(i.text)}</li>`).join('')}</ol>` : ''}${gallery(site, x.images)}</div>`],
   },
   steps: {
     steps: (x, site) => [x.title, figure(site, x.image) + (x.items.length ? `<ol class="steps">${x.items.map((i, n) => `<li><b aria-hidden="true">${n + 1}</b><div>${stepBody(i)}</div></li>`).join('')}</ol>` : '')],
