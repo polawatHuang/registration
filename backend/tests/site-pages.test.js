@@ -277,7 +277,7 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     const faq = [{ q: 'ต้องเตรียมอะไร <b>', a: 'บัตรประชาชน\nและปากกา </script><script>alert(1)</script>' }, { q: 'เรียนกี่วัน', a: '2 วัน & 1 คืน "ครบ"' }];
     const r = await save(admin, 'steps', (c) => {
       assert.equal(c.sections.faq.items.length, 5, 'ตัวแก้เห็นคำถามเดิมจาก brand_faq_json');
-      Object.assign(c.sections.steps, { title: 'ขั้นตอนการสมัคร', items: [{ title: 'สมัคร', text: 'กรอกแบบฟอร์ม' }, { title: 'ชำระเงิน', text: '' }] });
+      Object.assign(c.sections.steps, { title: 'ขั้นตอนการอบรม', items: [{ title: 'สมัคร', text: 'กรอกแบบฟอร์ม' }, { title: 'ชำระเงิน', text: '' }] });
       c.sections.faq.items = faq;
       return c;
     });
@@ -286,7 +286,9 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     const [row] = await s.query("SELECT setting_value v FROM system_settings WHERE setting_key = 'brand_faq_json'");
     assert.deepEqual(JSON.parse(row.v), faq, 'เก็บที่ key เดิม');
     const page = await get('/steps.html');
-    assert.deepEqual(h2s(page.text), ['steps', 'faq']);
+    assert.deepEqual(h2s(page.text), ['faq']);
+    assert.doesNotMatch(page.text, /<section class="block" id="steps"><h2>/);
+    assert.match(page.text, /<div class="steps-preview-content">[\s\S]*?<div class="gallery"><img src="\/assets\/images\/steps-course-preview\.png"/);
     assert.match(page.text, /<ol class="steps"><li><b aria-hidden="true">1<\/b><div><h3>สมัคร<\/h3><p class="pl">กรอกแบบฟอร์ม<\/p><\/div><\/li>/);
     assert.match(page.text, /<summary>ต้องเตรียมอะไร &#60;b&#62;<\/summary>/);
     assert.doesNotMatch(page.text, /<script>alert/);
@@ -312,7 +314,7 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     // ไม่มีคำถาม: ซ่อนหมวดและไม่มี FAQPage
     await save(admin, 'steps', (c) => { c.sections.faq.items = []; return c; });
     const empty = (await get('/steps.html')).text;
-    assert.deepEqual(h2s(empty), ['steps']);
+    assert.deepEqual(h2s(empty), []);
     assert.ok(!ld(empty).some((x) => x['@type'] === 'FAQPage'));
   });
 
@@ -323,7 +325,7 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     try {
       for (const [key, cover, path, title] of [
         ['course', courseCover, '/course.html', 'หลักสูตรอบรม'],
-        ['steps', stepsCover, '/steps.html', 'ขั้นตอนการสมัคร'],
+        ['steps', stepsCover, '/steps.html', 'ขั้นตอนการอบรม'],
       ]) {
         const saved = await save(admin, key, (c) => {
           c.sections.cover = { visible: true, image: { file: cover, alt: `ภาพปก${title}` } };
@@ -368,6 +370,7 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.data.content.sections.steps.items[2].note, '', 'ข้อมูลเดิมที่ไม่มีหมายเหตุอ่านได้');
     const page = (await get('/steps.html')).text;
+    assert.doesNotMatch(page, /<section class="block" id="steps"><h2>/);
     assert.match(page, /<h3>เข้าอบรม<\/h3><p class="pl">เรียนออนไลน์<\/p><p class="note pl">ต้องทำ Pre-test &#60;50&#62; ข้อ<\/p>/);
     assert.equal((page.match(/class="note pl"/g) ?? []).length, 1, 'ขั้นที่ไม่มีหมายเหตุไม่มีแถบเปล่า');
     assert.doesNotMatch((await get('/')).text, /howTitle|how-wrap|how-pic/, 'หน้าแรกไม่มีหมวดขั้นตอนหรือพื้นที่ภาพ');
@@ -413,7 +416,7 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     const img = await upload(admin);
     const r = await save(admin, 'course', (c) => {
       const x = c.sections;
-      Object.assign(x.intro, { title: 'หลักสูตร', tagline: 'คำโปรย', org: 'จัดโดย มูลนิธิ <ก>' });
+      Object.assign(x.intro, { title: 'หลักสูตร', tagline: 'คำโปรย', text: '', org: 'จัดโดย มูลนิธิ <ก>' });
       Object.assign(x.why, { title: 'ทำไมต้องอบรม', subtitle: 'ถูกต้องตามกฎหมาย', items: [{ title: 'บังคับใช้', text: 'ตามประกาศ' }, { title: 'ปลอดภัย', text: '' }] });
       Object.assign(x.highlights, { title: 'จุดเด่น', items: [{ title: 'ครบจบ', text: 'เรียนครบ 13' }, { text: 'ข้อความอย่างเดียว' }] });
       Object.assign(x.format, { title: 'รูปแบบการอบรม', image: null, text: '', cards: [{ title: 'รูปแบบที่ 1', text: 'ออนไลน์ 100%', image: { file: img, alt: 'ภาพรูปแบบที่ 1' } }, { title: 'รูปแบบที่ 2', text: '' }] });
@@ -528,11 +531,11 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     assert.equal((await save(admin, 'footer', (c) => { c.sections.footer.coordinator = 'ก'.repeat(121); return c; })).body.meta?.errors?.[0]?.field, 'content.sections.footer.coordinator');
   });
 
-  test('อินโฟกราฟิกแสดงเฉพาะหน้าขั้นตอนการสมัคร ไม่แสดงหมวดในหน้าแรก', async () => {
+  test('อินโฟกราฟิกไม่แสดงในหน้าขั้นตอนหรือหน้าแรก', async () => {
     const admin = await s.adminClient('admin');
     const pic = await upload(admin);
     await save(admin, 'steps', (c) => { Object.assign(c.sections.steps, { visible: true, image: { file: pic, alt: 'อินโฟกราฟิก <6> ขั้น' }, items: [{ title: 'กรอกแบบฟอร์ม', text: 'ก' }] }); return c; });
-    assert.match((await get('/steps.html')).text, new RegExp(`<img src="/site/${pic}" width="1200" height="800" alt="อินโฟกราฟิก &#60;6&#62; ขั้น" loading="lazy">`));
+    assert.doesNotMatch((await get('/steps.html')).text, new RegExp(`/site/${pic}`));
     assert.doesNotMatch((await get('/')).text, /howTitle|how-wrap|how-pic/);
     // ซ่อนหมวดในหน้าย่อยแล้วภาพไม่แสดง แต่หน้าแรกยังไม่มีหมวดขั้นตอน
     await save(admin, 'steps', (c) => { Object.assign(c.sections.steps, { visible: false, image: { file: pic, alt: 'อินโฟกราฟิก' } }); return c; });

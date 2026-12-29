@@ -112,7 +112,7 @@ export async function seedCoursePageRestoreImages2026(conn) {
       const asset = byName.get(name);
       return { file: asset.file, alt: name === '28-mjumooc-steps.webp'
         ? 'อินโฟกราฟิกขั้นตอนเข้าเรียนหลักสูตรผ่านระบบ MJUMOOC'
-        : 'รูปผู้ควบคุมการขายวัตถุอันตรายทางการเกษตรพร้อมสื่อแนะนำหลักสูตร' };
+        : 'รูปสื่อแนะนำหลักสูตร' };
     });
     const desired = SITE_PAGES.course.parse({
       ...current,

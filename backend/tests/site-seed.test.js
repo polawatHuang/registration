@@ -207,7 +207,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(c.access.steps.length, 5);
     assert.equal(c.access.images.length, 2);
     assert.match(c.access.images[0].alt, /ขั้นตอนเข้าเรียน.*MJUMOOC/);
-    assert.match(c.access.images[1].alt, /ผู้ควบคุมการขายวัตถุอันตรายทางการเกษตร/);
+    assert.equal(c.access.images[1].alt, 'รูปสื่อแนะนำหลักสูตร');
     assert.deepEqual(p.steps.sections.steps.items.map((x) => x.title), ['กรอกแบบฟอร์ม', 'แนบเอกสาร', 'ติดตามสถานะ', 'เข้าอบรม', 'ติวและเสริมความรู้', 'สอบวัดผลและรับใบประกาศฯ']);
     assert.match(p.steps.sections.steps.items[3].note, /Pre-test 50 ข้อ/);
     assert.equal(p.steps.sections.steps.items.filter((x) => x.note).length, 1);
@@ -233,7 +233,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
 
     // ทุกภาพที่อ้างในเนื้อหามีอยู่จริงและเปิดได้
     const files = [...JSON.stringify(p).matchAll(/"file":"([0-9a-f]{8}\.(?:webp|jpg|png))"/g)].map((m) => m[1]);
-    assert.equal(new Set(files).size, 31);
+    assert.equal(new Set(files).size, 30);
     for (const f of new Set(files)) assert.equal((await fetch(`${s.base}/site/${f}`)).status, 200, f);
 
     const home = (await get('/')).text;
@@ -958,7 +958,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.match(updated.course.sections.intro.text, /เรียนรู้ครบ 13 หลักสูตร/);
     assert.match(updated.course.sections.topics.title, /เจาะลึกครบ ทั้ง 13 หลักสูตร/);
     assert.match(updated.steps.seo, /เจาะลึกครบ ทั้ง 13 หลักสูตร/);
-    assert.match(updated.steps.sections.steps.title, /เจาะลึกครบ ทั้ง 13 หลักสูตร/);
+    assert.equal(updated.steps.sections.steps.title, 'ขั้นตอนการอบรม');
     assert.match(updated.steps.sections.steps.items[3].note, /เจาะลึกครบ ทั้ง 13 หลักสูตร/);
 
     const network = updated.network.sections;
