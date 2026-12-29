@@ -193,7 +193,7 @@ const SECTIONS = {
     access: (x, site) => [x.title, `<p class="section-subtitle">เข้าสู่ระบบ MJUMOOC เพื่อเริ่มเรียนออนไลน์</p><div class="course-access-card"><h3>การเข้าถึงหลักสูตร</h3>${P(x.text)}${x.steps.length ? `${x.stepsTitle ? `<h3 class="sub">${html(x.stepsTitle)}</h3>` : ''}<ol class="access-steps">${x.steps.map((i) => `<li><h3>${html(i.title)}</h3>${P(i.text)}</li>`).join('')}</ol>` : ''}${gallery(site, x.images)}</div>`],
   },
   steps: {
-    steps: (x, site) => [x.title, `<div class="steps-heading"><span class="steps-heading-number">01</span><div><h2>${html(x.title)}</h2><p>ดำเนินการตาม 6 ขั้นตอน เพื่อให้การสมัครและเข้าอบรมเป็นไปอย่างสะดวกและครบถ้วน</p></div></div>${figure(site, x.image)}${x.items.length ? `<ol class="steps">${x.items.map((i, n) => `<li><b aria-hidden="true">${n + 1}</b><div>${stepBody(i)}</div></li>`).join('')}</ol>` : ''}`],
+    steps: (x, site) => [x.title, `<div class="steps-heading"><span class="steps-heading-number">01</span><div><h2>${html(x.title)}</h2><p>ดำเนินการตาม 6 ขั้นตอน เพื่อให้การสมัครและเข้าอบรมเป็นไปอย่างสะดวกและครบถ้วน</p></div></div>${x.items.length ? `<ol class="steps">${x.items.map((i, n) => `<li><b aria-hidden="true">${n + 1}</b><div>${stepBody(i)}</div></li>`).join('')}</ol>` : ''}`],
     faq: (x, _site, brand) => [x.title || 'คำถามที่พบบ่อย', faqItems(brand)],
   },
   network: {
