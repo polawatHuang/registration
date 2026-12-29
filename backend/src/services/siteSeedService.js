@@ -17,6 +17,38 @@ const LINE_URL = 'https://lin.ee/ynr6r8G';
 const HOME_PARTNERS_TITLE_2026 = 'site_home_partners_title_2026_seeded';
 const COURSE_PAGE_LATEST_2026 = 'site_course_page_latest_2026_seeded';
 const COURSE_PAGE_RESTORE_IMAGES_2026 = 'site_course_page_restore_images_2026_seeded';
+const STEPS_Wording_2026 = 'site_steps_wording_2026_seeded';
+
+/** เปลี่ยน wording navbar และหัวข้อหน้า steps โดยข้ามหน้าที่ Admin แก้แล้ว */
+export async function seedStepsWording2026(conn) {
+  const s = await settingsOf(['site_seeded', STEPS_Wording_2026], conn);
+  if (!s.site_seeded || s[STEPS_Wording_2026]) return { done: false, skipped: [] };
+  await conn.beginTransaction();
+  try {
+    const claim = await query('INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES (:flag, \'1\')', { flag: STEPS_Wording_2026 }, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return { done: false, skipped: [] }; }
+    const [row] = await query("SELECT content_json, revision, updated_by FROM site_pages WHERE page_key = 'steps' FOR UPDATE", {}, conn);
+    if (!row) throw new Error('ไม่พบหน้า steps สำหรับเปลี่ยน wording');
+    if (row.updated_by != null) {
+      await conn.commit();
+      return { done: true, skipped: ['steps'] };
+    }
+    const current = JSON.parse(row.content_json);
+    const desired = SITE_PAGES.steps.parse({
+      ...current,
+      sections: {
+        ...current.sections,
+        steps: { ...current.sections.steps, title: 'ขั้นตอนการอบรม · เจาะลึกครบ ทั้ง 13 หลักสูตร' },
+      },
+    });
+    await repo.updatePage({ key: 'steps', json: JSON.stringify(desired), revision: row.revision, adminId: null }, conn);
+    await conn.commit();
+    return { done: true, skipped: [] };
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}
 
 /** คืนภาพ 2 รูปตามลำดับลูกค้ายืนยัน และลบการค้าง asset เดิมเฉพาะภาพที่ไม่มีหน้าอ้าง */
 export async function seedCoursePageRestoreImages2026(conn) {

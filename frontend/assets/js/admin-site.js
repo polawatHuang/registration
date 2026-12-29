@@ -38,7 +38,7 @@ const PAGES = {
     { key: 'access', label: 'การเข้าถึงหลักสูตร', fields: [TITLE, TEXT, ['stepsTitle', 'หัวข้อขั้นตอน', 120, 'แสดงเหนือรายการขั้นตอนเข้าเรียน']],
       list: { key: 'steps', label: 'ขั้นตอนเข้าเรียน', max: 10, fields: [['title', 'หัวข้อ', 120, 'แสดงตัวหนา'], ['text', 'คำอธิบาย', 600, 'ขึ้นบรรทัดใหม่ได้', { area: true }]] }, lists: [{ key: 'images', label: 'ภาพ', max: 4, image: 'figure' }] },
   ] },
-  steps: { label: 'ขั้นตอนการสมัคร', view: '/steps.html', seo: true, sections: [
+  steps: { label: 'ขั้นตอนการอบรม', view: '/steps.html', seo: true, sections: [
     { key: 'cover', label: 'ภาพปก', fields: [['image', 'ภาพปกเต็มความกว้าง', 0, 'ไม่บังคับ แสดงใต้เมนูและวางหัวข้อหน้าไว้บนภาพ ใช้ภาพแนวนอน', { image: 'banner' }]] },
     { key: 'steps', label: 'ขั้นตอน', fields: [TITLE, ['image', 'ภาพรวม (อินโฟกราฟิก)', 0, 'ไม่บังคับ', { image: 'figure' }]], list: { key: 'items', label: 'ขั้นตอน', max: 15, fields: [['title', 'หัวข้อ', 120, ''], ['text', 'คำอธิบาย', 600, 'ขึ้นบรรทัดใหม่ได้', { area: true }], ['note', 'หมายเหตุ', 300, 'ไม่บังคับ แสดงเป็นแถบเหลืองใต้คำอธิบาย', { area: true }]] } },
     { key: 'faq', label: 'คำถามที่พบบ่อย', fields: [['title', 'หัวข้อ', 120, 'ว่าง = "คำถามที่พบบ่อย" แสดงท้ายหน้านี้และส่งให้ Google (ถ้าหน้านี้ไม่แสดง คำถามจะอยู่ในหน้าแรก)']],

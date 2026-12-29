@@ -42,7 +42,7 @@ const ldFaq = (brand, appUrl, path) => (brand.faq?.length
 export const CONTENT_PAGES = [
   { key: 'about', path: '/about.html', label: 'รู้จักมูลนิธิ', en: 'ABOUT US' },
   { key: 'course', path: '/course.html', label: 'หลักสูตรอบรม', en: 'TRAINING COURSE' },
-  { key: 'steps', path: '/steps.html', label: 'ขั้นตอนการสมัคร', en: 'HOW TO APPLY' },
+  { key: 'steps', path: '/steps.html', label: 'ขั้นตอนการอบรม', en: 'HOW TO TRAIN' },
   { key: 'network', path: '/network.html', label: 'เครือข่ายการจัดอบรม', en: 'TRAINING NETWORK' },
 ];
 /** หน้าเนื้อหาที่มีหมวดแสดงอย่างน้อย 1 หมวด หน้าอื่นไม่อยู่ในเมนู sitemap และเปิดตรงได้ 404 */
