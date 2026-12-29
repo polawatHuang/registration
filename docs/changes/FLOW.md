@@ -57,6 +57,28 @@ flowchart LR
   classDef todo fill:#fff,stroke:#49378a
 ```
 
+## course-steps-mockup-2570 · เสร็จ 3/3
+
+**Can start now:** เสร็จครบแล้ว
+
+| # | งาน | สถานะ | ต้องเสร็จก่อน | ไฟล์ |
+|---|---|---|---|---|
+| 01 | ปรับหน้าหลักสูตรให้ใกล้ mockup 2570 | ✓ done | — | [01-course-page-mockup.md](course-steps-mockup-2570/issues/01-course-page-mockup.md) |
+| 02 | ปรับหน้าขั้นตอนให้ใกล้ mockup 2570 | ✓ done | — | [02-steps-page-mockup.md](course-steps-mockup-2570/issues/02-steps-page-mockup.md) |
+| 03 | ปล่อยเนื้อหาและภาพ mockup course/steps ครั้งเดียว | ✓ done | 01, 02 | [03-live-seed-and-regression.md](course-steps-mockup-2570/issues/03-live-seed-and-regression.md) |
+
+```mermaid
+flowchart LR
+  t01["01 ปรับหน้าหลักสูตรให้ใกล้ mockup 2570"]:::done
+  t02["02 ปรับหน้าขั้นตอนให้ใกล้ mockup 2570"]:::done
+  t03["03 ปล่อยเนื้อหาและภาพ mockup course/steps ครั้งเดียว"]:::done
+  t01 --> t03
+  t02 --> t03
+  classDef done fill:#d3f0dd,stroke:#168447
+  classDef doing fill:#fff1d6,stroke:#f5821f
+  classDef todo fill:#fff,stroke:#49378a
+```
+
 ## customer-website-updates-2026 · เสร็จ 4/5
 
 **Can start now:** 05 อัปเดตเนื้อหาเว็บไซต์มูลนิธิครั้งเดียว

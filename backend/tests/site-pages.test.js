@@ -1,5 +1,6 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import { startStack } from './helpers.js';
 
 const A = '/api/v1/admin';
@@ -369,6 +370,32 @@ describe('หน้าเนื้อหา: หลักสูตร และ�
     await save(admin, 'steps', (c) => { c.sections.steps.items = []; return c; });
     assert.doesNotMatch((await get('/steps.html')).text, /<ol class="steps">/);
     assert.doesNotMatch((await get('/')).text, /howTitle|how-wrap|how-pic/);
+  });
+
+  test('หลักสูตร 2570: ใช้คำบอกโครงสร้างตามฉบับลูกค้าและภาพปกจากไฟล์ต้นฉบับ', async () => {
+    const contentUrl = new URL('../database/seeds/project-website/content.json', import.meta.url);
+    const content = JSON.parse(await fs.readFile(contentUrl, 'utf8'));
+    const course = JSON.stringify(content.course);
+    assert.doesNotMatch(course, /13 เนื้อหา|หลักสูตรครบทั้ง 13 หลักสูตร/);
+    assert.match(course, /เจาะลึกครบ ทั้ง 13 หลักสูตร/);
+    assert.ok((course.match(/เจาะลึกครบ ทั้ง 13 หลักสูตร/g) ?? []).length >= 4);
+    assert.doesNotMatch(course, /ผู้ประสานงาน|สอบถามข้อมูลเพิ่มเติม/);
+
+    const manifestUrl = new URL('../database/seeds/project-website/website-refresh-28-12-2026.json', import.meta.url);
+    const manifest = JSON.parse(await fs.readFile(manifestUrl, 'utf8'));
+    assert.equal(manifest.course.file, '50-course-cover-28-dec.jpg');
+  });
+
+  test('ขั้นตอน 2570: ใช้คำบอกโครงสร้างตามฉบับลูกค้าและภาพปกจากไฟล์ต้นฉบับ', async () => {
+    const contentUrl = new URL('../database/seeds/project-website/content.json', import.meta.url);
+    const content = JSON.parse(await fs.readFile(contentUrl, 'utf8'));
+    const steps = JSON.stringify(content.steps);
+    assert.match(steps, /เจาะลึกครบ ทั้ง 13 หลักสูตร/);
+    assert.doesNotMatch(steps, /13 เนื้อหา|ผู้ประสานงาน|สอบถามข้อมูลเพิ่มเติม/);
+
+    const manifestUrl = new URL('../database/seeds/project-website/website-refresh-28-12-2026.json', import.meta.url);
+    const manifest = JSON.parse(await fs.readFile(manifestUrl, 'utf8'));
+    assert.equal(manifest.steps.file, '51-steps-cover-28-dec.jpg');
   });
 
   test('หลักสูตร: จัดโดย ทำไมต้องอบรม จุดเด่นมีหัวข้อ การ์ดรูปแบบการอบรม โครงสร้าง และขั้นตอนเข้าเรียน', async () => {

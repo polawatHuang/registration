@@ -732,6 +732,7 @@ export async function seedWebsiteRefresh28Dec2026(conn) {
   if (!settings.site_seeded || settings[WEBSITE_REFRESH_28_DEC_2026]) return { done: false, skipped: [] };
 
   const manifest = JSON.parse(await fs.readFile(path.join(DIR, 'website-refresh-28-12-2026.json'), 'utf8'));
+  const sourceContent = JSON.parse(await fs.readFile(path.join(DIR, 'content.json'), 'utf8'));
   const specs = [
     ['home', manifest.home?.sugarcane],
     ['course', manifest.course],
@@ -789,19 +790,55 @@ export async function seedWebsiteRefresh28Dec2026(conn) {
       let desired;
       if (key === 'home') {
         const images = [...current.sections.hero.images];
-        const sugarcaneIndex = images.findIndex((image) => image.alt.includes('ไร่อ้อย'));
-        if (sugarcaneIndex < 0) throw new Error('ไม่พบภาพ Sugarcane ในแบนเนอร์หน้าแรก จึงยกเลิกการอัปเดต');
-        images[sugarcaneIndex] = byKey.get('home');
+        const sugarcaneIndex = images.findIndex((image) => /ไร่อ้อย|ปาล์ม/.test(image.alt));
+        if (sugarcaneIndex >= 0) images[sugarcaneIndex] = byKey.get('home');
         desired = SITE_PAGES.home.parse({
           ...current,
           sections: { ...current.sections, hero: { ...current.sections.hero, images } },
         });
-      } else if (key === 'course' || key === 'steps') {
-        desired = SITE_PAGES[key].parse({
+      } else if (key === 'course') {
+        const approved = sourceContent.course;
+        const highlights = [...current.sections.highlights.items];
+        for (const [index, item] of approved.sections.highlights.items.entries()) {
+          if (highlights[index]) highlights[index] = { ...highlights[index], title: item.title, text: item.text };
+        }
+        const structure = approved.sections.structure.items.map((item) => ({ ...item }));
+        const topics = {
+          ...current.sections.topics,
+          title: approved.sections.topics.title,
+          image: current.sections.topics.image
+            ? { ...current.sections.topics.image, alt: approved.sections.topics.image.alt }
+            : current.sections.topics.image,
+        };
+        desired = SITE_PAGES.course.parse({
           ...current,
+          seo: approved.seo,
           sections: {
             ...current.sections,
             cover: { ...current.sections.cover, visible: true, image: byKey.get(key) },
+            intro: { ...current.sections.intro, tagline: approved.sections.intro.tagline },
+            highlights: { ...current.sections.highlights, items: highlights },
+            structure: { ...current.sections.structure, items: structure },
+            topics,
+          },
+        });
+      } else if (key === 'steps') {
+        const approved = sourceContent.steps;
+        const items = [...current.sections.steps.items];
+        const approvedStep = approved.sections.steps.items.find((item) => item.title === 'เข้าอบรม');
+        const stepIndex = items.findIndex((item) => item.title === 'เข้าอบรม');
+        if (approvedStep && stepIndex >= 0) items[stepIndex] = { ...items[stepIndex], note: approvedStep.note };
+        desired = SITE_PAGES.steps.parse({
+          ...current,
+          seo: approved.seo,
+          sections: {
+            ...current.sections,
+            cover: { ...current.sections.cover, visible: true, image: byKey.get(key) },
+            steps: {
+              ...current.sections.steps,
+              title: approved.sections.steps.title,
+              items,
+            },
           },
         });
       } else {
