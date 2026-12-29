@@ -348,6 +348,41 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 .network-logos h3{margin:0;font-size:clamp(.78rem,2.4vw,.95rem);overflow-wrap:anywhere}
 @media(min-width:520px){.network-logos{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:900px){.network-logos{grid-template-columns:repeat(10,minmax(0,1fr))}}
+.page-network .network-logos{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
+.page-network .network-logos .logo{max-width:132px;height:104px}
+.page-network .network-logos h3{max-width:17em;margin:0 auto;font-size:clamp(.76rem,1.35vw,.92rem);line-height:1.45}
+@media(min-width:560px){.page-network .network-logos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:900px){.page-network .network-logos{grid-template-columns:repeat(5,minmax(0,1fr));gap:28px 20px}}
+.page-network .network-hero{margin:0 auto 22px;padding:28px 14px 26px;text-align:center;background:transparent;box-shadow:none}
+.network-eyebrow{margin:0 0 10px;color:var(--green-deep);font-size:.8rem;font-weight:800;letter-spacing:.16em}
+.network-page-title{margin:0;color:var(--purple-deep);font-size:clamp(2rem,5vw,3rem);line-height:1.2}
+.network-lead{max-width:760px;margin:12px auto 0;color:#586477;font-size:clamp(.96rem,2vw,1.1rem);line-height:1.8}
+.network-scroll-link{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:8px 16px;border:1px solid #d5ebdc;border-radius:999px;background:#f0faf3;color:var(--green-deep);font-weight:700;text-decoration:none}
+.network-scroll-link span{font-size:1.2rem;line-height:1}
+.page-network #expertise{padding:0;background:transparent;box-shadow:none}
+.page-network #expertise>h2{margin:0 0 14px;color:var(--green-deep);font-size:.82rem;letter-spacing:.13em}
+.network-collaboration{padding:clamp(20px,4vw,38px);border:1px solid #eeeaf5;border-radius:24px;background:linear-gradient(135deg,#f3effb,#f2fbf6);text-align:center}
+.network-collaboration>h3,.network-partner-section>h3{margin:0;color:var(--purple-deep);font-size:clamp(1.2rem,2.7vw,1.65rem);line-height:1.45}
+.network-section-lead{max-width:700px;margin:6px auto 0;color:#6b7483;font-size:.92rem;line-height:1.7}
+.network-partner-cards{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0 0;padding:0}
+.network-partner-cards li{min-width:0;padding:18px 14px;border:1px solid #eceaf1;border-top:4px solid var(--green-2);border-radius:16px;background:#fff;box-shadow:0 8px 18px rgba(37,34,65,.1);text-align:center}
+.network-partner-cards li:nth-child(2){border-top-color:#4079bd}
+.network-partner-cards li:nth-child(3){border-top-color:#36a9ad}
+.network-partner-icon{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 10px;border:1px solid #dcefe1;border-radius:50%;background:#eef8f0;color:var(--green-deep);font-size:1.55rem}
+.network-partner-cards li:nth-child(2) .network-partner-icon{border-color:#dbe8f6;background:#eff5fc;color:#356fb1}
+.network-partner-cards li:nth-child(3) .network-partner-icon{border-color:#d4eeee;background:#edf8f7;color:#248f93}
+.network-partner-cards h4{margin:0;color:var(--purple-deep);font-size:1rem;line-height:1.5}
+.network-partner-cards .role{display:inline-block;margin:7px 0;padding:4px 10px;border-radius:999px;background:#e8f4e9;color:#28734a;font-size:.76rem;font-weight:700;line-height:1.45}
+.network-partner-cards p:not(.role){margin:0;color:#5d6572;font-size:.82rem;line-height:1.7}
+.network-partner-section{padding:34px 0 14px;text-align:center;scroll-margin-top:82px}
+.network-section-number{margin:0 0 8px;color:var(--green-deep);font-size:.76rem;font-weight:900;letter-spacing:.15em}
+.network-expertise-section{padding:14px 0 0}
+.network-expertise-section .fig{width:min(100%,900px);margin:10px auto 0}
+.network-expertise-section .fig img{border-radius:20px}
+.page-network .network-close{padding:24px 20px;border:1px solid #eeeaf5;background:#fff;box-shadow:0 8px 20px rgba(37,34,65,.1);text-align:center}
+.page-network .network-close>h2{margin:0 0 8px;color:var(--purple-deep);font-size:clamp(1.2rem,2.7vw,1.65rem)}
+.page-network .network-close>p{max-width:760px;margin:0 auto;color:#596477;line-height:1.75}
+@media(max-width:680px){.network-partner-cards{grid-template-columns:1fr}.page-network .network-hero{padding-top:20px}}
 .table-wrap{overflow-x:auto;max-width:100%;border-radius:14px;border:1px solid var(--lilac-4,#ddd)}
 .topics{width:100%;border-collapse:collapse;min-width:300px}.topics td:nth-child(2),.topics th:nth-child(2){min-width:6em}.topics caption{text-align:left;padding:10px 12px;font-weight:600}
 .topics th,.topics td{padding:9px 12px;border-top:1px solid var(--lilac-4,#ddd);text-align:left;vertical-align:top}.topics .num{text-align:right;white-space:nowrap}
@@ -636,14 +671,16 @@ body.public:has(.has-banner)::before{content:none}
 .page-cover-body{width:min(980px,100% - 28px);height:100%;margin:0 auto;display:flex;align-items:center;justify-content:center}
 .page-cover .page-title{max-width:100%;margin:0;text-align:center;color:#fff;font-size:clamp(2rem,5.4vw,3.6rem);line-height:1.15;text-shadow:0 2px 14px rgba(0,0,0,.45)}
 .page-cover .page-title::after{content:"";display:block;width:72px;height:6px;margin:14px auto 0;border-radius:99px;background:linear-gradient(90deg,#ff9a1f,#ffd23a)}
-.page-cover-network img{object-position:50% 58%}
+.page-cover-network .page-cover-body{align-items:flex-start;justify-content:flex-end;padding-top:clamp(24px,5vw,56px)}
+.page-cover-network .page-title{text-align:right}
 .page-cover-steps img{object-position:50% 58%}
 .network-close{text-align:center}
 @media (max-width:640px){
   .page-cover{height:9.8cm}
   .page-cover img{object-position:78% 40%}
   .page-cover-body{align-items:center;justify-content:center;padding:0 18px}
-  .page-cover-network img{object-position:35% 55%}
+  .page-cover-network .page-cover-body{align-items:center;justify-content:center;padding-top:0}
+  .page-cover-network .page-title{text-align:center}
   .page-cover-steps img{object-position:20% 48%}
 }
 /* มีภาพปกแล้ว เนื้อหาเริ่มห่างจากภาพเล็กน้อย (หัวข้อหน้าไม่อยู่ใน main) */

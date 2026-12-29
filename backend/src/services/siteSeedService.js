@@ -244,7 +244,7 @@ export async function seedLegacySite(conn, { force = false } = {}) {
   const s = await settingsOf(['brand_legacy', 'site_seeded'], conn);
   if ((!force && s.brand_legacy !== '1') || s.site_seeded) return false;
   const content = JSON.parse(await fs.readFile(path.join(DIR, 'content.json'), 'utf8'));
-  const files = (await fs.readdir(DIR)).filter((f) => f.endsWith('.webp')).sort();
+  const files = (await fs.readdir(DIR)).filter((f) => /\.(?:jpe?g|webp)$/i.test(f)).sort();
   const images = await Promise.all(files.map(async (name) => {
     const data = await fs.readFile(path.join(DIR, name));
     const info = imageInfo(data);
@@ -1092,6 +1092,85 @@ export async function seedWebsiteRefresh28Dec2026(conn) {
 
     await conn.commit();
     return { done: true, skipped };
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}
+
+const NETWORK_REDESIGN_2026 = 'site_network_redesign_banner_2026_seeded';
+
+/** แทนหน้าเครือข่ายด้วยแบบลูกค้าใหม่ครั้งเดียว โดยไม่ทับหน้าที่ Admin แก้แล้ว */
+export async function seedNetworkRedesign2026(conn) {
+  const settings = await settingsOf(['site_seeded', NETWORK_REDESIGN_2026], conn);
+  if (!settings.site_seeded || settings[NETWORK_REDESIGN_2026]) return { done: false, skipped: [] };
+
+  const content = JSON.parse(await fs.readFile(path.join(DIR, 'content.json'), 'utf8'));
+  const network = content.network;
+  const logoItems = network?.sections?.expertise?.logos;
+  const expertiseImage = network?.sections?.expertise?.image;
+  if (!Array.isArray(logoItems) || logoItems.length !== 10
+    || !Array.isArray(network.sections.expertise.partners) || network.sections.expertise.partners.length !== 3
+    || !expertiseImage?.file || !expertiseImage.alt?.trim()) {
+    throw new Error('ข้อมูลตั้งต้นหน้าเครือข่ายใหม่ไม่ครบ');
+  }
+
+  const filenames = [...refsOf(network)];
+  const assets = await Promise.all(filenames.map(async (name) => {
+    const data = await fs.readFile(path.join(DIR, name));
+    const info = imageInfo(data);
+    if (!info) throw new Error(`ภาพตั้งต้นอ่านไม่ได้: ${name}`);
+    const sha256 = crypto.createHash('sha256').update(data).digest('hex');
+    return { name, data, info, sha256, file: `${sha256.slice(0, 8)}.${info.ext}` };
+  }));
+  const names = new Map(assets.map((asset) => [asset.name, asset.file]));
+  const desired = SITE_PAGES.network.parse(mapImages(network, names));
+
+  await conn.beginTransaction();
+  try {
+    const claim = await query('INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES (:flag, \'1\')', {
+      flag: NETWORK_REDESIGN_2026,
+    }, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return { done: false, skipped: [] }; }
+
+    const [row] = await query("SELECT content_json, revision, updated_by FROM site_pages WHERE page_key = 'network' FOR UPDATE", {}, conn);
+    if (!row) throw new Error('ไม่พบหน้า network สำหรับอัปเดตเนื้อหาใหม่');
+    if (row.updated_by != null) {
+      await conn.commit();
+      return { done: true, skipped: ['network'] };
+    }
+
+    let stored;
+    try { stored = JSON.parse(row.content_json); } catch (err) {
+      throw new Error('อ่านเนื้อหาหน้า network ไม่ได้ จึงยกเลิกการอัปเดต', { cause: err });
+    }
+    const parsed = SITE_PAGES.network.safeParse(stored);
+    if (!parsed.success) throw new Error('โครงสร้างเนื้อหาหน้า network ไม่ถูกต้อง จึงยกเลิกการอัปเดต');
+    const current = parsed.data;
+    const json = JSON.stringify(desired);
+    for (const asset of assets) await repo.insertAsset({
+      sha256: asset.sha256, mime: asset.info.mime, width: asset.info.width, height: asset.info.height, data: asset.data,
+    }, conn);
+
+    if (json !== JSON.stringify(current)) {
+      const dropped = refsOf(current);
+      await repo.updatePage({ key: 'network', json, revision: row.revision, adminId: null }, conn);
+
+      const pageRows = await query('SELECT page_key, content_json FROM site_pages', {}, conn);
+      const inUse = new Set();
+      for (const page of pageRows) {
+        let pageContent;
+        try { pageContent = JSON.parse(page.content_json); } catch (err) {
+          throw new Error(`อ่านเนื้อหาหน้า ${page.page_key} ไม่ได้ จึงยกเลิกการลบภาพที่ไม่ใช้งาน`, { cause: err });
+        }
+        refsOf(pageContent).forEach((file) => inUse.add(file));
+      }
+      const meta = await query('SELECT sha256, mime FROM site_assets', {}, conn);
+      await repo.deleteAssets(meta.filter((asset) => dropped.has(fileOfAsset(asset)) && !inUse.has(fileOfAsset(asset))).map((asset) => asset.sha256), conn);
+    }
+
+    await conn.commit();
+    return { done: true, skipped: [] };
   } catch (err) {
     await conn.rollback().catch(() => {});
     throw err;

@@ -94,8 +94,9 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     };
     assert.equal((await save(admin, 'network', content)).status, 200);
     const page = await get('/network.html');
-    assert.deepEqual(h2s(page.text), ['expertise', 'posters']);
-    assert.match(page.text, /<ul class="partners"><li><img class="logo" src="\/site\/[0-9a-f]{8}\.webp"[^>]*alt="โลโก้ ก" loading="lazy">/);
+    assert.deepEqual(h2s(page.text), ['expertise']);
+    assert.match(page.text, /<ul class="network-partner-cards"><li><span class="network-partner-icon" aria-hidden="true">/);
+    assert.doesNotMatch(page.text, /ตารางรุ่น|โปสเตอร์รุ่น 1|poster-grid/);
     const tooMany = await save(admin, 'network', (c) => { c.sections.posters.images = Array.from({ length: 5 }, () => ({ file: poster, alt: 'x' })); return c; });
     assert.equal(tooMany.body.meta.errors[0].field, 'content.sections.network'.replace('network', 'posters.images'));
     await save(admin, 'network', (c) => { for (const x of Object.values(c.sections)) x.visible = false; return c; });
@@ -103,40 +104,59 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     assert.ok(!menu((await get('/')).text).includes('/network.html'));
   });
 
-  test('เครือข่าย: แสดงข้อความบทบาทตามที่ยืนยันและจัดข้อความปิดกึ่งกลาง', async () => {
+  test('เครือข่าย: ใช้ลำดับและเนื้อหาหน้าใหม่ มีบทบาท 3 ภาคส่วนและภาพ expertise', async () => {
     const admin = await s.adminClient('admin');
+    const [image, logo, poster] = [await upload(admin), await upload(admin), await upload(admin)];
+    const names = [
+      'กรมวิชาการเกษตร', 'มหาวิทยาลัยแม่โจ้', 'มหาวิทยาลัยนเรศวร', 'มหาวิทยาลัยขอนแก่น',
+      'มหาวิทยาลัยอุบลราชธานี', 'มหาวิทยาลัยบูรพา', 'มหาวิทยาลัยสงขลานครินทร์',
+      'มหาวิทยาลัยเกษตรศาสตร์ วิทยาเขตกำแพงแสน', 'มหาวิทยาลัยเกษตรศาสตร์ วิทยาเขตเฉลิมพระเกียรติ จังหวัดสกลนคร',
+      'มหาวิทยาลัยเกษตรศาสตร์ บางเขน',
+    ];
     const saved = await save(admin, 'network', (c) => {
       Object.assign(c.sections.intro, {
         visible: true,
         title: 'เครือข่ายจัดการอบรม',
         text: 'ผนึกกำลังความร่วมมือทางวิชาการ เชื่อมโยงเครือข่ายการเรียนรู้ สร้างมาตรฐานหลักสูตร และยกระดับความปลอดภัยภาคการเกษตรไทย',
+        image: null,
       });
       Object.assign(c.sections.expertise, {
         visible: true,
-        title: 'ความร่วมมือทางวิชาการและมาตรฐานการเรียนรู้',
-        partnersTitle: 'บทบาทของพันธมิตรเครือข่าย',
+        title: 'บทบาทและหน้าที่ของเครือข่ายความร่วมมือ',
+        partnersTitle: 'ผสานความเชี่ยวชาญ 3 ภาคส่วน เพื่อพัฒนาหลักสูตรที่ได้มาตรฐานและนำไปใช้ได้จริง',
+        tagline: 'ผนึกกำลังภาครัฐและสถาบันการศึกษาชั้นนำทั่วประเทศ',
+        image: { file: image, alt: 'อินโฟกราฟิกความเชี่ยวชาญ 4 ด้าน' },
+        logos: names.map((name) => ({ name, logo: { file: logo, alt: `ตรา${name}` } })),
         partners: [
-          { name: 'กรมวิชาการเกษตร', role: 'ศูนย์กลางองค์ความรู้และมาตรฐานวิชาการ', text: 'พัฒนาเนื้อหาหลักสูตรด้านวัตถุอันตรายทางการเกษตรให้ถูกต้อง ทันสมัย และสอดคล้องตามกฎหมายและมาตรฐานที่เกี่ยวข้อง', logo: null },
-          { name: 'มหาวิทยาลัยเครือข่าย', role: 'พันธมิตรการเรียนรู้และประเมินผล', text: 'ร่วมออกแบบการเรียนการสอน จัดอบรมเสริมการเรียนรู้ ดำเนินการสอบวัดผล และมอบประกาศนียบัตรรับรองมาตรฐานตามเกณฑ์หลักสูตร', logo: null },
+          { name: 'กรมวิชาการเกษตร (DOA)', role: 'ศูนย์กลางองค์ความรู้และมาตรฐานวิชาการ', text: 'พัฒนาเนื้อหาหลักสูตรด้านวัตถุอันตรายทางการเกษตรให้ถูกต้อง ทันสมัย และสอดคล้องตามกฎหมายและมาตรฐานที่เกี่ยวข้อง', logo: null },
+          { name: 'มหาวิทยาลัยและสถาบันการศึกษาเครือข่าย', role: 'พันธมิตรการเรียนรู้และประเมินผล', text: 'ร่วมออกแบบการเรียนการสอน จัดอบรมเสริมการเรียนรู้ ดำเนินการสอบวัดผล และมอบประกาศนียบัตรรับรองมาตรฐานตามเกณฑ์หลักสูตร', logo: null },
+          { name: 'มูลนิธิคลังสมองสหกรณ์ไทย', role: 'ผู้เชื่อมโยงเครือข่ายและนวัตกรรมการเรียนรู้', text: 'ประสานความร่วมมือระหว่างหน่วยงาน พร้อมพัฒนาระบบการเรียนออนไลน์และแบบผสมผสาน ให้เข้าถึงง่าย สะดวก และต่อยอดความรู้สู่การปฏิบัติได้จริง', logo: null },
         ],
       });
-      Object.assign(c.sections.together, { visible: true, title: 'ACADEMIC COLLABORATION NETWORK', text: 'เครือข่ายจัดการอบรม' });
-      c.sections.posters.visible = false;
-      c.sections.posters.images = [];
+      Object.assign(c.sections.together, { visible: true, title: 'ร่วมคิด ร่วมพัฒนา ร่วมสร้างมาตรฐาน', text: 'เชื่อมโยงองค์ความรู้จากหน่วยงานวิชาการ เพื่อพัฒนาบุคลากรและสร้างความปลอดภัยให้ภาคการเกษตรไทยอย่างยั่งยืน' });
+      Object.assign(c.sections.posters, { visible: true, title: 'โปสเตอร์เดิม', images: [{ file: poster, alt: 'โปสเตอร์เดิม' }] });
       return c;
     });
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
     const html = (await get('/network.html')).text;
-    assert.match(html, /เครือข่ายจัดการอบรม/);
-    assert.match(html, /ความร่วมมือทางวิชาการและมาตรฐานการเรียนรู้/);
-    assert.match(html, /บทบาทของพันธมิตรเครือข่าย/);
+    const main = html.match(/<main[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? '';
+    assert.doesNotMatch(main, /page-cover|โปสเตอร์เดิม|poster-grid|href="\/apply\.html"/);
+    assert.match(html, /<section class="network-hero" id="intro"><p class="network-eyebrow" lang="en">ACADEMIC COLLABORATION NETWORK<\/p><h1 class="network-page-title">เครือข่ายจัดการอบรม<\/h1>/);
+    assert.match(html, /<a class="network-scroll-link" href="#network-partners">สำรวจเครือข่าย/);
+    assert.ok(html.indexOf('01 OUR COLLABORATION') < html.indexOf('02 NETWORK PARTNERS'));
+    assert.ok(html.indexOf('02 NETWORK PARTNERS') < html.indexOf('03 OUR EXPERTISE'));
+    assert.ok(html.indexOf('03 OUR EXPERTISE') < html.indexOf('ร่วมคิด ร่วมพัฒนา ร่วมสร้างมาตรฐาน'));
+    const cards = html.match(/<ul class="network-partner-cards">([\s\S]*?)<\/ul>/)?.[1] ?? '';
+    assert.equal([...cards.matchAll(/<li>/g)].length, 3);
+    assert.match(cards, /กรมวิชาการเกษตร \(DOA\)/);
+    assert.match(cards, /มูลนิธิคลังสมองสหกรณ์ไทย/);
+    assert.doesNotMatch(cards, /<img/);
     assert.match(html, /พัฒนาเนื้อหาหลักสูตรด้านวัตถุอันตรายทางการเกษตรให้ถูกต้อง ทันสมัย และสอดคล้องตามกฎหมายและมาตรฐานที่เกี่ยวข้อง/);
     assert.match(html, /ร่วมออกแบบการเรียนการสอน จัดอบรมเสริมการเรียนรู้ ดำเนินการสอบวัดผล และมอบประกาศนียบัตรรับรองมาตรฐานตามเกณฑ์หลักสูตร/);
-    const main = html.match(/<main[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? '';
-    assert.doesNotMatch(main, /มูลนิธิคลังสมองสหกรณ์ไทย/);
-    assert.match(main, /<section class="block network-close" id="together">/);
-    assert.match(main, /ACADEMIC COLLABORATION NETWORK/);
-    assert.doesNotMatch(main, /กำหนดการอบรม ประจำปี 2570|poster-grid/);
+    assert.match(html, new RegExp(`<img src="/site/${image}"[^>]*alt="อินโฟกราฟิกความเชี่ยวชาญ 4 ด้าน"`));
+    const logoGrid = html.match(/<ul class="network-logos">([\s\S]*?)<\/ul>/)?.[1] ?? '';
+    assert.equal([...logoGrid.matchAll(/<li>/g)].length, 10);
+    assert.match(html, /<section class="block network-close" id="together">/);
   });
 
   test('แบนเนอร์หน้าแรกเต็มกรอบ และโปสเตอร์เครือข่ายเรียงเต็มกรอบทีละใบ', async () => {
@@ -187,9 +207,8 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     const row = section.match(/<ul class="network-logos">([\s\S]*?)<\/ul>/)?.[1] ?? '';
     assert.equal([...row.matchAll(/<li>/g)].length, 10);
     assert.deepEqual([...row.matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1]), names);
-    assert.ok(section.indexOf('class="network-logos"') < section.indexOf('รายละเอียดข้อความเดิม'));
-    assert.ok(section.indexOf('รายละเอียดข้อความเดิม') < section.indexOf('รายละเอียดหน่วยงานเดิม'));
-    assert.ok(section.indexOf('รายละเอียดหน่วยงานเดิม') < section.indexOf('alt="ภาพความเชี่ยวชาญ"'));
+    assert.ok(section.indexOf('class="network-partner-cards"') < section.indexOf('class="network-logos"'));
+    assert.ok(section.indexOf('class="network-logos"') < section.indexOf('alt="ภาพความเชี่ยวชาญ"'));
 
     const missingAlt = await save(admin, 'network', (c) => {
       c.sections.expertise.logos = [{ name: 'โลโก้ไม่มี alt', logo: { file: logo, alt: '' } }];
@@ -224,11 +243,12 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     assert.match(css, /\.scene img\{[^}]*height:9\.8cm;object-fit:cover/);
     assert.match(css, /\.network-logos\{[^}]*grid-template-columns:repeat\((10|11),minmax\(0,1fr\)\)/);
     assert.match(css, /\.network-logos\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+    assert.match(css, /\.page-network \.network-logos\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
     assert.match(css, /\.home-partner-logos\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
     assert.match(css, /@media\(min-width:760px\)\{\.home-partner-logos\{grid-template-columns:repeat\(11,minmax\(0,1fr\)\)/);
   });
 
-  test('ภาพปกทุกหน้าใช้การจัดวางเดียวกันและจัดหัวข้อกึ่งกลางบนมือถือ', async () => {
+  test('หน้าเครือข่ายใช้แบนเนอร์เดิมและคงเนื้อหา hero ไว้ใต้ภาพ', async () => {
     const admin = await s.adminClient('admin');
     const banner = await upload(admin);
     const saved = await save(admin, 'network', (c) => {
@@ -238,20 +258,17 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
 
     const page = (await get('/network.html')).text;
-    const cover = page.match(/<div class="page-cover page-cover-network">[\s\S]*?<\/div><\/div>/)?.[0] ?? '';
-    assert.ok(cover);
-    assert.match(cover, new RegExp(`<img src="/site/${banner}" width="1200" height="800" alt="โลกสีเขียวบนผืนมอส" fetchpriority="high">`));
-    assert.match(cover, /<h1 class="page-title">เครือข่ายจัดการอบรม<\/h1>/);
-    assert.ok(page.indexOf(cover) < page.indexOf('<main class="sheet content-page">'));
+    assert.match(page, /<div class="page-cover page-cover-network"><img src="\/site\/[^"]+" width="\d+" height="\d+" alt="โลกสีเขียวบนผืนมอส" fetchpriority="high"><div class="page-cover-body"><h1 class="page-title">เครือข่ายจัดการอบรม<\/h1>/);
+    assert.match(page, /<main class="sheet content-page page-network">/);
+    assert.match(page, /<p class="network-eyebrow" lang="en">ACADEMIC COLLABORATION NETWORK<\/p><p class="network-lead">ข้อความแนะนำเดิมยังอยู่<\/p>/);
     assert.equal(page.match(/<h1/g).length, 1);
-    assert.match(page, /<section class="block" id="intro"><p class="pl">ข้อความแนะนำเดิมยังอยู่<\/p><\/section>/);
     assert.equal((await get('/assets/css/public.css')).status, 200);
     const css = (await get('/assets/css/public.css')).text;
-    assert.match(css, /\.page-cover-body\{[^}]*justify-content:center/);
-    assert.match(css, /\.page-cover \.page-title\{[^}]*text-align:center/);
-    assert.match(css, /\.page-cover \.page-title::after\{[^}]*margin:14px auto 0/);
-    assert.match(css, /@media \(max-width:640px\)\{[\s\S]*?\.page-cover-body\{[^}]*align-items:center[^}]*justify-content:center/s);
-    assert.doesNotMatch(css, /\.page-cover-(?:network|steps) \.page-title\{[^}]*text-align:right/);
+    assert.match(css, /\.page-network \.network-hero\{[^}]*text-align:center/);
+    assert.match(css, /\.network-page-title\{[^}]*font-size:clamp/);
+    assert.match(css, /\.page-cover-network \.page-cover-body\{[^}]*justify-content:flex-end/);
+    assert.match(css, /\.page-cover-network \.page-title\{text-align:right\}/);
+    assert.match(css, /@media\(max-width:680px\)\{\.network-partner-cards\{grid-template-columns:1fr\}/);
   });
 });
 
