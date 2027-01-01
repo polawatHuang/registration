@@ -77,7 +77,7 @@ async function prepareSliderSeedRun() {
     'catalog_2570_seeded', 'legal_draft_seeded', 'site_website_refresh_28_dec_2026_seeded',
     'site_home_network_refresh_2026_seeded', 'site_course_steps_cover_2026_seeded',
     'site_home_slider_refresh_28_dec_2026_seeded', 'site_network_expertise_2026_seeded',
-    'site_home_slider_mobile_2026_seeded',
+    'site_home_slider_mobile_square_2026_seeded',
   ];
   for (const key of keys) await s.query("INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES (:key, '1')", { key });
   await s.query("DELETE FROM system_settings WHERE setting_key = 'site_home_slider_refresh_2026_seeded'");
@@ -1138,7 +1138,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
   test('ภาพสไลด์มือถือ: สไลด์ชุด 28 ธ.ค. ได้ภาพแนวตั้งครั้งเดียว แม้ Admin เคยบันทึกหน้าแรก แต่ไม่แตะสไลด์ที่ Admin เปลี่ยนหรือใส่ภาพมือถือเอง', async () => {
     await s.query("INSERT INTO system_settings (setting_key, setting_value) VALUES ('brand_legacy', '1') ON DUPLICATE KEY UPDATE setting_value = '1'");
     await prepareSliderSeedRun();
-    await s.query("DELETE FROM system_settings WHERE setting_key IN ('site_home_slider_refresh_28_dec_2026_seeded', 'site_home_slider_mobile_2026_seeded')");
+    await s.query("DELETE FROM system_settings WHERE setting_key IN ('site_home_slider_refresh_28_dec_2026_seeded', 'site_home_slider_mobile_square_2026_seeded')");
     await s.query("UPDATE site_pages SET updated_by = NULL WHERE page_key = 'home'");
     await reseed();
     const hero = (await pages()).home.sections.hero.images;
@@ -1146,15 +1146,15 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     for (const im of hero) {
       assert.ok(im.mobile?.file, im.file);
       const [a] = await s.query('SELECT width, height FROM site_assets WHERE LEFT(sha256, 8) = :h', { h: im.mobile.file.slice(0, 8) });
-      assert.deepEqual([a.width, a.height], [756, 1344]);
+      assert.deepEqual([a.width, a.height], [1024, 1024]);
       assert.equal((await fetch(`${s.base}/site/${im.mobile.file}`)).status, 200);
     }
     assert.equal(new Set(hero.map((im) => im.mobile.file)).size, 5);
-    assert.equal(await setting('site_home_slider_mobile_2026_seeded'), '1');
+    assert.equal(await setting('site_home_slider_mobile_square_2026_seeded'), '1');
     const html = await (await fetch(`${s.base}/`)).text();
     assert.equal([...html.matchAll(/<source media="\(max-width:600px\)"/g)].length, 5);
 
-    // Admin บันทึกหน้าแรกแล้ว: สไลด์ 1 เอาภาพมือถือออก สไลด์ 2 ใส่ภาพมือถือเอง สไลด์ 3 เปลี่ยนภาพหลัก
+    // Admin บันทึกหน้าแรกแล้ว: สไลด์ 1 เอาภาพมือถือออก สไลด์ 2 ใส่ภาพมือถือเอง สไลด์ 3 เปลี่ยนภาพหลัก สไลด์ 4 ยังเป็นภาพแนวตั้งชุดก่อน
     const { id: adminId } = await s.newAdmin('super_admin');
     const other = await addSliderFixtureAsset('ภาพของ Admin');
     const home = (await pages()).home;
@@ -1162,13 +1162,18 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     home.sections.hero.images[0].mobile = null;
     second.mobile = { file: other.file };
     third.file = other.file; third.mobile = null;
+    const oldSha = `cae3d8fd${'0'.repeat(56)}`;
+    await s.query("INSERT INTO site_assets (sha256, mime, width, height, data) VALUES (:oldSha, 'image/jpeg', 756, 1344, 'x')", { oldSha });
+    home.sections.hero.images[3].mobile = { file: 'cae3d8fd.jpg' };
     await s.query("UPDATE site_pages SET content_json = :j, updated_by = :adminId WHERE page_key = 'home'", { j: JSON.stringify(home), adminId });
-    await s.query("DELETE FROM system_settings WHERE setting_key = 'site_home_slider_mobile_2026_seeded'");
+    await s.query("DELETE FROM system_settings WHERE setting_key = 'site_home_slider_mobile_square_2026_seeded'");
     await Promise.all([reseed(), reseed()]);
     const after = (await pages()).home.sections.hero.images;
     assert.equal(after[0].mobile.file, hero[0].mobile.file, 'สไลด์เดิมที่ยังไม่มีภาพมือถือได้ภาพ');
     assert.equal(after[1].mobile.file, other.file, 'ภาพมือถือที่ Admin ใส่เองไม่ถูกทับ');
     assert.equal(after[2].mobile, null, 'สไลด์ที่ Admin เปลี่ยนภาพไม่ได้ภาพมือถือของชุดเดิม');
+    assert.equal(after[3].mobile.file, hero[3].mobile.file, 'ภาพแนวตั้งชุดก่อนถูกแทนด้วยภาพจัตุรัส');
+    assert.equal((await s.query('SELECT COUNT(*) n FROM site_assets WHERE sha256 = :oldSha', { oldSha }))[0].n, 0, 'ภาพแนวตั้งที่ไม่มีหน้าใช้แล้วถูกลบ');
     assert.equal((await s.query("SELECT updated_by FROM site_pages WHERE page_key = 'home'"))[0].updated_by, adminId);
   });
 });

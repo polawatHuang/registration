@@ -16,7 +16,8 @@ const DIR = path.join(ROOT, 'backend/database/seeds/project-website');
 const LINE_URL = 'https://lin.ee/ynr6r8G';
 const HOME_PARTNERS_TITLE_2026 = 'site_home_partners_title_2026_seeded';
 const FOOTER_COORDINATOR_2026 = 'site_footer_coordinator_2026_seeded';
-const HOME_SLIDER_MOBILE_2026 = 'site_home_slider_mobile_2026_seeded';
+// ธงรอบสอง: ลูกค้าเปลี่ยนภาพมือถือจากแนวตั้ง 9:16 เป็นจัตุรัส เครื่องที่ได้ชุดแนวตั้งไปแล้ว (ธงเดิม) ต้องได้ชุดใหม่ด้วย
+const HOME_SLIDER_MOBILE_2026 = 'site_home_slider_mobile_square_2026_seeded';
 const COURSE_PAGE_LATEST_2026 = 'site_course_page_latest_2026_seeded';
 const COURSE_PAGE_RESTORE_IMAGES_2026 = 'site_course_page_restore_images_2026_seeded';
 const STEPS_Wording_2026 = 'site_steps_wording_2026_seeded';
@@ -640,8 +641,9 @@ export async function seedHomeSliderRefresh2026(conn) {
 }
 
 /**
- * ภาพแนวตั้งสำหรับมือถือของสไลด์ชุด 28 ธ.ค. ครั้งเดียว จับคู่ด้วยไฟล์ภาพแนวนอน (ไม่ใช่ลำดับ) จึงถูกต้องแม้ Admin สลับลำดับ
- * เติมเฉพาะสไลด์ที่ยังเป็นภาพเดิมและยังไม่มีภาพมือถือ จึงทำได้แม้ Admin เคยบันทึกหน้านี้ ภาพที่ Admin เปลี่ยนหรือใส่ภาพมือถือเองไม่ถูกแตะ
+ * ภาพสำหรับมือถือของสไลด์ชุด 28 ธ.ค. ครั้งเดียว จับคู่ด้วยไฟล์ภาพแนวนอน (ไม่ใช่ลำดับ) จึงถูกต้องแม้ Admin สลับลำดับ
+ * เติมเฉพาะสไลด์ที่ยังเป็นภาพเดิมและยังไม่มีภาพมือถือ หรือยังเป็นภาพมือถือชุดแนวตั้งที่ระบบใส่ไว้ (replaces) จึงทำได้แม้ Admin เคยบันทึกหน้านี้
+ * ภาพที่ Admin เปลี่ยนหรือใส่ภาพมือถือเองไม่ถูกแตะ ภาพชุดแนวตั้งที่ไม่มีหน้าใช้แล้วถูกลบ
  */
 export async function seedHomeSliderMobile2026(conn) {
   const s = await settingsOf(['site_seeded', HOME_SLIDER_MOBILE_2026], conn);
@@ -664,7 +666,8 @@ export async function seedHomeSliderMobile2026(conn) {
     const [row] = await query("SELECT content_json, revision FROM site_pages WHERE page_key = 'home' FOR UPDATE", {}, conn);
     const current = row && SITE_PAGES.home.parse(JSON.parse(row.content_json));
     const byDesktop = new Map(pairs.map((p) => [p.desktop, p.mobile]));
-    const targets = (current?.sections.hero.images ?? []).filter((im) => !im.mobile && byDesktop.has(im.file));
+    const replaces = new Set(manifest.replaces ?? []);
+    const targets = (current?.sections.hero.images ?? []).filter((im) => (!im.mobile || replaces.has(im.mobile.file)) && byDesktop.has(im.file));
     if (targets.length) {
       for (const im of targets) {
         const m = byDesktop.get(im.file);
@@ -674,6 +677,9 @@ export async function seedHomeSliderMobile2026(conn) {
       // adminId ว่าง = คงผู้แก้ไขเดิม การอัปเดตรอบหน้ายังรู้ว่า Admin เคยแก้หน้านี้
       await repo.updatePage({ key: 'home', json: JSON.stringify(SITE_PAGES.home.parse(current)), revision: row.revision, adminId: null }, conn);
     }
+    const inUse = new Set((await query('SELECT content_json FROM site_pages', {}, conn)).flatMap((r) => [...refsOf(JSON.parse(r.content_json))]));
+    const meta = await query('SELECT sha256, mime FROM site_assets', {}, conn);
+    await repo.deleteAssets(meta.filter((a) => replaces.has(fileOfAsset(a)) && !inUse.has(fileOfAsset(a))).map((a) => a.sha256), conn);
     await conn.commit();
     return { done: true };
   } catch (err) {
