@@ -16,6 +16,7 @@ const DIR = path.join(ROOT, 'backend/database/seeds/project-website');
 const LINE_URL = 'https://lin.ee/ynr6r8G';
 const HOME_PARTNERS_TITLE_2026 = 'site_home_partners_title_2026_seeded';
 const FOOTER_COORDINATOR_2026 = 'site_footer_coordinator_2026_seeded';
+const HOME_SLIDER_MOBILE_2026 = 'site_home_slider_mobile_2026_seeded';
 const COURSE_PAGE_LATEST_2026 = 'site_course_page_latest_2026_seeded';
 const COURSE_PAGE_RESTORE_IMAGES_2026 = 'site_course_page_restore_images_2026_seeded';
 const STEPS_Wording_2026 = 'site_steps_wording_2026_seeded';
@@ -421,7 +422,7 @@ const fileOfAsset = (a) => `${a.sha256.slice(0, 8)}.${{ 'image/webp': 'webp', 'i
 const refsOf = (node, out = new Set()) => {
   if (Array.isArray(node)) node.forEach((x) => refsOf(x, out));
   else if (node && typeof node === 'object') {
-    if (typeof node.file === 'string' && 'alt' in node) out.add(node.file);
+    if (typeof node.file === 'string' && 'alt' in node) { out.add(node.file); if (typeof node.mobile?.file === 'string') out.add(node.mobile.file); }
     else Object.values(node).forEach((x) => refsOf(x, out));
   }
   return out;
@@ -636,6 +637,49 @@ const HOME_SLIDER_REFRESH_28_DEC_2026 = 'site_home_slider_refresh_28_dec_2026_se
  */
 export async function seedHomeSliderRefresh2026(conn) {
   return seedHomeSliderSet(conn, HOME_SLIDER_REFRESH_2026, 'home-slider-2026.json');
+}
+
+/**
+ * ภาพแนวตั้งสำหรับมือถือของสไลด์ชุด 28 ธ.ค. ครั้งเดียว จับคู่ด้วยไฟล์ภาพแนวนอน (ไม่ใช่ลำดับ) จึงถูกต้องแม้ Admin สลับลำดับ
+ * เติมเฉพาะสไลด์ที่ยังเป็นภาพเดิมและยังไม่มีภาพมือถือ จึงทำได้แม้ Admin เคยบันทึกหน้านี้ ภาพที่ Admin เปลี่ยนหรือใส่ภาพมือถือเองไม่ถูกแตะ
+ */
+export async function seedHomeSliderMobile2026(conn) {
+  const s = await settingsOf(['site_seeded', HOME_SLIDER_MOBILE_2026], conn);
+  if (!s.site_seeded || s[HOME_SLIDER_MOBILE_2026]) return { done: false };
+  const manifest = JSON.parse(await fs.readFile(path.join(DIR, 'home-slider-mobile-2026.json'), 'utf8'));
+  const desktop = JSON.parse(await fs.readFile(path.join(DIR, manifest.desktop), 'utf8')).images;
+  if (manifest.images.length !== desktop.length) throw new Error('ภาพสไลด์มือถือต้องมีจำนวนเท่าภาพแนวนอน');
+  const load = async (name) => {
+    const data = await fs.readFile(path.join(DIR, name));
+    const info = imageInfo(data);
+    if (!info) throw new Error(`ภาพสไลด์ตั้งต้นอ่านไม่ได้: ${name}`);
+    const sha256 = crypto.createHash('sha256').update(data).digest('hex');
+    return { data, info, sha256, file: `${sha256.slice(0, 8)}.${info.ext}` };
+  };
+  const pairs = await Promise.all(desktop.map(async (d, i) => ({ desktop: (await load(d.file)).file, mobile: await load(manifest.images[i]) })));
+  await conn.beginTransaction();
+  try {
+    const claim = await query('INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES (:flag, \'1\')', { flag: HOME_SLIDER_MOBILE_2026 }, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return { done: false }; }
+    const [row] = await query("SELECT content_json, revision FROM site_pages WHERE page_key = 'home' FOR UPDATE", {}, conn);
+    const current = row && SITE_PAGES.home.parse(JSON.parse(row.content_json));
+    const byDesktop = new Map(pairs.map((p) => [p.desktop, p.mobile]));
+    const targets = (current?.sections.hero.images ?? []).filter((im) => !im.mobile && byDesktop.has(im.file));
+    if (targets.length) {
+      for (const im of targets) {
+        const m = byDesktop.get(im.file);
+        await repo.insertAsset({ sha256: m.sha256, mime: m.info.mime, width: m.info.width, height: m.info.height, data: m.data }, conn);
+        im.mobile = { file: m.file };
+      }
+      // adminId ว่าง = คงผู้แก้ไขเดิม การอัปเดตรอบหน้ายังรู้ว่า Admin เคยแก้หน้านี้
+      await repo.updatePage({ key: 'home', json: JSON.stringify(SITE_PAGES.home.parse(current)), revision: row.revision, adminId: null }, conn);
+    }
+    await conn.commit();
+    return { done: true };
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
 }
 
 export async function seedHomeSliderRefresh28Dec2026(conn) {

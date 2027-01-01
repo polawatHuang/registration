@@ -15,6 +15,8 @@ const list = (item, n, label) => z.array(item).max(n, `${label}ได้ไม�
 export const SITE_FILE = /^[0-9a-f]{8}\.(webp|png|jpg)$/;
 const image = z.object({ file: z.string().regex(SITE_FILE, 'ภาพไม่ถูกต้อง อัปโหลดใหม่'), alt: required(200) }).strict();
 const optImage = image.nullable().default(null);
+// ภาพสไลด์มีภาพแนวตั้งสำหรับมือถือแยกได้ (ภาพแนวนอนบนจอแคบตัวหนังสือในภาพเล็กหรือถูกตัด) ใช้คำอธิบายภาพเดียวกับภาพหลัก
+const slideImage = z.object({ ...image.shape, mobile: z.object({ file: z.string().regex(SITE_FILE, 'ภาพไม่ถูกต้อง อัปโหลดใหม่') }).strict().nullable().default(null) }).strict();
 // จำนวนบทของแต่ละหัวข้อ (ตารางของลูกค้านับเป็นบท ไม่ใช่ชั่วโมง) ชื่อช่องยังเป็น hours 0–99 ทศนิยม 1 ตำแหน่ง แถวรวมคำนวณเองตอนแสดง
 const hours = z.number({ error: 'กรอกเป็นตัวเลข' }).min(0, 'ต้องไม่ติดลบ').max(99, 'ไม่เกิน 99').refine((v) => Math.abs(v * 10 - Math.round(v * 10)) < 1e-9, 'ทศนิยมได้ 1 ตำแหน่ง').default(0);
 // รายการหัวข้อตัวหนา + คำอธิบาย ใช้ซ้ำหลายหมวดของหน้าหลักสูตร
@@ -25,7 +27,7 @@ export const SITE_PAGES = {
   home: z.object({
     seo: t(160),
     sections: z.object({
-      hero: section({ title: t(120), text: t(300), button: t(40), images: list(image, 6, 'ภาพแบนเนอร์') }),
+      hero: section({ title: t(120), text: t(300), button: t(40), images: list(slideImage, 6, 'ภาพแบนเนอร์') }),
       path: section({
         title: t(120), intro: t(2000), subtitle: t(120), partnersTitle: t(120), foundationText: t(2000),
         logos: list(image, 11, 'โลโก้เครือข่าย'),

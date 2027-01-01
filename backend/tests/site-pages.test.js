@@ -165,7 +165,7 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
 
   test('แบนเนอร์หน้าแรกเต็มกรอบ และโปสเตอร์เครือข่ายเรียงเต็มกรอบทีละใบ', async () => {
     const css = (await get('/assets/css/public.css')).text;
-    assert.match(css, /\.slides>img\{[^}]*height:9\.8cm;object-fit:cover\}/);
+    assert.match(css, /\.slides img\{[^}]*height:9\.8cm;object-fit:cover\}/);
     assert.match(css, /\.content-page #posters \.gallery\{grid-template-columns:minmax\(0,1fr\)\}/);
     assert.match(css, /\.schedule \.poster-grid\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
     assert.match(css, /@media \(min-width:641px\)\{\.schedule \.poster-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
@@ -238,8 +238,8 @@ describe('หน้าเนื้อหา: รู้จักมูลนิ�
 
   test('ภาพแบนเนอร์และภาพปกใช้ความสูง 9.8 ซม. และโลโก้ไม่ล้นจอ', async () => {
     const css = (await get('/assets/css/public.css')).text;
-    assert.match(css, /\.slides>img\{[^}]*height:9\.8cm;/);
-    assert.match(css, /\.slides>img\{[^}]*height:9\.8cm;object-fit:cover\}/);
+    assert.match(css, /\.slides img\{[^}]*height:9\.8cm;/);
+    assert.match(css, /\.slides img\{[^}]*height:9\.8cm;object-fit:cover\}/);
     assert.match(css, /\.page-cover\{[^}]*height:9\.8cm;/);
     assert.match(css, /\.page-cover img\{[^}]*height:100%;object-fit:cover/);
     assert.doesNotMatch(css, /\.page-cover-(?:course|steps) img\{[^}]*object-fit:contain/);

@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { pool, query } from '../config/db.js';
 import { ROOT } from '../config/env.js';
 import { PERMISSIONS, ROLES } from '../config/permissions.js';
-import { seedCatalog2570, seedFooterCoordinator2026, seedCoursePageLatest2026, seedCoursePageRestoreImages2026, seedCourseStepsCovers2026, seedCustomerWebsiteUpdate2026, seedHeroBanner, seedHomeNetworkRefresh2026, seedHomePartnersTitle2026, seedHomeSliderRefresh2026, seedHomeSliderRefresh28Dec2026, seedLegalDraft, seedLateImages, seedLegacySite, seedNetworkRedesign2026, seedSite2570, seedSiteDocument, seedStepsTitleClean2026, seedStepsWording2026, seedWebsiteRefresh28Dec2026 } from '../services/siteSeedService.js';
+import { seedCatalog2570, seedFooterCoordinator2026, seedHomeSliderMobile2026, seedCoursePageLatest2026, seedCoursePageRestoreImages2026, seedCourseStepsCovers2026, seedCustomerWebsiteUpdate2026, seedHeroBanner, seedHomeNetworkRefresh2026, seedHomePartnersTitle2026, seedHomeSliderRefresh2026, seedHomeSliderRefresh28Dec2026, seedLegalDraft, seedLateImages, seedLegacySite, seedNetworkRedesign2026, seedSite2570, seedSiteDocument, seedStepsTitleClean2026, seedStepsWording2026, seedWebsiteRefresh28Dec2026 } from '../services/siteSeedService.js';
 
 const DIR = path.join(ROOT, 'backend/database/migrations');
 
@@ -162,6 +162,7 @@ export function seedSiteContent() {
     const courseStepsCovers = await seedCourseStepsCovers2026(conn);
     const websiteRefresh28 = await seedWebsiteRefresh28Dec2026(conn);
     const homeSlider28 = await seedHomeSliderRefresh28Dec2026(conn);
+    const sliderMobile = await seedHomeSliderMobile2026(conn);
     const partnersTitle = await seedHomePartnersTitle2026(conn);
     const coursePageLatest = await seedCoursePageLatest2026(conn);
     const coursePageRestoreImages = await seedCoursePageRestoreImages2026(conn);
@@ -171,7 +172,7 @@ export function seedSiteContent() {
     const footerName = await seedFooterCoordinator2026(conn);
     await seedCatalog2570(conn);
     await seedLegalDraft(conn);
-    return { done: done || footerName.done || y.done || h.done || slider.done || homeNetwork.done || courseStepsCovers.done || websiteRefresh28.done || homeSlider28.done || partnersTitle.done || coursePageLatest.done || coursePageRestoreImages.done || stepsWording.done || stepsTitleClean.done || networkRedesign.done, skippedPages: [...new Set([...y.skipped, ...h.skipped, ...slider.skipped, ...homeNetwork.skipped, ...courseStepsCovers.skipped, ...websiteRefresh28.skipped, ...homeSlider28.skipped, ...partnersTitle.skipped, ...coursePageLatest.skipped, ...coursePageRestoreImages.skipped, ...stepsWording.skipped, ...stepsTitleClean.skipped, ...networkRedesign.skipped])] };
+    return { done: done || footerName.done || sliderMobile.done || y.done || h.done || slider.done || homeNetwork.done || courseStepsCovers.done || websiteRefresh28.done || homeSlider28.done || partnersTitle.done || coursePageLatest.done || coursePageRestoreImages.done || stepsWording.done || stepsTitleClean.done || networkRedesign.done, skippedPages: [...new Set([...y.skipped, ...h.skipped, ...slider.skipped, ...homeNetwork.skipped, ...courseStepsCovers.skipped, ...websiteRefresh28.skipped, ...homeSlider28.skipped, ...partnersTitle.skipped, ...coursePageLatest.skipped, ...coursePageRestoreImages.skipped, ...stepsWording.skipped, ...stepsTitleClean.skipped, ...networkRedesign.skipped])] };
   });
 }
 
@@ -205,6 +206,7 @@ async function seedRoles(conn) {
   const courseStepsCovers = await seedCourseStepsCovers2026(conn);
   const websiteRefresh28 = await seedWebsiteRefresh28Dec2026(conn);
   const homeSlider28 = await seedHomeSliderRefresh28Dec2026(conn);
+  await seedHomeSliderMobile2026(conn);
   const partnersTitle = await seedHomePartnersTitle2026(conn);
   const coursePageLatest = await seedCoursePageLatest2026(conn);
   const coursePageRestoreImages = await seedCoursePageRestoreImages2026(conn);

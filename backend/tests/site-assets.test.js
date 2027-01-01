@@ -74,7 +74,8 @@ describe('เนื้อหาเว็บ: ภาพ', () => {
     ));
     assert.equal(r.status, 200, JSON.stringify(r.body));
     const html = await page('/');
-    const imgs = [...html.matchAll(/<img class="slide[^"]*"[^>]*>/g)].map((m) => m[0]);
+    const imgs = [...html.matchAll(/<picture class="slide[^"]*"><img [^>]*>/g)].map((m) => m[0]);
+    assert.match(imgs[0], /^<picture class="slide is-on">/);
     assert.equal(imgs.length, 3);
     assert.match(imgs[0], new RegExp(`src="/site/${files[0]}" width="1600" height="600" alt="ภาพที่ 1 &#60;b&#62;"`));
     assert.doesNotMatch(imgs[0], /loading="lazy"/);
@@ -84,6 +85,23 @@ describe('เนื้อหาเว็บ: ภาพ', () => {
     assert.match(html, new RegExp(`<img src="/site/${card}" width="800" height="500" alt="หน้าร้าน" loading="lazy"`));
     // หัวข้อและปุ่มอยู่หลังภาพใน HTML (บนมือถืออยู่ใต้ภาพ) และยังเป็นตัวอักษร
     assert.ok(html.indexOf('class="banner"') < html.indexOf('<h1 class="hero-title sr">อบรมร้านค้าการเกษตร</h1>'));
+  });
+
+  test('ภาพสไลด์สำหรับมือถือ: จอไม่เกิน 600px ใช้ภาพแนวตั้ง ภาพที่ไม่มีภาพมือถือใช้ภาพเดิม และภาพมือถือไม่ถูกลบเป็นภาพที่ไม่ใช้', async () => {
+    const admin = await s.adminClient('admin');
+    const wide = (await upload(admin, webp(1600, 490))).body.data.file;
+    const wide2 = (await upload(admin, webp(1600, 491))).body.data.file;
+    const tall = (await upload(admin, webp(756, 1344))).body.data.file;
+    const bad = await save(admin, home({ images: [{ file: wide, alt: 'แบนเนอร์', mobile: { file: 'ffffffff.webp' } }] }));
+    assert.equal(bad.status, 400, 'ภาพมือถือที่ไม่ได้อัปโหลดบันทึกไม่ได้');
+    const r = await save(admin, home({ images: [{ file: wide, alt: 'แบนเนอร์', mobile: { file: tall } }, { file: wide2, alt: 'แบนเนอร์ 2' }] }));
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const html = await page('/');
+    assert.match(html, new RegExp(`<picture class="slide is-on"><source media="\\(max-width:600px\\)" srcset="/site/${tall}" width="756" height="1344"><img src="/site/${wide}" width="1600" height="490" alt="แบนเนอร์" fetchpriority="high"></picture>`));
+    assert.match(html, new RegExp(`<picture class="slide"><img src="/site/${wide2}"[^>]*loading="lazy"></picture>`));
+    // บันทึกซ้ำ (ภาพเดิม) แล้วภาพมือถือยังเปิดได้
+    assert.equal((await save(admin, home({ images: [{ file: wide, alt: 'แบนเนอร์', mobile: { file: tall } }] }))).status, 200);
+    assert.equal((await fetch(`${s.base}/site/${tall}`)).status, 200);
   });
 
   test('ภาพเดียวไม่มีจุด ไม่มีภาพแสดงหัวข้อบนพื้นสีธีม', async () => {

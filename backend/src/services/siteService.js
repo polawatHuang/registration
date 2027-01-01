@@ -83,7 +83,11 @@ function changedSections(before, after) {
 export function imageRefs(value, path = 'content', out = []) {
   if (Array.isArray(value)) value.forEach((v, i) => imageRefs(v, `${path}.${i}`, out));
   else if (value && typeof value === 'object') {
-    if (typeof value.file === 'string' && 'alt' in value) out.push({ file: value.file, path: `${path}.file` });
+    if (typeof value.file === 'string' && 'alt' in value) {
+      out.push({ file: value.file, path: `${path}.file` });
+      // ภาพมือถืออยู่ในภาพสไลด์ ต้องนับด้วย ไม่งั้นถูกลบเพราะดูเหมือนไม่มีหน้าใช้
+      if (typeof value.mobile?.file === 'string') out.push({ file: value.mobile.file, path: `${path}.mobile.file` });
+    }
     else for (const [k, v] of Object.entries(value)) imageRefs(v, `${path}.${k}`, out);
   }
   return out;

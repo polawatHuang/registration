@@ -99,7 +99,13 @@ const siteImg = (site, im, cls, extra = '') => {
 const banner = (site, images) => {
   const list = images.filter((im) => site?.assets?.[im.file]);
   if (!list.length) return '';
-  const slides = list.map((im, i) => siteImg(site, im, i ? 'slide' : 'slide is-on', i ? ' loading="lazy"' : ' fetchpriority="high"')).join('');
+  // มีภาพมือถือ: <picture> ให้เบราว์เซอร์โหลดเฉพาะภาพที่ตรงกับจอ (ไม่โหลดทั้งสองภาพ)
+  const slides = list.map((im, i) => {
+    const img = siteImg(site, im, '', i ? ' loading="lazy"' : ' fetchpriority="high"');
+    const m = im.mobile && site.assets[im.mobile.file];
+    const source = m ? `<source media="(max-width:600px)" srcset="/site/${html(im.mobile.file)}" width="${m.width}" height="${m.height}">` : '';
+    return `<picture class="${i ? 'slide' : 'slide is-on'}">${source}${img}</picture>`;
+  }).join('');
   const dots = list.length > 1 ? `<div class="dots">${list.map((_x, i) => `<button type="button" class="dot" aria-label="แสดงภาพที่ ${i + 1}"${i ? '' : ' aria-current="true"'}></button>`).join('')}</div>` : '';
   return `<div class="banner" data-count="${list.length}"><div class="slides">${slides}</div>${dots}</div>`;
 };

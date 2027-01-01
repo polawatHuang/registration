@@ -268,7 +268,9 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 /* แบนเนอร์หน้าแรก: ภาพซ้อนกันในกริดช่องเดียว ภาพที่ไม่แสดงเป็น display:none จึงไม่ถูกโหลดก่อนถึงคิว (loading=lazy) */
 .hero{display:grid;gap:16px;text-align:center}.hero-plain{padding:30px 18px 18px;border-radius:22px;background:var(--lilac)}
 .banner{position:relative;border-radius:22px;overflow:hidden;background:var(--lilac);box-shadow:var(--shadow-sm)}
-.slides{display:grid}.slides>img{grid-area:1/1;display:none;width:100%;height:9.8cm;object-fit:cover}.slides>img.is-on{display:block;animation:slide-in .6s ease}
+.slides{display:grid}.slides>.slide{grid-area:1/1;display:none}.slides>.slide.is-on{display:block;animation:slide-in .6s ease}.slides img{display:block;width:100%;height:9.8cm;object-fit:cover}
+/* มือถือและ iPad แสดงภาพเต็มใบตามสัดส่วน ไม่ตัดข้อความในภาพ (มือถือใช้ภาพแนวตั้งถ้า Admin ใส่ไว้) */
+@media (max-width:1009px){.slides img{height:auto}}
 @keyframes slide-in{from{opacity:.25}to{opacity:1}}
 .dots{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:2px}
 .dot{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
@@ -276,7 +278,7 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 .dot[aria-current="true"]::before{background:#fff;width:22px;border-radius:6px}
 .dot:focus-visible{outline:3px solid var(--purple);outline-offset:-3px;border-radius:8px}
 .cards li>img{display:block;width:100%;height:auto;border-radius:12px;margin-bottom:10px}
-@media (prefers-reduced-motion:reduce){.slides>img.is-on{animation:none}}
+@media (prefers-reduced-motion:reduce){.slides>.slide.is-on{animation:none}}
 /* หน้าเนื้อหา: หมวดเป็นการ์ดเรียงลงมา ตารางเลื่อนได้เฉพาะในกรอบ (ไม่ทำให้ทั้งหน้าเลื่อนแนวนอน) */
 .content-page{padding-bottom:20px}.page-title{margin:22px 0 6px;text-align:center;font-size:clamp(1.6rem,5vw,2.4rem);color:var(--purple-deep)}
 .block{margin:16px 0;padding:22px 18px;border-radius:22px;background:rgba(255,255,255,.9);box-shadow:var(--shadow-sm);min-width:0}

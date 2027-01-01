@@ -2,7 +2,7 @@
  * ย่อภาพในเบราว์เซอร์ของ Admin ก่อนอัปโหลด เซิร์ฟเวอร์จึงไม่ต้องมีไลบรารีย่อภาพ (Plesk อาจติดตั้ง sharp ไม่ได้)
  * ได้ WebP คุณภาพ 0.75 เบราว์เซอร์ที่สร้าง WebP ไม่ได้ (คืน PNG มาแทน) ใช้ JPEG เพื่อไม่ให้ไฟล์ใหญ่เกิน
  */
-export const IMAGE_WIDTH = { banner: 1600, card: 800, logo: 400, figure: 1200 };
+export const IMAGE_WIDTH = { banner: 1600, mobile: 1080, card: 800, logo: 400, figure: 1200 };
 
 const toBlob = (c, type, q) => new Promise((ok) => { c.toBlob(ok, type, q); });
 

@@ -10,7 +10,7 @@ const TEXT = ['text', 'ข้อความ', 2000, 'ขึ้นบรรท�
 const PAGES = {
   home: { label: 'หน้าแรก', view: '/', seo: true, sections: [
     { key: 'hero', label: 'แบนเนอร์', fields: [['title', 'หัวข้อ', 120, 'ว่าง = ใช้หัวข้อจากหน้าแบรนด์ และแสดงชื่อเว็บแบบเดิม'], ['text', 'ข้อความรอง', 300, 'ขึ้นบรรทัดใหม่ได้', { area: true }], ['button', 'ข้อความปุ่มสมัคร', 40, 'ว่าง = "สมัครเข้ารับการอบรม" ปุ่มพาไปหน้าฟอร์มสมัครเสมอ']],
-      list: { key: 'images', label: 'ภาพแบนเนอร์', max: 6, image: 'banner', hint: 'สลับภาพทุก 6 วินาที ภาพถูกย่อกว้างไม่เกิน 1600px ให้อัตโนมัติ หัวข้อและปุ่มแสดงใต้ภาพ' } },
+      list: { key: 'images', label: 'ภาพแบนเนอร์', max: 6, image: 'banner', mobile: true, hint: 'สลับภาพทุก 6 วินาที ภาพถูกย่อกว้างไม่เกิน 1600px ให้อัตโนมัติ หัวข้อและปุ่มแสดงใต้ภาพ' } },
     { key: 'path', label: 'การ์ดแนะนำ', fields: [['title', 'หัวข้อ', 120, 'ไม่มีหัวข้อและไม่มีการ์ด หมวดนี้จะไม่แสดง'], ['intro', 'คำนำ', 2000, 'ขึ้นบรรทัดใหม่ได้', { area: true }], ['subtitle', 'หัวข้อย่อยเหนือการ์ด', 120, ''], ['partnersTitle', 'หัวข้อหน่วยงานและมหาวิทยาลัยเครือข่าย', 120, 'แสดงต่อท้ายการ์ดก่อนโลโก้'], ['foundationText', 'ข้อความความร่วมมือ', 2000, 'ขึ้นบรรทัดใหม่ได้ แสดงใต้หัวข้อหน่วยงานและมหาวิทยาลัย', { area: true }]],
       list: { key: 'logos', label: 'โลโก้หน่วยงานเครือข่าย', max: 11, image: 'logo', hint: 'แสดงเรียงตามลำดับใต้ข้อความความร่วมมือ' },
       lists: [{ key: 'cards', label: 'การ์ด', max: 6, fields: [['image', 'ภาพการ์ด', 0, 'ไม่บังคับ ย่อกว้างไม่เกิน 800px ให้อัตโนมัติ', { image: 'card' }], ['title', 'หัวข้อการ์ด', 120, ''], ['text', 'ข้อความ', 600, '', { area: true }]] }] },
@@ -136,6 +136,25 @@ function imageField(obj, [key, label, , hint, opt], path, errs) {
   return box;
 }
 
+/** ภาพแนวตั้งของสไลด์สำหรับจอไม่เกิน 600px ไม่บังคับ ใช้คำอธิบายภาพเดียวกับภาพหลัก */
+function mobileField(item) {
+  const box = h('div', { class: 'fld wide' });
+  function paint() {
+    const m = item.mobile;
+    const pick = h('label', { class: 'btn btn-sm btn-green' }, icon('phone'), m ? 'เปลี่ยนภาพมือถือ' : 'อัปโหลดภาพมือถือ');
+    pick.prepend(filePicker((f) => busy(pick, async () => {
+      try { item.mobile = { file: (await sendImage(f, 'mobile')).file }; paint(); } catch (err) { toast(err.message, 'error'); }
+    })));
+    const del = m && h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { item.mobile = null; paint(); } }, icon('trash3'), 'เอาภาพมือถือออก');
+    box.replaceChildren(h('span', {}, 'ภาพสำหรับมือถือ'),
+      m ? h('img', { src: `/site/${m.file}`, alt: '', style: { 'max-height': '160px', 'max-width': '100%', 'object-fit': 'contain', 'border-radius': '10px', background: 'var(--lilac)' } }) : h('p', { class: 'muted' }, 'ยังไม่มีภาพมือถือ'),
+      h('small', { class: 'muted' }, 'ไม่บังคับ ภาพแนวตั้ง เช่น 1080×1920 แสดงแทนภาพหลักบนจอกว้างไม่เกิน 600px ไม่มีภาพนี้ มือถือแสดงภาพหลักเต็มใบ'),
+      h('div', { class: 'bar-actions' }, pick, del || ''));
+  }
+  paint();
+  return box;
+}
+
 /** ช่องกรอก 1 ช่อง ผูกค่ากับ obj[key] ตรง ๆ และลงทะเบียนที่แสดงข้อผิดพลาดตาม path ของเซิร์ฟเวอร์ */
 function input(obj, [key, label, max, hint, opt = {}], path, errs) {
   if (opt.image) return imageField(obj, [key, label, max, hint, opt], path, errs);
@@ -171,7 +190,7 @@ function listView(items, spec, base, errs) {
     wrap.replaceChildren(...items.map((it, i) => {
       const btn = (ic, label, fn, off) => h('button', { class: 'btn btn-sm', type: 'button', title: label, 'aria-label': `${label} ${spec.label}ที่ ${i + 1}`, disabled: off, onclick: fn }, icon(ic));
       return h('div', { class: 'fld wide', style: { padding: '12px', border: '1px solid var(--lilac-4)', 'border-radius': '14px' } },
-        h('span', {}, `${spec.label}ที่ ${i + 1}`), h('div', { class: 'fgrid' }, spec.image ? imageField(items, [i, 'ภาพ', 0, '', { image: spec.image, required: true }], `${base}.${i}`, errs) : spec.fields.map((f) => input(it, f, `${base}.${i}.${f[0]}`, errs))),
+        h('span', {}, `${spec.label}ที่ ${i + 1}`), h('div', { class: 'fgrid' }, spec.image ? [imageField(items, [i, 'ภาพ', 0, '', { image: spec.image, required: true }], `${base}.${i}`, errs), spec.mobile && items[i] ? mobileField(items[i]) : ''] : spec.fields.map((f) => input(it, f, `${base}.${i}.${f[0]}`, errs))),
         h('div', { class: 'bar-actions' }, btn('arrow-up', 'เลื่อนขึ้น', () => move(i, i - 1), i === 0), btn('arrow-down', 'เลื่อนลง', () => move(i, i + 1), i === items.length - 1), btn('trash3', 'ลบ', () => { items.splice(i, 1); paint(); })));
     }));
     if (!items.length) wrap.append(h('p', { class: 'muted' }, `ยังไม่มี${spec.label}`));
