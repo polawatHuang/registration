@@ -235,7 +235,7 @@ const SECTIONS = {
     faq: (x, _site, brand) => [x.title || 'คำถามที่พบบ่อย', faqItems(brand)],
   },
   network: {
-    intro: (x) => ['', `<p class="network-eyebrow">ความร่วมมือทางวิชาการและมาตรฐานการเรียนรู้</p><h2 class="network-page-title">${html(x.title)}</h2>${P(x.text, 'network-lead')}`],
+    intro: (x) => ['', `<p class="network-eyebrow"><span>ความร่วมมือทางวิชาการ</span><span>และมาตรฐานการเรียนรู้</span></p><h2 class="network-page-title">${html(x.title)}</h2>${P(x.text, 'network-lead')}`],
     expertise: (x, site) => ['', `${networkSectionHeading('01', 'OUR COLLABORATION')}<div class="network-collaboration"><h3 class="network-collaboration-heading">บทบาทของพันธมิตรเครือข่าย</h3>${P('มูลนิธิคลังสมองสหกรณ์ไทย ร่วมกับกรมวิชาการเกษตรและสถาบันการศึกษาเครือข่าย ผสานองค์ความรู้ เทคโนโลยี และนวัตกรรมการเรียนรู้ เพื่อพัฒนาหลักสูตรให้ทันสมัย ได้มาตรฐาน และนำไปใช้ได้จริง', 'network-collaboration-intro')}${networkPartners(x.partners)}</div>`
       + `<div class="network-partner-block" id="network-partners">${networkSectionHeading('02', 'NETWORK PARTNERS')}<div class="network-partner-section">${networkLogos(site, x.logos)}</div></div>`
       + `<div class="network-expertise-section">${networkSectionHeading('03', 'OUR EXPERTISE')}${figure(site, x.image)}</div>`],

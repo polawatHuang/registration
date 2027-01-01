@@ -354,7 +354,9 @@ dialog.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;
 @media(min-width:560px){.page-network .network-logos{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:760px){.page-network .network-logos{grid-template-columns:repeat(5,minmax(0,1fr));gap:28px 20px}}
 .page-network .network-hero{margin:0 auto 22px;padding:28px 14px 26px;text-align:center;background:transparent;box-shadow:none}
-.network-eyebrow{display:table;margin:0 auto 10px;padding:8px 18px;border-radius:999px;background:#e8f4ec;color:var(--green-deep);font-size:clamp(.95rem,1.8vw,1.05rem);font-weight:800;letter-spacing:0}
+/* ภาษาไทยไม่มีช่องว่าง จอแคบเบราว์เซอร์ตัดกลางคำ ("เรียน/รู้") จึงแบ่งเป็นสองวลีที่ไม่ตัดในวลี ให้ขึ้นบรรทัดใหม่ตรงรอยต่อเท่านั้น */
+.network-eyebrow span{display:inline-block;white-space:nowrap}
+.network-eyebrow{display:table;margin:0 auto 10px;padding:8px 18px;border-radius:999px;text-align:center;background:#e8f4ec;color:var(--green-deep);font-size:clamp(.95rem,1.8vw,1.05rem);font-weight:800;letter-spacing:0}
 .network-page-title{margin:0;color:var(--purple-deep);font-size:clamp(2rem,5vw,3rem);line-height:1.2}
 .network-lead{max-width:760px;margin:12px auto 0;color:#586477;font-size:clamp(.96rem,2vw,1.1rem);line-height:1.8}
 .page-network #expertise{padding:0;background:transparent;box-shadow:none}
@@ -604,7 +606,7 @@ body.public:has(.has-banner)::before{content:none}
 /* หน้าหลักสูตรอบรม 2570: หัวข้อตัวหนา + คำอธิบาย การ์ดรูปแบบการอบรม และขั้นตอนเข้าเรียน */
 .page-course #intro{position:relative;margin:16px 0 18px;padding:0;border:0;background:transparent;box-shadow:none}
 .page-course #intro>h2{display:flex;align-items:center;gap:12px;margin:0 4px 15px;color:#30265f;font-size:21px;line-height:1.35}
-.page-course #intro>h2::before{content:"01";flex:0 0 38px;height:38px;border-radius:13px;background:#eee9ff;color:#49358b;display:grid;place-items:center;font-size:.82rem;font-weight:900}
+.page-course #intro>h2::before{content:"01";flex:0 0 38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#7962c2,#392a78);color:#fff;display:grid;place-items:center;font-size:.82rem;font-weight:900}
 .page-course #intro>.section-subtitle,.page-course #highlights>.section-subtitle,.page-course #format>.section-subtitle,.page-course #structure>.section-subtitle,.page-course #access>.section-subtitle{margin:-8px 0 16px 48px;color:#7c8494;font-size:12px}
 .course-intro-card{padding:22px 18px 18px;border:1px solid #eeeaf5;border-radius:22px;background:#fff;box-shadow:var(--shadow-sm)}
 .course-intro-card h3{margin:0 0 10px;color:#30265f;font-size:21px;line-height:1.55}
@@ -612,20 +614,20 @@ body.public:has(.has-banner)::before{content:none}
 .course-intro-card .org{display:block;margin:10px 0 0;padding:10px 14px;border:0;border-radius:12px;background:#f3efff;color:#49358b;font-size:14px;font-weight:700}
 .page-course #highlights{position:relative;margin:16px 0 18px;padding:0;border:0;background:transparent;box-shadow:none}
 .page-course #highlights>h2{display:flex;align-items:center;gap:12px;margin:0 4px 15px;color:#30265f;font-size:clamp(21px,2.6vw,29px);line-height:1.35}
-.page-course #highlights>h2::before{content:"02";flex:0 0 38px;height:38px;border-radius:13px;background:#eee9ff;color:#49358b;display:grid;place-items:center;font-size:.82rem;font-weight:900}
+.page-course #highlights>h2::before{content:"02";flex:0 0 38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#7962c2,#392a78);color:#fff;display:grid;place-items:center;font-size:.82rem;font-weight:900}
 .page-course #highlights .section-subtitle{margin:-8px 0 16px 48px;color:#7c8494;font-size:.78rem}
 .course-highlights-card{padding:22px 18px 18px;border:1px solid #eeeaf5;border-radius:22px;background:#fff;box-shadow:var(--shadow-sm)}
 .course-highlights-card h3{margin:0 0 12px;color:#30265f;font-size:clamp(1.2rem,2.8vw,1.45rem)}
 .course-highlights-card .ticks{margin:0;padding-left:1.3em;display:grid;gap:9px;color:#596477;line-height:1.8}
 .page-course #format{position:relative;margin:16px 0 18px;padding:0;border:0;background:transparent;box-shadow:none}
 .page-course #format>h2{display:flex;align-items:center;gap:12px;margin:0 4px 15px;color:#30265f;font-size:clamp(21px,2.6vw,29px);line-height:1.35}
-.page-course #format>h2::before{content:"03";flex:0 0 38px;height:38px;border-radius:13px;background:#eee9ff;color:#49358b;display:grid;place-items:center;font-size:.82rem;font-weight:900}
+.page-course #format>h2::before{content:"03";flex:0 0 38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#7962c2,#392a78);color:#fff;display:grid;place-items:center;font-size:.82rem;font-weight:900}
 .page-course #format .format-cards{margin-top:0}
 .course-format-card{padding:14px;border:1px solid #eeeaf5;border-radius:22px;background:#fff;box-shadow:var(--shadow-sm)}
 .course-format-card>h3{margin:0 0 12px;color:#30265f;font-size:clamp(1.2rem,2.8vw,1.45rem)}
 .page-course #structure{position:relative;margin:16px 0 18px;padding:0;border:0;background:transparent;box-shadow:none}
 .page-course #structure>h2{display:flex;align-items:center;gap:12px;margin:0 4px 15px;color:#30265f;font-size:clamp(21px,2.6vw,29px);line-height:1.35}
-.page-course #structure>h2::before{content:"04";flex:0 0 38px;height:38px;border-radius:13px;background:#eee9ff;color:#49358b;display:grid;place-items:center;font-size:.82rem;font-weight:900}
+.page-course #structure>h2::before{content:"04";flex:0 0 38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#7962c2,#392a78);color:#fff;display:grid;place-items:center;font-size:.82rem;font-weight:900}
 .page-course #structure .section-subtitle{margin:3px 0 16px 48px;color:#7c8494;font-size:.78rem}
 .course-structure-card{padding:14px;border:1px solid #eeeaf5;border-radius:22px;background:#fff;box-shadow:var(--shadow-sm)}
 .course-structure-card .facts{gap:14px;margin:0}
@@ -634,7 +636,7 @@ body.public:has(.has-banner)::before{content:none}
 @media (min-width:820px){.course-structure-card .facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .page-course #access{position:relative;margin:16px 0 18px;padding:0;border:0;background:transparent;box-shadow:none}
 .page-course #access>h2{display:flex;align-items:center;gap:12px;margin:0 4px 15px;color:#30265f;font-size:clamp(21px,2.6vw,29px);line-height:1.35}
-.page-course #access>h2::before{content:"05";flex:0 0 38px;height:38px;border-radius:13px;background:#eee9ff;color:#49358b;display:grid;place-items:center;font-size:.82rem;font-weight:900}
+.page-course #access>h2::before{content:"05";flex:0 0 38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#7962c2,#392a78);color:#fff;display:grid;place-items:center;font-size:.82rem;font-weight:900}
 .page-course #access .section-subtitle{margin:3px 0 16px 48px;color:#7c8494;font-size:.78rem}
 .course-access-card{padding:14px;border:1px solid #eeeaf5;border-radius:22px;background:#fff;box-shadow:var(--shadow-sm)}
 .course-access-card>h3{margin:0 0 8px;color:#30265f;font-size:clamp(1.2rem,2.8vw,1.45rem)}

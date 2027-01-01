@@ -15,6 +15,7 @@ import { imageInfo } from '../utils/imageInfo.js';
 const DIR = path.join(ROOT, 'backend/database/seeds/project-website');
 const LINE_URL = 'https://lin.ee/ynr6r8G';
 const HOME_PARTNERS_TITLE_2026 = 'site_home_partners_title_2026_seeded';
+const FOOTER_COORDINATOR_2026 = 'site_footer_coordinator_2026_seeded';
 const COURSE_PAGE_LATEST_2026 = 'site_course_page_latest_2026_seeded';
 const COURSE_PAGE_RESTORE_IMAGES_2026 = 'site_course_page_restore_images_2026_seeded';
 const STEPS_Wording_2026 = 'site_steps_wording_2026_seeded';
@@ -179,6 +180,30 @@ export async function seedCoursePageLatest2026(conn) {
 }
 
 /** หัวข้อหน่วยงานเครือข่ายและข้อความกำหนดการที่ Admin ยังไม่แก้ */
+/** ท้ายเว็บแสดงชื่อผู้ประสานงานโดยไม่มีคำนำหน้า "คุณ" ตามที่ลูกค้าขอ
+ * แก้เฉพาะเมื่อยังเป็นชื่อตั้งต้นเดิมตรงตัว จึงแก้ได้แม้ Admin เคยบันทึกหน้านี้ (ส่วนอื่นไม่ถูกแตะ) และไม่ทับชื่อที่ Admin เปลี่ยนเอง */
+export async function seedFooterCoordinator2026(conn) {
+  const s = await settingsOf(['site_seeded', FOOTER_COORDINATOR_2026], conn);
+  if (!s.site_seeded || s[FOOTER_COORDINATOR_2026]) return { done: false };
+  await conn.beginTransaction();
+  try {
+    const claim = await query('INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES (:flag, \'1\')', { flag: FOOTER_COORDINATOR_2026 }, conn);
+    if (!claim.affectedRows) { await conn.rollback(); return { done: false }; }
+    const [row] = await query("SELECT content_json, revision, updated_by FROM site_pages WHERE page_key = 'footer' FOR UPDATE", {}, conn);
+    const current = row && SITE_PAGES.footer.parse(JSON.parse(row.content_json));
+    if (current?.sections.footer.coordinator === 'คุณพงศ์ภัทร ศิริกุลปิยรัตน์') {
+      const desired = { ...current, sections: { ...current.sections, footer: { ...current.sections.footer, coordinator: 'พงศ์ภัทร ศิริกุลปิยรัตน์' } } };
+      // adminId ว่าง = คงผู้แก้ไขเดิม การอัปเดตรอบหน้ายังรู้ว่า Admin เคยแก้หน้านี้
+      await repo.updatePage({ key: 'footer', json: JSON.stringify(desired), revision: row.revision, adminId: null }, conn);
+    }
+    await conn.commit();
+    return { done: true };
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  }
+}
+
 export async function seedHomePartnersTitle2026(conn) {
   const s = await settingsOf(['site_seeded', HOME_PARTNERS_TITLE_2026], conn);
   if (!s.site_seeded || s[HOME_PARTNERS_TITLE_2026]) return { done: false, skipped: [] };

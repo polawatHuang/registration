@@ -1,6 +1,6 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startStack } from './helpers.js';
+import { Client, startStack } from './helpers.js';
 
 let s;
 before(async () => { s = await startStack(); });
@@ -230,7 +230,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(p.network.sections.posters.visible, false);
     assert.equal(p.network.sections.posters.title, '');
     assert.ok(p.footer.sections.footer.org);
-    assert.equal(p.footer.sections.footer.coordinator, 'คุณพงศ์ภัทร ศิริกุลปิยรัตน์');
+    assert.equal(p.footer.sections.footer.coordinator, 'พงศ์ภัทร ศิริกุลปิยรัตน์');
 
     // ทุกภาพที่อ้างในเนื้อหามีอยู่จริงและเปิดได้
     const files = [...JSON.stringify(p).matchAll(/"file":"([0-9a-f]{8}\.(?:webp|jpg|png))"/g)].map((m) => m[1]);
@@ -662,7 +662,7 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.deepEqual(p.home.sections.hero, before.home.sections.hero, 'แบนเนอร์เดิมคงอยู่');
     assert.deepEqual(p.home.sections.path, before.home.sections.path, 'การ์ดเดิมคงอยู่');
     assert.equal(p.network.sections.posters.title, 'โปสเตอร์ของ Admin', 'หน้าที่ Admin แก้ไม่ถูกทับ');
-    assert.equal(p.footer.sections.footer.coordinator, 'คุณพงศ์ภัทร ศิริกุลปิยรัตน์');
+    assert.equal(p.footer.sections.footer.coordinator, 'พงศ์ภัทร ศิริกุลปิยรัตน์');
     assert.equal(p.footer.sections.footer.address, before.footer.sections.footer.address);
     // ภาพใหม่ทั้งหมดเปิดได้ ภาพเก่าที่ไม่มีหน้าใช้แล้วถูกลบ ภาพที่หน้าของ Admin ยังใช้อยู่ไม่ถูกลบ
     for (const f of new Set([...JSON.stringify(p).matchAll(/"file":"([0-9a-f]{8}\.webp)"/g)].map((m) => m[1]))) assert.equal((await fetch(`${s.base}/site/${f}`)).status, 200, f);
@@ -1111,5 +1111,27 @@ describe('เนื้อหาเว็บตั้งต้น', () => {
     assert.equal(await setting('site_network_expertise_2026_seeded'), '1');
     assert.equal((await pages()).network.sections.intro.text, 'เนื้อหาที่ Admin แก้');
     assert.equal(Number((await s.query('SELECT COUNT(*) n FROM site_assets'))[0].n), assetCount);
+  });
+  test('ท้ายเว็บ: ชื่อผู้ประสานงานไม่มีคำว่า "คุณ" ครั้งเดียว แก้แม้ Admin เคยบันทึกหน้านี้ แต่ไม่แตะชื่อที่ Admin เปลี่ยนเอง', async () => {
+    await s.query("INSERT INTO system_settings (setting_key, setting_value) VALUES ('brand_legacy', '1') ON DUPLICATE KEY UPDATE setting_value = '1'");
+    await reseed();
+    const flag = 'site_footer_coordinator_2026_seeded';
+    const setName = async (name) => {
+      const f = (await pages()).footer;
+      f.sections.footer.coordinator = name;
+      const { id: adminId } = await s.newAdmin('super_admin');
+      await s.query("UPDATE site_pages SET content_json = :j, updated_by = :adminId WHERE page_key = 'footer'", { j: JSON.stringify(f), adminId });
+    };
+    await setName('คุณพงศ์ภัทร ศิริกุลปิยรัตน์');
+    await s.query('DELETE FROM system_settings WHERE setting_key = :flag', { flag });
+    await Promise.all([reseed(), reseed()]);
+    assert.equal((await pages()).footer.sections.footer.coordinator, 'พงศ์ภัทร ศิริกุลปิยรัตน์');
+    assert.equal(await setting(flag), '1');
+    assert.equal((await new Client(s.base).get('/api/v1/catalog/site-info')).body.data.coordinatorName, 'พงศ์ภัทร ศิริกุลปิยรัตน์');
+
+    await setName('คุณสมชาย ผู้ประสานงานใหม่');
+    await s.query('DELETE FROM system_settings WHERE setting_key = :flag', { flag });
+    await reseed();
+    assert.equal((await pages()).footer.sections.footer.coordinator, 'คุณสมชาย ผู้ประสานงานใหม่', 'ชื่ออื่นที่ Admin ตั้งเองไม่ถูกแก้');
   });
 });
